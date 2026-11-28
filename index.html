@@ -1123,7 +1123,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="72"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="73"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -1163,7 +1163,7 @@ const DEFAULTS = {
   daily: [["Žákovská knížka","sdel"],["Úkolníček","ukol"],["Notýsek z družiny","druz"],["Svačina","food"],["Pití","drink"]],
   pencil: ["Pastelky","Guma","Nůžky","Lepidlo","Pero","Pravítko","ISIC karta","Tužka","Ořezávátko"],
   pe: ["Trenky","Tričko","Kraťasy","Ponožky","Boty na tělocvik","Švihadlo"],
-  /* školní rok 2026/27 podle MŠMT; jarní prázdniny 1.–7. 3. 2027 podle školy */
+  /* školní rok 2026/27 podle MŠMT; jarní prázdniny pro Prahu 13 (skupina „Praha 1 až 5“) 22.–28. 2. 2027 */
   holidays: [
     ["2026-09-28","2026-09-28","Den české státnosti"],
     ["2026-10-28","2026-10-28","Den vzniku Československa"],
@@ -1172,7 +1172,7 @@ const DEFAULTS = {
     ["2026-11-17","2026-11-17","Den boje za svobodu a demokracii"],
     ["2026-12-23","2027-01-03","Vánoční prázdniny"],
     ["2027-01-29","2027-01-29","Pololetní prázdniny"],
-    ["2027-03-01","2027-03-07","Jarní prázdniny"],
+    ["2027-02-22","2027-02-28","Jarní prázdniny"],
     ["2027-03-25","2027-03-29","Velikonoční prázdniny"],
     ["2027-07-01","2027-08-31","Hlavní prázdniny"]
   ]
@@ -1250,7 +1250,8 @@ function migrate(c){
     const src=d.holidays.find(h=>h.from==="2026-11-16"); if(src) c.holidays.push(Object.assign({},src,{id:"hol-rv-20261116"}));
     c.holidays.sort((a,b)=>a.from<b.from?-1:1);
   }
-  c.version=13;
+  if((c.version||0)<14){ const h=(c.holidays||[]).find(h=>h.from==="2027-03-01"&&h.to==="2027-03-07"&&/jarn/i.test(h.name||"")); if(h){ h.from="2027-02-22"; h.to="2027-02-28"; } c.holidays.sort((a,b)=>a.from<b.from?-1:1); }
+  c.version=14;
   return c;
 }
 
