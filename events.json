@@ -33,11 +33,69 @@
     }
   ],
   "custody": {
-    "anchor": "2026-11-27",
-    "first": "dad",
+    "source": "Rozsudek OS Praha 5, 50 P 117/2024-258 ze 4. 2. 2026 (potvrzen MS Praha 35 Co 190/2026)",
+    "even": "dad",
+    "odd": "mom",
+    "handTime": "08:00",
+    "pickup": "11:40",
     "away": "mom",
-    "handFrom": "11:40",
-    "handTo": "8:00",
-    "note": "Střídavá péče po týdnu. Předávání ve škole: v pátek po vyučování k tátovi, v pátek v 8:00 zpět do školy. iPad s appkou je jen u táty."
+    "since": "2026-11-27T08:00",
+    "note": "Běžně: táta od pátku sudého týdne 8:00 do pátku lichého týdne 8:00, máma naopak. Předávání ve škole (když tam Chris není, v bydlišti rodiče, jehož péče začíná). Zvláštní období mají přednost.",
+    "specials": [
+      {
+        "from": "2026-12-23T09:00",
+        "to": "2026-12-26T09:00",
+        "who": "dad",
+        "name": "Vánoce (sudý rok)"
+      },
+      {
+        "from": "2026-12-26T09:00",
+        "to": "2027-01-01T18:00",
+        "who": "mom",
+        "name": "Vánoce (sudý rok)"
+      },
+      {
+        "from": "2027-02-26T08:00",
+        "to": "2027-03-08T08:00",
+        "who": "mom",
+        "name": "Jarní prázdniny (lichý rok)"
+      },
+      {
+        "from": "2027-03-24T08:00",
+        "to": "2027-03-30T08:00",
+        "who": "dad",
+        "name": "Velikonoce (lichý rok)"
+      },
+      {
+        "from": "2027-05-10T08:00",
+        "to": "2027-05-10T18:00",
+        "who": "dad",
+        "name": "Chrisovy narozeniny (lichý rok)"
+      },
+      {
+        "from": "2027-07-01T09:00",
+        "to": "2027-07-15T18:00",
+        "who": "dad",
+        "name": "Letní prázdniny"
+      },
+      {
+        "from": "2027-07-15T18:00",
+        "to": "2027-08-01T09:00",
+        "who": "mom",
+        "name": "Letní prázdniny"
+      },
+      {
+        "from": "2027-08-01T09:00",
+        "to": "2027-08-16T18:00",
+        "who": "dad",
+        "name": "Letní prázdniny"
+      },
+      {
+        "from": "2027-08-16T18:00",
+        "to": "2027-08-31T18:00",
+        "who": "mom",
+        "name": "Letní prázdniny"
+      }
+    ]
   }
 }

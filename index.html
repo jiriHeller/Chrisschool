@@ -1123,7 +1123,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="71"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="72"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -1320,28 +1320,40 @@ function loadShared(){
     render();
   }).catch(()=>{});
 }
-/* střídavá péče (z events.json → "custody"): týden u táty / týden u mámy, předávání v pátek ve škole.
-   iPad s appkou je jen u táty – v máminých týdnech se morče „zastaví“ a série se nepřeruší. */
+/* střídavá péče podle rozsudku (events.json → "custody"):
+   běžně: táta od pátku sudého kalendářního (ISO) týdne 8:00 do pátku lichého týdne 8:00, máma naopak;
+   přednost mají zvláštní období (prázdniny, svátky) v custody.specials. Předávání ve škole.
+   iPad s appkou je jen u táty – v máminých dnech se morče „zastaví“ a série se nepřeruší. */
 const K_CU="skolni-partak.custody.v1";
 let CUSTODY=(function(){ try{ return JSON.parse(localStorage.getItem(K_CU)||"null"); }catch(e){ return null; } })();
-const CU_AT={dad:"u táty",mom:"u mámy"};
-function cuOther(o){ return o==="dad"?"mom":"dad"; }
-function cuWeekOwner(iso){ const C=CUSTODY; if(!C||!C.anchor||iso<C.anchor) return null;
-  const diff=Math.round((Date.parse(iso)-Date.parse(C.anchor))/864e5), k=Math.floor(diff/7);
-  return ((k%2)+2)%2===0?(C.first||"dad"):cuOther(C.first||"dad"); }
-function custodyDay(iso){ const own=cuWeekOwner(iso); if(!own) return null;
-  if(dow(iso)===5){ const prev=cuWeekOwner(addDays(iso,-1)); if(prev!==own) return {own,hand:true,from:prev,to:own}; }
-  return {own,hand:false}; }
-function cuHandMin(){ const t=(CUSTODY&&CUSTODY.handFrom)||"11:40", m=/(\d+):(\d+)/.exec(t); return m?(+m[1])*60+(+m[2]):700; }
-function cuIsoAt(ts){ return new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Prague"}).format(new Date(ts)); }
-function cuOwnerAt(ts){ const iso=cuIsoAt(ts), cd=custodyDay(iso); if(!cd) return null; if(cd.hand&&pragueHM(ts)<cuHandMin()) return cd.from; return cd.own; }
-function cuAwayAt(ts){ const C=CUSTODY; return !!C&&C.away!=null&&cuOwnerAt(ts)===C.away; }
+const CU_AT={dad:"u táty",mom:"u mámy"}, CU_TO={dad:"k tátovi",mom:"k mámě"};
+function isoWeekNo(iso){ const d=new Date(iso+"T12:00:00Z"), wd=(d.getUTCDay()+6)%7; d.setUTCDate(d.getUTCDate()-wd+3); const y=d.getUTCFullYear(), j4=new Date(Date.UTC(y,0,4)); return 1+Math.round(((d-j4)/864e5-3+((j4.getUTCDay()+6)%7))/7); }
+function cuLocal(ts){ const iso=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Prague"}).format(new Date(ts)), m=pragueHM(ts); return iso+"T"+String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"); }
+function cuRegular(local){ // local "YYYY-MM-DDTHH:MM"
+  const C=CUSTODY, iso=local.slice(0,10), hm=local.slice(11), hf=(C.handTime||"08:00").padStart(5,"0");
+  let f=iso; while(dow(f)!==5) f=addDays(f,-1);
+  if(f===iso&&hm<hf) f=addDays(f,-7);
+  return isoWeekNo(f)%2===0?C.even:C.odd; }
+function cuOwnerLocal(local){ const C=CUSTODY; if(!C||!C.even) return null; if(C.since&&local<C.since) return null;
+  const sp=(C.specials||[]).find(s=>local>=s.from&&local<s.to); return sp?sp.who:cuRegular(local); }
+function cuOwnerAt(ts){ return cuOwnerLocal(cuLocal(ts)); }
+function custodyDay(iso){ const a=cuOwnerLocal(iso+"T06:00"), b=cuOwnerLocal(iso+"T20:00"); if(!b) return null;
+  if(a&&a!==b){ let t="";
+    for(let m=360;m<=1200;m+=30){ const L=iso+"T"+String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"); if(cuOwnerLocal(L)===b){ t=L.slice(11); break; } }
+    return {own:b,hand:true,from:a,to:b,at:t}; }
+  return {own:b,hand:false}; }
+function cuSchoolPick(){ return (CUSTODY&&CUSTODY.pickup)||"11:40"; }
+// iPad je u táty: v máminých hodinách stojí morče; páteční předání ve škole – iPad zase „ožije“ po vyučování
+function cuAwayAt(ts){ const C=CUSTODY; if(!C||C.away==null) return false; const L=cuLocal(ts), o=cuOwnerLocal(L); if(o!==C.away) return false;
+  return true; }
 function cuAwayDay(iso){ const C=CUSTODY, cd=C&&custodyDay(iso); if(!cd||C.away==null) return false; return cd.own===C.away||(cd.hand&&cd.from===C.away); }
+window.__cu={owner:l=>cuOwnerLocal(l),day:i=>custodyDay(i),note:i=>cuNote(i)};
 function cuNote(iso){
   const cd=custodyDay(iso); if(!cd) return "";
-  if(cd.hand) return cd.to==="dad"?"Dnes po vyučování si tě vyzvedne táta. Vítej zpátky!":"Dnes po vyučování jdeš k mámě.";
-  const nx=custodyDay(addDays(iso,1)); if(nx&&nx.hand&&nx.to==="mom") return "Zítra po škole jdeš k mámě – večer si sbal věci.";
-  if(CUSTODY.away!=null&&cd.own===CUSTODY.away) return "Tento týden jsi "+CU_AT[cd.own]+".";
+  const sch=isSchool(iso)&&dow(iso)===5&&cd.at===(CUSTODY.handTime||"08:00").padStart(5,"0");
+  if(cd.hand) return cd.to==="dad"?(sch?"Dnes po vyučování si tě vyzvedne táta. Vítej zpátky!":"Dnes"+(cd.at?" v "+cd.at.replace(/^0/,""):"")+" jdeš k tátovi. Vítej zpátky!"):(sch?"Dnes ráno do školy a po vyučování jdeš k mámě.":"Dnes"+(cd.at?" v "+cd.at.replace(/^0/,""):"")+" jdeš k mámě.");
+  const nx=custodyDay(addDays(iso,1)); if(nx&&nx.hand&&nx.to==="mom") return "Zítra jdeš k mámě – večer si sbal věci.";
+  if(CUSTODY.away!=null&&cd.own===CUSTODY.away) return "Teď jsi "+CU_AT[cd.own]+".";
   return "";
 }
 function offsiteOf(iso){ const e=SHARED.find(x=>x&&x.date===iso&&x.offsite); return e&&!holidayOf(iso)?e:null; }
