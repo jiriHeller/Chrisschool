@@ -1117,7 +1117,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="69"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="70"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -2117,12 +2117,22 @@ function weekRefs(){ const W=weekWrongs(), refs=[], seed="wk-"+wkKey()+"-"+Date.
   return shuf(refs).slice(0,20); }
 /* předčítání */
 function plain(h){ const d=document.createElement("div"); d.innerHTML=h; return d.textContent; }
+const TTS_IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+let ttsUtt=null, ttsUnlocked=false;
+function ttsUnlock(){ if(ttsUnlocked) return; try{ const ss=window.speechSynthesis; if(!ss) return; const u=new SpeechSynthesisUtterance(" "); u.volume=0; u.lang="cs-CZ"; ss.speak(u); ttsUnlocked=true; }catch(e){} }
+["touchend","click","keydown"].forEach(ev=>document.addEventListener(ev,ttsUnlock,{capture:true,passive:true}));
 function speak(text,lang,rate){
   try{
-    const ss=window.speechSynthesis; if(!ss){ toast("Předčítání tady nefunguje."); return; }
-    ss.cancel(); const L=lang||"cs-CZ", u=new SpeechSynthesisUtterance(text); u.lang=L; u.rate=rate||(L==="cs-CZ"?0.92:0.85);
-    const v=ss.getVoices().find(v=>v.lang.replace("_","-").toLowerCase().startsWith(L.slice(0,2).toLowerCase())&&(L.length<3||v.lang.replace("_","-").toLowerCase()===L.toLowerCase()))||ss.getVoices().find(v=>v.lang.toLowerCase().startsWith(L.slice(0,2).toLowerCase())); if(v) u.voice=v;
-    ss.speak(u);
+    const ss=window.speechSynthesis; if(!ss||!window.SpeechSynthesisUtterance){ toast("Předčítání tady nefunguje."); return; }
+    ttsUnlocked=true;
+    const L=lang||"cs-CZ", u=new SpeechSynthesisUtterance(text); u.lang=L; u.volume=1; u.rate=rate||(L==="cs-CZ"?0.92:0.85);
+    const lc=x=>(x.lang||"").replace("_","-").toLowerCase(), vs=(ss.getVoices()||[]).filter(v=>lc(v).startsWith(L.slice(0,2).toLowerCase()));
+    /* na iPadu nevybírat hlas ručně – seznam obsahuje i nestažené hlasy, které mlčí; systém vybere stažený hlas podle jazyka */
+    const v=TTS_IOS?null:(vs.find(v=>lc(v)===L.toLowerCase()&&v.localService)||vs.find(v=>lc(v)===L.toLowerCase())||vs[0]); if(v) u.voice=v;
+    u.onerror=e=>{ if(e&&e.error&&!/interrupted|canceled/.test(e.error)) toast("Zvuk nejde přehrát. Zkontroluj hlasitost a vypni tichý režim."); };
+    ttsUtt=u;
+    const go=()=>{ try{ ss.resume(); }catch(e){} ss.speak(u); };
+    if(ss.speaking||ss.pending){ ss.cancel(); setTimeout(go,150); } else go();
   }catch(e){ toast("Předčítání tady nefunguje."); }
 }
 function spkBtn(key,label){ return '<button type="button" class="btn small spk" data-speak="'+esc(key)+'" aria-label="Přečíst nahlas">'+ic("i-sound")+(label||"")+'</button>'; }
