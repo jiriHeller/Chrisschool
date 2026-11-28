@@ -31,5 +31,13 @@
       "pe": false,
       "items": []
     }
-  ]
+  ],
+  "custody": {
+    "anchor": "2026-11-27",
+    "first": "dad",
+    "away": "mom",
+    "handFrom": "11:40",
+    "handTo": "8:00",
+    "note": "Střídavá péče po týdnu. Předávání ve škole: v pátek po vyučování k tátovi, v pátek v 8:00 zpět do školy. iPad s appkou je jen u táty."
+  }
 }

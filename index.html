@@ -1047,6 +1047,12 @@ body::before{background:#140A3C}
 .pinsec{border:2px solid var(--line);border-radius:.8rem;padding:.7rem .9rem;margin-bottom:1rem}
 .pinsec h3{display:flex;gap:.5rem;align-items:center;margin:0 0 .3rem}
 .wsum .kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.5rem,1fr))}
+.day.cu-mom,.mo-d.cu-mom{box-shadow:inset 0 -4px 0 #FF8FB1}
+.day.cu-dad,.mo-d.cu-dad{box-shadow:inset 0 -4px 0 #5CC2FF}
+.day.cu-hand.cu-to-mom,.mo-d.cu-hand.cu-to-mom{box-shadow:inset 0 -4px 0 #FF8FB1,inset 0 -8px 0 #5CC2FF}
+.day.cu-hand.cu-to-dad,.mo-d.cu-hand.cu-to-dad{box-shadow:inset 0 -4px 0 #5CC2FF,inset 0 -8px 0 #FF8FB1}
+.mo-d.today.cu-mom,.mo-d.today.cu-dad,.mo-d.today.cu-hand{outline:2px solid var(--accent);outline-offset:-2px}
+.lg.cu-dad{background:#5CC2FF}.lg.cu-mom{background:#FF8FB1}.lg.cu-hand{background:linear-gradient(#5CC2FF 50%,#FF8FB1 50%)}
 @media print{
   @page{size:A4 landscape;margin:8mm}
   /* rezerva pro tiskárny / Safari s vlastními okraji (až ~13 mm) i pro tisk bez okrajů */
@@ -1117,7 +1123,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="70"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="71"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -1307,11 +1313,36 @@ function sharedFor(iso){ return SHARED.filter(e=>e&&e.date===iso).map(e=>({id:"e
 function loadShared(){
   if(!/^https?:/.test(location.protocol)) return;
   fetch("events.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(v=>{
+    if(v&&v.custody!==undefined){ const c=JSON.stringify(v.custody||null); if(c!==JSON.stringify(CUSTODY)){ CUSTODY=v.custody||null; try{ localStorage.setItem(K_CU,c); }catch(e){} setTimeout(render,0); } }
     const list=v&&Array.isArray(v.events)?v.events:null; if(!list) return;
     if(JSON.stringify(list)===JSON.stringify(SHARED)) return;
     SHARED=list; try{ localStorage.setItem(K_EV,JSON.stringify(list)); }catch(e){}
     render();
   }).catch(()=>{});
+}
+/* střídavá péče (z events.json → "custody"): týden u táty / týden u mámy, předávání v pátek ve škole.
+   iPad s appkou je jen u táty – v máminých týdnech se morče „zastaví“ a série se nepřeruší. */
+const K_CU="skolni-partak.custody.v1";
+let CUSTODY=(function(){ try{ return JSON.parse(localStorage.getItem(K_CU)||"null"); }catch(e){ return null; } })();
+const CU_AT={dad:"u táty",mom:"u mámy"};
+function cuOther(o){ return o==="dad"?"mom":"dad"; }
+function cuWeekOwner(iso){ const C=CUSTODY; if(!C||!C.anchor||iso<C.anchor) return null;
+  const diff=Math.round((Date.parse(iso)-Date.parse(C.anchor))/864e5), k=Math.floor(diff/7);
+  return ((k%2)+2)%2===0?(C.first||"dad"):cuOther(C.first||"dad"); }
+function custodyDay(iso){ const own=cuWeekOwner(iso); if(!own) return null;
+  if(dow(iso)===5){ const prev=cuWeekOwner(addDays(iso,-1)); if(prev!==own) return {own,hand:true,from:prev,to:own}; }
+  return {own,hand:false}; }
+function cuHandMin(){ const t=(CUSTODY&&CUSTODY.handFrom)||"11:40", m=/(\d+):(\d+)/.exec(t); return m?(+m[1])*60+(+m[2]):700; }
+function cuIsoAt(ts){ return new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Prague"}).format(new Date(ts)); }
+function cuOwnerAt(ts){ const iso=cuIsoAt(ts), cd=custodyDay(iso); if(!cd) return null; if(cd.hand&&pragueHM(ts)<cuHandMin()) return cd.from; return cd.own; }
+function cuAwayAt(ts){ const C=CUSTODY; return !!C&&C.away!=null&&cuOwnerAt(ts)===C.away; }
+function cuAwayDay(iso){ const C=CUSTODY, cd=C&&custodyDay(iso); if(!cd||C.away==null) return false; return cd.own===C.away||(cd.hand&&cd.from===C.away); }
+function cuNote(iso){
+  const cd=custodyDay(iso); if(!cd) return "";
+  if(cd.hand) return cd.to==="dad"?"Dnes po vyučování si tě vyzvedne táta. Vítej zpátky!":"Dnes po vyučování jdeš k mámě.";
+  const nx=custodyDay(addDays(iso,1)); if(nx&&nx.hand&&nx.to==="mom") return "Zítra po škole jdeš k mámě – večer si sbal věci.";
+  if(CUSTODY.away!=null&&cd.own===CUSTODY.away) return "Tento týden jsi "+CU_AT[cd.own]+".";
+  return "";
 }
 function offsiteOf(iso){ const e=SHARED.find(x=>x&&x.date===iso&&x.offsite); return e&&!holidayOf(iso)?e:null; }
 function offLabel(e,short){ return (e.title||"Akce mimo školu")+(e.from?(short?" ":" · ")+e.from+(e.to?"–"+e.to:""):""); }
@@ -1679,8 +1710,8 @@ setTimeout(moodAutoAsk,2500); setInterval(moodAutoAsk,10*60*1000);
 
 function headHtml(p){
   const today=pragueToday();
-  const days=weekDates(today).map(iso=>'<button type="button" class="day'+(iso===today?" is-today":"")+(holidayOf(iso)?" hol":"")+'" aria-pressed="'+(iso===selected)+'" data-day="'+iso+'"'+(holidayOf(iso)?' title="'+esc(holidayOf(iso))+'"':"")+'>'+
-    DAY_SHORT[dow(iso)]+'<small>'+(holidayOf(iso)?"volno":fmtShort(iso))+'</small></button>').join("");
+  const days=weekDates(today).map(iso=>{ const cd=custodyDay(iso); return '<button type="button" class="day'+(iso===today?" is-today":"")+(holidayOf(iso)?" hol":"")+(cd?(cd.hand?" cu-hand cu-to-"+cd.to:" cu-"+cd.own):"")+'" aria-pressed="'+(iso===selected)+'" data-day="'+iso+'"'+(holidayOf(iso)?' title="'+esc(holidayOf(iso))+'"':"")+'>'+
+    DAY_SHORT[dow(iso)]+'<small>'+(holidayOf(iso)?"volno":fmtShort(iso))+'</small></button>'; }).join("");
   const done=countDone(p.iso,p.all), tot=p.all.length, r=tot?done/tot:0;
   const st = r>=1 ? "Batoh hotový!" : r>=.75 ? "Skoro hotovo" : r>0 ? "Jen tak dál" : "Jdeme na to";
   return '<header class="head">'+
@@ -1712,7 +1743,8 @@ function tabsHtml(){
 function upcomingTasks(){ const t=pragueToday(); return homeworkOpen().length+ (cfg.tasks||[]).filter(x=>x.date>=t&&!(x.kind==="ukol")).length+SHARED.filter(x=>x.date>=t).length; }
 function reminders(p){
   const out=[], w=cap(dayWord(p.iso));
-  if(p.holiday) return w+" je volno – "+p.holiday+"."+(dailyPending()?" Dnes ještě Test dne ve Výuce.":"");
+  { const cn=cuNote(p.iso); if(cn) out.push("🏠 "+cn); }
+  if(p.holiday) return (out.length?out[0]+" ":"")+w+" je volno – "+p.holiday+"."+(dailyPending()?" Dnes ještě Test dne ve Výuce.":"");
   { const hw=homeworkOpen().filter(x=>x.date<=addDays(pragueToday(),1)); if(hw.length) out.push("Domácí úkol"+(hw.length>1?"y":"")+": "+hw.map(x=>x.text).join(", ")+" – ještě není hotov"+(hw.length>1?"é":"ý")+"."); }
   if(dailyPending()) out.push("Dnes ještě: Test dne ve Výuce (10 otázek).");
   if(PET.name&&!petAsleepAt(Date.now())){ petTick(); if(petNeeds()) out.push(petMsg()); }
@@ -2473,7 +2505,7 @@ function petAsleepAt(ts){ return napInfo(ts).asleep; }
 function petTick(){
   const now=Date.now(); let t=PET.last||now; if(now<=t){ PET.last=now; return; }
   const step=15*60*1000, R={food:4,water:5,joy:3};
-  while(t<now){ const dt=Math.min(step,now-t), f=(petCalmAt(t)?0.5:1)*dt/3600000;
+  while(t<now){ const dt=Math.min(step,now-t), f=cuAwayAt(t)?0:(petCalmAt(t)?0.5:1)*dt/3600000;
     for(const k in R) PET.stats[k]=Math.max(0,PET.stats[k]-R[k]*f); t+=dt; }
   PET.last=now; savePet();
 }
@@ -2962,7 +2994,7 @@ function prog(ev,n){
 function streakInfo(){
   const P=progInit(), t=pragueToday(); let n=0, d=t, start=t, guard=0;
   if(!P.days[t]) d=addDays(t,-1);
-  while(guard++<400){ if(P.days[d]){ n++; start=d; d=addDays(d,-1); continue; } if(!isSchool(d)&&d<t){ d=addDays(d,-1); continue; } break; }
+  while(guard++<400){ if(P.days[d]){ n++; start=d; d=addDays(d,-1); continue; } if((!isSchool(d)||cuAwayDay(d))&&d<t){ d=addDays(d,-1); continue; } break; }
   return {n,start,today:!!P.days[t]};
 }
 const STREAK_REW=[[3,{coins:20}],[5,{gold:1}],[7,{gold:2,item:"flame_cap"}],[10,{gold:3}],[14,{gold:3,item:"diamond_crown"}],[21,{gold:5}],[30,{gold:8}]];
@@ -3590,14 +3622,14 @@ function monthHtml(y,m,print){
   for(let d=1;d<=dim;d++){
     const iso=iso3(y,m,d), w=dow(iso), we=w===0||w===6, hol=holidayOf(iso), tk=tasksFor(iso).length, ov=!hol&&!!overrideOf(iso), pe=!we&&!hol&&hasPEOn(iso);
     const title=[hol, tk?(tk===1?"1 úkol/akce":tk+" úkoly/akce"):"", ov?"změna rozvrhu":"", pe?"tělocvik":""].filter(Boolean).join(" · ");
-    const cls="mo-d"+(we?" we":"")+(hol?" hol":"")+(iso===today?" today":"")+(!print&&iso===selected?" sel":"");
+    const cd=custodyDay(iso), cls="mo-d"+(we?" we":"")+(hol?" hol":"")+(iso===today?" today":"")+(!print&&iso===selected?" sel":"")+(cd?(cd.hand?" cu-hand cu-to-"+cd.to:" cu-"+cd.own):"");
     const mk=(pe||tk||ov)?'<i class="mk">'+(pe?'<b class="pe"></b>':"")+(tk?'<b class="tk"></b>':"")+(ov?'<b class="ov"></b>':"")+'</i>':"";
     h+=print?'<span class="'+cls+'">'+d+mk+'</span>':'<button type="button" class="'+cls+'" data-yday="'+iso+'"'+(title?' title="'+esc(title)+'"':"")+' aria-label="'+d+'. '+(m+1)+'.'+(title?' – '+esc(title):"")+'">'+d+mk+'</button>';
   }
   return h+'</div></div>';
 }
 function yearHtml(print){ const y0=schoolYearStart(); let h='<div class="yr">'; for(let k=0;k<12;k++){ const m=(8+k)%12; h+=monthHtml(y0+(8+k>=12?1:0),m,print); } return h+'</div>'; }
-function yearLegend(){ return '<div class="yl"><span><i class="lg hol"></i>volno a prázdniny</span><span><i class="lg we"></i>víkend</span><span><b class="pe"></b>tělocvik</span><span><b class="tk"></b>úkol nebo akce</span><span><b class="ov"></b>změna rozvrhu</span><span><i class="lg today"></i>dnes</span></div>'; }
+function yearLegend(){ return '<div class="yl"><span><i class="lg hol"></i>volno a prázdniny</span><span><i class="lg we"></i>víkend</span><span><b class="pe"></b>tělocvik</span><span><b class="tk"></b>úkol nebo akce</span><span><b class="ov"></b>změna rozvrhu</span><span><i class="lg today"></i>dnes</span>'+(CUSTODY?'<span><i class="lg cu-dad"></i>u táty</span><span><i class="lg cu-mom"></i>u mámy</span><span><i class="lg cu-hand"></i>předávání (pátek ve škole)</span>':"")+'</div>'; }
 function holidayStrip(){ const t=pragueToday(); return '<div class="hls">'+(cfg.holidays||[]).filter(h=>h.to>=t).map(h=>'<span><span class="mono">'+fmtShort(h.from)+(h.to!==h.from?'–'+fmtShort(h.to):"")+'</span>'+esc(h.name)+'</span>').join("")+'</div>'; }
 
 /* ---------- kroužky a denní režim ---------- */
