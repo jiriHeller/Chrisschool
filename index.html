@@ -1123,7 +1123,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="77"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="78"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -3307,7 +3307,7 @@ let onbOpen=false;
 function onbRender(){ let ov=document.getElementById("onbov"); if(!onbOpen){ if(ov) ov.remove(); return; }
   if(!ov){ ov=document.createElement("div"); ov.className="overlay onb-ov"; ov.id="onbov"; document.body.appendChild(ov); }
   ov.innerHTML='<div class="sheet onb" role="dialog" aria-modal="true" aria-labelledby="onbt"><h2 id="onbt">👋 Vítej ve Školním parťákovi!</h2>'+
-   '<p class="sub">Než začneme, řekni nám pár věcí o sobě. (Klidně s rodičem.) Všechno jde později změnit v Nastavení.</p>'+
+   '<p class="sub">Než začneme, řekni nám pár věcí o sobě. (Klidně s rodičem.) Všechno jde později změnit v Nastavení.</p><p class="onb-parent" style="background:rgba(255,213,79,.14);border-radius:12px;padding:.6rem .8rem;font-size:.9rem">👨‍👩‍👦 <b>Jsi rodič a chceš jen sledovat dítě?</b> Tady nic nevyplňuj. Na iPadu dítěte otevři Nastavení → <b>Rodič v telefonu</b> a pošli si odtud odkaz. Tuhle stránku můžeš zavřít.</p>'+
    '<form id="onbform" class="onb-grid">'+
    '<label>Jméno *<input name="child" required autocomplete="given-name" placeholder="např. Honza"></label>'+
    '<label>Příjmení<input name="childLast" autocomplete="family-name"></label>'+
