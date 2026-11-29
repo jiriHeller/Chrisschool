@@ -1123,7 +1123,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="78"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="79"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -2948,8 +2948,12 @@ function openFit(kind,onDone){
   const F=fitInit(), steps=fitPlan(kind).map(id=>{ const x=FIT_EX[id], a=fitAmt(id); return {id,a,reps:x.sec?0:(x.pair?a*2:a),sec:x.sec?a:0}; });
   const ov=document.createElement("div"); ov.className="overlay fit-ov"; ov.id="fitov";
   let si=0, cur=0, phase="intro", run=false, timer=null, prepLeft=0, rew=null;
+  const camMode=fitCamMode(); let useCam=camMode!=="off"&&cfg.fitCamLast!==false, camFail=null, det=null, holdAt=0, hintTxt="", hintAt=0, lastRepAt=0;
+  const camMust=camMode==="must"&&kind==="gate";
+  const camSlot=()=>{ const sl=ov.querySelector(".fit-cam-slot"); if(sl&&useCam) sl.appendChild(camEl()); };
   const say=t=>{ try{ speak(String(t)); }catch(e){} };
   const stop=()=>{ clearInterval(timer); timer=null; };
+  const view=(anim,tempo)=>useCam?'<div class="fit-cam-slot"></div>':scene(anim,tempo);
   const S=()=>steps[si], X=()=>FIT_EX[S().id];
   const scene=(anim,tempo)=>'<div class="fit-scene'+(anim?" fx-"+anim:"")+(run?"":" paused")+'" style="--fxt:'+(tempo||2000)+'ms">'+(PET.name?petScene():'<div class="fit-emo">🏃</div>')+'</div>';
   const list=()=>'<ul class="fit-list">'+steps.map((s,i)=>'<li class="'+(phase==="done"||i<si?"ok":i===si&&phase!=="intro"?"cur":"")+'"><i>'+FIT_EX[s.id].e+'</i><b>'+FIT_EX[s.id].n+'</b><span>'+fitAmtTxt(s.id,s.a)+'</span></li>').join("")+'</ul>';
@@ -2961,6 +2965,7 @@ function openFit(kind,onDone){
         '<p>'+(kind==="gate"?'Máš za sebou '+F.since+' '+fitTesty(F.since)+' v řadě. Mozek potřebuje kyslík – zacvič si'+(PET.name?' s '+esc(PET.name):'')+' a pak můžeš pokračovat.':kind==="train"?'Čtyři cviky. Počítám nahlas, ty cvičíš do rytmu.':'Dva krátké cviky. Počítám nahlas, ty cvičíš do rytmu.')+'</p>'+
         list()+(fitLate()?'<p class="muted">Je večer, proto jen tiché cviky – žádné skákání.</p>':'')+
         (kind==="gate"?'<p class="muted">Bez pauzy další test nepůjde spustit.</p>':'')+
+        (camMode!=="off"?'<div class="fit-camsel"><button type="button" class="btn'+(useCam?" primary":"")+'" data-fitcam="1">📷 Hlídá kamera</button>'+(camMust&&!camFail?'':'<button type="button" class="btn'+(useCam?"":" primary")+'" data-fitcam="0">Bez kamery</button>')+'<button type="button" class="btn small" data-fitcamset>Nastavit kameru</button></div>'+(camFail?'<p class="warnline">'+esc(camFail)+'</p>':(useCam?'<p class="muted">Kamera počítá jen správně udělané cviky. Video zůstává jen v iPadu.</p>':'')):'')+
         '<div class="pk-foot" style="justify-content:center"><button type="button" class="btn primary big" data-fitstart>Jdeme na to!</button></div></div>';
       return;
     }
@@ -2972,17 +2977,19 @@ function openFit(kind,onDone){
     }
     const s=S(), x=X(), n=x.sec?s.sec:s.reps;
     if(phase==="prep"){
-      ov.innerHTML='<div class="sheet fit">'+close+'<div class="fit-grid">'+scene(null)+'<div class="fit-side"><span class="eyebrow">Cvik '+(si+1)+' z '+steps.length+'</span><h2>'+x.e+' '+x.n+'</h2><div class="fit-amt">'+fitAmtTxt(s.id,s.a)+'</div><p>'+esc(x.how)+'</p>'+
-        '<div class="fit-prep">Začínáme za <b class="fit-cd">'+prepLeft+'</b></div>'+
+      ov.innerHTML='<div class="sheet fit">'+close+'<div class="fit-grid">'+view(null)+'<div class="fit-side"><span class="eyebrow">Cvik '+(si+1)+' z '+steps.length+'</span><h2>'+x.e+' '+x.n+'</h2><div class="fit-amt">'+fitAmtTxt(s.id,s.a)+'</div><p>'+esc(x.how)+'</p>'+
+        (useCam&&CAM_SIDE[s.id]?'<p class="fit-side-tip">📷 Lehni si <b>bokem k iPadu</b>.</p>':'')+'<div class="fit-prep">Začínáme za <b class="fit-cd">'+prepLeft+'</b></div>'+
         '<div class="pk-foot"><button type="button" class="btn" data-fitpause>'+(run?"Počkat":"Pokračovat")+'</button><button type="button" class="btn primary" data-fitnow>Jsem připravený</button></div></div></div></div>';
-      return;
+      camSlot(); return;
     }
     // run
     const shown=x.sec?Math.max(0,s.sec-cur):cur;
-    ov.innerHTML='<div class="sheet fit run">'+close+'<div class="fit-grid">'+scene(x.anim,x.tempo||1000)+'<div class="fit-side"><span class="eyebrow">Cvik '+(si+1)+' z '+steps.length+'</span><h2>'+x.e+' '+x.n+'</h2>'+
+    ov.innerHTML='<div class="sheet fit run'+(useCam?" cam":"")+'">'+close+'<div class="fit-grid">'+view(x.anim,x.tempo||1000)+'<div class="fit-side"><span class="eyebrow">Cvik '+(si+1)+' z '+steps.length+'</span><h2>'+x.e+' '+x.n+'</h2>'+
       '<div class="fit-num">'+shown+'<small>'+(x.sec?" s":" / "+n)+'</small></div><div class="pk-bar"><i style="width:'+Math.round(100*cur/n)+'%"></i></div>'+
       (x.id==="push"||s.id==="push"?'<p class="muted">Těžké? Klidně na kolenou.</p>':'')+
-      '<div class="pk-foot"><button type="button" class="btn" data-fitpause>'+(run?"Pauza":"Pokračovat")+'</button></div></div></div></div>';
+      (useCam?'<p class="muted">'+(x.sec?'Čas běží, jen když držíš pozici.':'Počítám jen správně udělané cviky.')+'</p>':'')+
+      '<div class="pk-foot"><button type="button" class="btn" data-fitpause>'+(run?"Pauza":"Pokračovat")+'</button>'+(useCam&&!camMust?'<button type="button" class="btn small" data-fitnocam>Kamera mě nevidí</button>':'')+'</div></div></div></div>';
+    camSlot();
   };
   const upd=()=>{ const s=S(), x=X(), n=x.sec?s.sec:s.reps, el=ov.querySelector(".fit-num"), b=ov.querySelector(".pk-bar i");
     if(el) el.innerHTML=(x.sec?Math.max(0,s.sec-cur):cur)+'<small>'+(x.sec?" s":" / "+n)+'</small>'; if(b) b.style.width=Math.round(100*cur/n)+"%"; };
@@ -2993,15 +3000,28 @@ function openFit(kind,onDone){
       upd(); }
     else { cur++; say(cur); upd(); if(cur>=s.reps){ stop(); setTimeout(endStep,900); } }
   };
-  const startTimer=()=>{ stop(); run=true; const x=X(); timer=setInterval(phase==="prep"?tickPrep:tickRun, phase==="prep"?1000:(x.sec?1000:x.tempo)); };
+  const tickCamSec=()=>{ const s=S(), x=X(); if(Date.now()-holdAt>700){ return; } cur++; const left=s.sec-cur;
+    if(left<=0){ stop(); upd(); setTimeout(endStep,300); return; }
+    if(x.swap&&cur===Math.floor(s.sec/2)) say("Vyměň nohu!"); else if(left===10||left===5||left<=3) say(left); upd(); };
+  const camFeed=L=>{ if(!det) return; const r=det(L); FC.okFlag=r.vis&&!r.hint;
+    if(r.hint){ hintTxt=r.hint; hintAt=Date.now(); }
+    camHint(Date.now()-hintAt<1600?hintTxt:(r.vis?(phase==="run"?"":"Vidím tě ✓"):""), r.vis&&!r.hint);
+    if(phase!=="run"||!run) return;
+    if(r.hold) holdAt=Date.now();
+    if(r.rep&&!X().sec&&Date.now()-lastRepAt>450){ lastRepAt=Date.now(); cur++; say(cur); upd(); const pop=ov.querySelector(".fit-num"); if(pop){ pop.classList.remove("pop"); void pop.offsetWidth; pop.classList.add("pop"); } if(cur>=S().reps){ stop(); run=false; setTimeout(endStep,900); } } };
+  const startTimer=()=>{ stop(); run=true; const x=X();
+    if(phase==="run"&&useCam){ if(x.sec) timer=setInterval(tickCamSec,1000); return; }
+    timer=setInterval(phase==="prep"?tickPrep:tickRun, phase==="prep"?1000:(x.sec?1000:x.tempo)); };
   const tickPrep=()=>{ prepLeft--; const el=ov.querySelector(".fit-cd"); if(el) el.textContent=prepLeft; if(prepLeft<=3&&prepLeft>0) say(prepLeft); if(prepLeft<=0) goRun(); };
   const goPrep=(praise)=>{ phase="prep"; cur=0; prepLeft=8; run=true; const s=S(), x=X(); draw(); say((praise?praise+" ":"")+"Teď "+x.n.toLowerCase()+", "+amtWords(s)+". Připrav se."); startTimer(); };
-  const goRun=()=>{ stop(); phase="run"; cur=0; run=true; draw(); say("Jedeme!"); startTimer(); };
+  const goRun=()=>{ stop(); phase="run"; cur=0; run=true; if(useCam){ det=fitDetector(S().id); FC.cb=camFeed; holdAt=0; } draw(); say("Jedeme!"); startTimer(); };
+  const camGo=async()=>{ try{ await camStart(); FC.cb=camFeed; det=fitDetector(S().id); return true; }catch(e){ camStop(); camFail=e&&e.name==="NotAllowedError"?"Kamera není povolená (Nastavení iPadu → Safari → Kamera). Cvičíme bez ní.":"Kamera nejde zapnout – cvičíme bez ní."; useCam=false; return false; } };
+  const begin=async()=>{ si=0; if(useCam){ phase="intro"; const b=ov.querySelector("[data-fitstart]"); if(b){ b.disabled=true; b.textContent="Zapínám kameru…"; } const ok=await camGo(); if(!ok){ draw(); if(camMust){ return; } } } goPrep(""); };
   const endStep=()=>{ const s=S(), amt=s.sec||s.reps, wk=wkKey(); F.cnt[s.id]=(F.cnt[s.id]||0)+1; F.tot[s.id]=(F.tot[s.id]||0)+amt; F.best[s.id]=Math.max(F.best[s.id]||0,amt);
     const W=F.wk[wk]=F.wk[wk]||{}; W[s.id]=(W[s.id]||0)+amt; Object.keys(F.wk).sort().slice(0,-8).forEach(k=>delete F.wk[k]); savePet();
     const praise=["Výborně!","Super!","Paráda!","Skvělá práce!"][Math.floor(Math.random()*4)];
-    if(si<steps.length-1){ si++; goPrep(praise); } else finish(praise); };
-  const finish=(praise)=>{ stop(); run=false; phase="done";
+    if(si<steps.length-1){ si++; if(useCam) det=fitDetector(S().id); goPrep(praise); } else finish(praise); };
+  const finish=(praise)=>{ stop(); run=false; phase="done"; camStop();
     const before=PET.name?petLevel():0, d=pragueToday(); let coins, treat=false;
     if(kind==="train"){ if(F.train[d]) coins=3; else { F.train[d]=1; coins=15; treat=true; } Object.keys(F.train).filter(k=>k<addDays(d,-40)).forEach(k=>delete F.train[k]); }
     else coins=5;
@@ -3018,21 +3038,174 @@ function openFit(kind,onDone){
     if(unl.length) parts.push('🎉 V obchodě se odemkl'+(unl.length>1?'y nové věci':'a nová věc')+': <b>'+unl.map(x=>esc(x.name)).join(", ")+'</b>!');
     else { const nx=fitNextItem(); if(nx){ const k=nx.fit-F.done; parts.push('Do další sportovní věci (<b>'+esc(nx.name)+'</b>) zbývá '+k+' '+(k===1?"pauza":k<=4?"pauzy":"pauz")+'.'); } }
     rew=parts.join("<br>"); say(praise+" Odcvičeno!"); draw(); syncSoon(); };
-  const close=()=>{ stop(); try{ speechSynthesis.cancel(); }catch(e){} ov.remove(); render(); };
+  const close=()=>{ stop(); camStop(); try{ speechSynthesis.cancel(); }catch(e){} ov.remove(); render(); };
   ov.addEventListener("click",e=>{ e.stopPropagation();
     if(e.target.closest("[data-fitx]")){ close(); return; }
     if(e.target.closest("[data-fitclose]")){ close(); if(onDone) setTimeout(onDone,50); return; }
-    if(e.target.closest("[data-fitstart]")){ si=0; goPrep(""); return; }
+    if(e.target.closest("[data-fitstart]")){ if(useCam&&!cfg.fitCamSetup){ openCamGuide(()=>begin()); return; } begin(); return; }
+    const fc=e.target.closest("[data-fitcam]"); if(fc){ useCam=fc.dataset.fitcam==="1"; cfg.fitCamLast=useCam; saveCfg(); camFail=null; draw(); return; }
+    if(e.target.closest("[data-fitcamset]")){ openCamGuide(null); return; }
+    if(e.target.closest("[data-fitnocam]")){ stop(); camStop(); useCam=false; det=null; cur=0; phase="run"; draw(); startTimer(); return; }
     if(e.target.closest("[data-fitnow]")){ goRun(); return; }
     if(e.target.closest("[data-fitpause]")){ if(run){ stop(); run=false; try{ speechSynthesis.cancel(); }catch(err){} } else { run=true; startTimer(); } draw(); return; }
   });
   document.body.appendChild(ov); draw();
 }
+/* ---------- kamera: hlídání cviků (MediaPipe Pose, běží jen v iPadu, nic se neposílá) ---------- */
+const FC={pose:null,loading:null,stream:null,video:null,el:null,cv:null,last:null,lastAt:0,cb:null,raf:0,ar:.75,busy:false};
+function camLoad(){
+  if(FC.pose) return Promise.resolve();
+  if(FC.loading) return FC.loading;
+  FC.loading=new Promise((res,rej)=>{ if(window.Pose) return res(); const s=document.createElement("script"); s.src="mp/pose.js"; s.onload=()=>res(); s.onerror=()=>rej(new Error("load")); document.head.appendChild(s); })
+    .then(async()=>{ const p=new window.Pose({locateFile:f=>"mp/"+f});
+      p.setOptions({modelComplexity:0,smoothLandmarks:true,enableSegmentation:false,minDetectionConfidence:.5,minTrackingConfidence:.5});
+      p.onResults(r=>{ FC.last=r.poseLandmarks||null; FC.lastAt=Date.now(); camDraw(); if(FC.cb) try{ FC.cb(FC.last); }catch(e){} });
+      await p.initialize(); FC.pose=p; });
+  FC.loading.catch(()=>{ FC.loading=null; });
+  return FC.loading;
+}
+function camEl(){
+  if(FC.el) return FC.el;
+  const d=document.createElement("div"); d.className="fit-cam"; d.innerHTML='<video playsinline muted autoplay></video><canvas></canvas><div class="fc-hint"></div><div class="fc-badge"></div>';
+  FC.el=d; FC.cv=d.querySelector("canvas"); return d;
+}
+async function camStart(){
+  const el=camEl(), v=el.querySelector("video");
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia) throw new Error("nocam");
+  await camLoad();
+  if(!FC.stream){ FC.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:640},height:{ideal:480}},audio:false}); }
+  v.srcObject=FC.stream; v.muted=true; try{ await v.play(); }catch(e){}
+  FC.video=v; cancelAnimationFrame(FC.raf);
+  const loop=async()=>{ if(!FC.video) return;
+    if(FC.video.readyState>=2&&FC.pose&&!FC.busy){ FC.busy=true; FC.ar=(FC.video.videoHeight||480)/(FC.video.videoWidth||640); try{ await FC.pose.send({image:FC.video}); }catch(e){} FC.busy=false; }
+    FC.raf=requestAnimationFrame(loop); };
+  loop();
+}
+function camStop(){ cancelAnimationFrame(FC.raf); FC.raf=0; if(FC.stream){ FC.stream.getTracks().forEach(t=>{ try{ t.stop(); }catch(e){} }); } FC.stream=null; FC.video=null; FC.cb=null; FC.last=null; if(FC.el){ const v=FC.el.querySelector("video"); if(v) v.srcObject=null; } }
+const CAM_BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
+function camDraw(){
+  const c=FC.cv, L=FC.last; if(!c) return; const r=c.getBoundingClientRect(); const W=Math.round(r.width||320), H=Math.round(r.height||240);
+  if(c.width!==W) c.width=W; if(c.height!==H) c.height=H;
+  const x=c.getContext("2d"); x.clearRect(0,0,W,H); if(!L) return;
+  const ok=FC.okFlag; x.lineWidth=5; x.lineCap="round"; x.strokeStyle=ok?"#7CFF9B":"#FFD54F";
+  CAM_BONES.forEach(([a,b])=>{ const p=L[a],q=L[b]; if(!p||!q||(p.visibility||0)<.4||(q.visibility||0)<.4) return; x.beginPath(); x.moveTo((1-p.x)*W,p.y*H); x.lineTo((1-q.x)*W,q.y*H); x.stroke(); });
+  x.fillStyle="#fff"; [0,11,12,13,14,15,16,23,24,25,26,27,28].forEach(i=>{ const p=L[i]; if(!p||(p.visibility||0)<.4) return; x.beginPath(); x.arc((1-p.x)*W,p.y*H,5,0,7); x.fill(); });
+}
+function camHint(t,good){ if(!FC.el) return; const h=FC.el.querySelector(".fc-hint"); if(h.textContent!==t){ h.textContent=t||""; } h.className="fc-hint"+(t?" on":"")+(good?" good":""); }
+function camBadge(t){ if(FC.el) FC.el.querySelector(".fc-badge").textContent=t||""; }
+/* --- vyhodnocení cviků --- */
+const CAM_NEED={front:[11,12,23,24,25,26,27,28],sideL:[11,13,15,23,25,27],sideR:[12,14,16,24,26,28]};
+const CAM_SIDE={push:1,sit:1,plank:1};
+function camVis(L,ids){ return ids.reduce((s,i)=>s+((L[i]&&L[i].visibility)||0),0)/ids.length; }
+function camAng(a,b,c){ const R=FC.ar||.75, v1x=a.x-b.x, v1y=(a.y-b.y)*R, v2x=c.x-b.x, v2y=(c.y-b.y)*R; const d=Math.acos(Math.max(-1,Math.min(1,(v1x*v2x+v1y*v2y)/((Math.hypot(v1x,v1y)*Math.hypot(v2x,v2y))||1)))); return d*180/Math.PI; }
+function fitDetector(id){
+  const S={st:"up",base:0,min:CAM_SIDE[id]?999:1};
+  const side=L=>{ const l=camVis(L,CAM_NEED.sideL), r=camVis(L,CAM_NEED.sideR); return l>=r?{v:l,s:11,e:13,w:15,h:23,k:25,a:27}:{v:r,s:12,e:14,w:16,h:24,k:26,a:28}; };
+  const lying=(L,P)=>{ const R=FC.ar||.75; return Math.abs(L[P.s].y-L[P.a].y)*R<Math.abs(L[P.s].x-L[P.a].x)*.75; };
+  return function(L){
+    const out={vis:false,rep:false,hold:false,hint:""};
+    if(!L){ out.hint="Nevidím tě – postav se před iPad."; return out; }
+    if(CAM_SIDE[id]){
+      const P=side(L); if(P.v<.5){ out.hint="Nevidím tě celého – lehni si bokem k iPadu a ustup kousek dál."; return out; }
+      out.vis=true; const lie=lying(L,P);
+      if(id==="push"){
+        if(!lie){ out.hint="Lehni si do kliku bokem k iPadu."; return out; }
+        const el=camAng(L[P.s],L[P.e],L[P.w]), body=camAng(L[P.s],L[P.h],L[P.k]);
+        if(body<140) out.hint="Rovná záda – zadek nezvedej!";
+        if(S.st==="up"){ if(el<S.min) S.min=el; if(el<100&&body>=140) S.st="down"; else if(el>150){ if(S.min<130) out.hint="Níž k zemi!"; S.min=999; } }
+        else if(el>150){ S.st="up"; out.rep=true; S.min=999; }
+        return out;
+      }
+      if(id==="sit"){
+        const a=camAng(L[P.s],L[P.h],L[P.k]);
+        if(S.st!=="lie"){ if(a>115){ S.st="lie"; S.min=999; } }
+        else { if(a<S.min) S.min=a; if(a<80){ S.st="up"; out.rep=true; } else if(a>115&&S.min<105){ out.hint="Výš, až do sedu!"; S.min=999; } }
+        return out;
+      }
+      if(id==="plank"){
+        const body=camAng(L[P.s],L[P.h],L[P.a]);
+        if(!lie){ out.hint="Opři se o lokty a špičky, bokem k iPadu."; return out; }
+        if(body<150){ const mid=(L[P.s].y+L[P.a].y)/2; out.hint=L[P.h].y<mid?"Boky trochu dolů!":"Zvedni boky – tělo rovné!"; return out; }
+        out.hold=true; return out;
+      }
+    }
+    const v=camVis(L,CAM_NEED.front);
+    if(v<.55){ out.hint="Nevidím tě celého – ustup dál, ať jsou vidět i kotníky."; return out; }
+    out.vis=true;
+    const hipY=(L[23].y+L[24].y)/2, ankY=(L[27].y+L[28].y)/2, leg=Math.max(.01,ankY-hipY);
+    S.base=Math.max(S.base*.998,leg);
+    const ratio=leg/(S.base||leg);
+    if(id==="squat"||id==="lunge"){
+      const dn=id==="squat"?.8:.86, up=id==="squat"?.93:.95, shallow=id==="squat"?.9:.93;
+      if(S.st==="up"){ S.min=Math.min(S.min,ratio); if(ratio<dn){ S.st="down"; } else if(ratio>up&&S.min<shallow&&S.min>=dn){ out.hint=id==="squat"?"Jdi víc do dřepu!":"Hlubší výpad!"; S.min=1; } else if(ratio>up) S.min=1; }
+      else if(ratio>up){ S.st="up"; out.rep=true; S.min=1; }
+      return out;
+    }
+    if(id==="jack"){
+      const sw=Math.abs(L[11].x-L[12].x)||.05, ad=Math.abs(L[27].x-L[28].x), armsUp=L[15].y<L[11].y&&L[16].y<L[12].y, armsDown=L[15].y>L[11].y&&L[16].y>L[12].y;
+      const open=armsUp&&ad>1.5*sw, closed=armsDown&&ad<1.3*sw;
+      if(S.st==="up"&&open) S.st="open";
+      else if(S.st==="open"&&closed){ S.st="up"; out.rep=true; }
+      else if(S.st==="up"&&armsUp&&ad<1.4*sw) out.hint="A nohy od sebe!";
+      else if(S.st==="up"&&!armsUp&&ad>1.6*sw) out.hint="Ruce nahoru nad hlavu!";
+      return out;
+    }
+    if(id==="flamingo"){
+      const d=Math.abs(L[27].y-L[28].y);
+      if(d>.2*(S.base||leg)){ out.hold=true; } else out.hint="Zvedni jednu nohu!";
+      return out;
+    }
+    return out;
+  };
+}
+/* --- průvodce nastavením iPadu --- */
+const CAM_GUIDE=[
+ {t:"Postav iPad",p:"Polož iPad na zem nebo na nízkou poličku a opři ho o zeď nebo o knížky. Displejem k sobě, naležato. Kamera je nahoře uprostřed – nic ji nesmí zakrývat. Klidně ať pomůže rodič.",
+  svg:'<rect x="0" y="0" width="300" height="160" fill="#EAF4FF"/><rect x="0" y="128" width="300" height="32" fill="#E0A86A"/><rect x="214" y="30" width="16" height="100" fill="#C9D3E0"/><g transform="rotate(-12 160 128)"><rect x="96" y="58" width="112" height="72" rx="8" fill="#2D1B3D"/><rect x="102" y="64" width="100" height="60" rx="4" fill="#7FD3FF"/><circle cx="152" cy="61" r="2.4" fill="#7CFF9B"/></g><rect x="86" y="126" width="130" height="6" rx="3" fill="#8D5A2B"/><text x="20" y="34" font-size="14" font-weight="700" fill="#2D1B3D">naležato</text><path d="M22 42h56" stroke="#2D1B3D" stroke-width="2" stroke-dasharray="4 4"/>'},
+ {t:"Odstup dál",p:"Odstup asi 2 metry – to jsou 3 velké kroky. Na obrazovce musíš být vidět celý: od hlavy až po kotníky.",
+  svg:'<rect x="0" y="0" width="300" height="160" fill="#EAF4FF"/><rect x="0" y="128" width="300" height="32" fill="#E0A86A"/><g transform="rotate(-12 50 128)"><rect x="22" y="94" width="50" height="34" rx="5" fill="#2D1B3D"/><rect x="26" y="98" width="42" height="26" rx="3" fill="#7FD3FF"/></g><g fill="none" stroke="#2D1B3D" stroke-width="5" stroke-linecap="round"><circle cx="232" cy="42" r="12" fill="#FFD7B5"/><path d="M232 54v38M232 92l-14 34M232 92l14 34M232 64l-18 20M232 64l18 20"/></g><path d="M80 146h130" stroke="#FF5C8A" stroke-width="3"/><path d="M80 140v12M210 140v12" stroke="#FF5C8A" stroke-width="3"/><text x="118" y="140" font-size="15" font-weight="800" fill="#FF5C8A">2 m</text>'},
+ {t:"Rozsviť",p:"Rozsviť v pokoji. Světlo má svítit na tebe. Okno nebo lampa za tvými zády kameru oslní – to pak nevidí, jak cvičíš.",
+  svg:'<rect x="0" y="0" width="300" height="160" fill="#FFF6D6"/><rect x="0" y="128" width="300" height="32" fill="#E0A86A"/><circle cx="60" cy="40" r="22" fill="#FFD54F"/><g stroke="#FFC107" stroke-width="4" stroke-linecap="round"><path d="M60 6v8M60 66v8M26 40h8M86 40h8M36 16l6 6M78 58l6 6M84 16l-6 6M42 58l-6 6"/></g><path d="M86 52l110 40" stroke="#FFD54F" stroke-width="10" opacity=".5"/><g fill="none" stroke="#2D1B3D" stroke-width="5" stroke-linecap="round"><circle cx="230" cy="52" r="12" fill="#FFD7B5"/><path d="M230 64v34M230 98l-12 28M230 98l12 28M230 72l-16 18M230 72l16 18"/></g>'},
+ {t:"Uvolni místo",p:"Ukliď kolem sebe hračky, ať máš místo na rozpažení a výskok. Na kliky a sedy-lehy se hodí koberec nebo podložka.",
+  svg:'<rect x="0" y="0" width="300" height="160" fill="#EAF4FF"/><rect x="0" y="128" width="300" height="32" fill="#E0A86A"/><rect x="100" y="132" width="130" height="12" rx="6" fill="#4FC3F7"/><g fill="none" stroke="#2D1B3D" stroke-width="5" stroke-linecap="round"><circle cx="165" cy="34" r="12" fill="#FFD7B5"/><path d="M165 46v40M165 86l-22 40M165 86l22 40M165 56l-30-26M165 56l30-26"/></g><path d="M118 20a60 60 0 0 1 94 0" stroke="#7CFF9B" stroke-width="3" fill="none" stroke-dasharray="6 6"/>'},
+ {t:"Kliky bokem",p:"U kliků, prkna a sedů-lehů si lehni bokem k iPadu – hlavou na jednu stranu, nohama na druhou. Tak kamera nejlíp vidí, jestli máš rovná záda.",
+  svg:'<rect x="0" y="0" width="300" height="160" fill="#EAF4FF"/><rect x="0" y="128" width="300" height="32" fill="#E0A86A"/><g fill="none" stroke="#2D1B3D" stroke-width="5" stroke-linecap="round"><circle cx="80" cy="92" r="11" fill="#FFD7B5"/><path d="M92 96l120 20M100 98v28M214 116l20 10"/></g><g transform="rotate(-12 270 128)"><rect x="246" y="96" width="44" height="30" rx="5" fill="#2D1B3D"/><rect x="250" y="100" width="36" height="22" rx="3" fill="#7FD3FF"/></g>'},
+ {t:"Zkouška",p:"Postav se před iPad. Až uvidím celé tělo od hlavy po kotníky, rámeček zezelená.",live:true}
+];
+window.__cam={det:id=>fitDetector(id),FC,load:()=>camLoad()};
+function openCamGuide(onDone){
+  if(document.getElementById("camgov")) return;
+  const ov=document.createElement("div"); ov.className="overlay fit-ov"; ov.id="camgov";
+  let i=0, okSince=0, done=false, err=null;
+  const draw=()=>{
+    const G=CAM_GUIDE[i];
+    ov.innerHTML='<div class="sheet fit camg"><button type="button" class="fit-x" data-cgx aria-label="Zavřít">×</button><span class="eyebrow">Nastavení kamery · krok '+(i+1)+' z '+CAM_GUIDE.length+'</span><h2>'+G.t+'</h2>'+
+      '<div class="cg-dots">'+CAM_GUIDE.map((_,k)=>'<i class="'+(k<=i?"on":"")+'"></i>').join("")+'</div>'+
+      (G.live?'<div class="cg-live"><div class="fit-cam-slot"></div></div><p class="cg-st">'+(err?esc(err):done?'✅ Výborně, vidím tě celého! Kamera je připravená.':'Hledám tě…')+'</p>':'<div class="cg-pic"><svg viewBox="0 0 300 160">'+G.svg+'</svg></div>')+
+      '<p>'+G.p+'</p><div class="pk-foot">'+(i?'<button type="button" class="btn" data-cgb>Zpět</button>':'<span></span>')+
+      (G.live?(done?'<button type="button" class="btn primary big" data-cgdone>Hotovo</button>':'<button type="button" class="btn" data-cgskip>Přeskočit zkoušku</button>'):'<button type="button" class="btn primary big" data-cgn>Další</button>')+'</div></div>';
+    if(G.live){ const slot=ov.querySelector(".fit-cam-slot"); slot.appendChild(camEl()); FC.okFlag=done; }
+  };
+  const startLive=async()=>{ err=null; draw(); try{ await camStart(); }catch(e){ err=e&&e.name==="NotAllowedError"?"Kamera není povolená. V Nastavení iPadu → Safari → Kamera zvol Povolit a zkus to znovu.":"Kameru se nepodařilo zapnout. Je iPad připojený k internetu?"; draw(); return; }
+    FC.cb=L=>{ const need=[0,11,12,23,24,25,26,27,28], v=L?need.filter(k=>(L[k].visibility||0)>.55).length:0;
+      if(v===need.length){ FC.okFlag=true; if(!okSince) okSince=Date.now(); camHint("Super, vidím tě! Vydrž chvilku…",true); if(!done&&Date.now()-okSince>1800){ done=true; try{ speak("Výborně, vidím tě celého!"); }catch(e){} draw(); } }
+      else { okSince=0; FC.okFlag=false; const miss=L?(need.slice(5).some(k=>(L[k].visibility||0)<=.55)?"Nevidím ti nohy – ustup dál.":"Nevidím ti ramena nebo hlavu – posuň iPad nebo ustup."):"Nevidím tě – postav se před iPad."; camHint(miss); } };
+  };
+  const close=ok=>{ camStop(); ov.remove(); if(ok){ cfg.fitCamSetup=true; saveCfg(); } render(); if(ok&&onDone) setTimeout(onDone,50); };
+  ov.addEventListener("click",e=>{ e.stopPropagation();
+    if(e.target.closest("[data-cgx]")){ close(false); return; }
+    if(e.target.closest("[data-cgn]")){ i++; if(CAM_GUIDE[i].live) startLive(); else draw(); return; }
+    if(e.target.closest("[data-cgb]")){ if(CAM_GUIDE[i].live) camStop(); i--; draw(); return; }
+    if(e.target.closest("[data-cgdone]")||e.target.closest("[data-cgskip]")){ close(true); return; }
+  });
+  document.body.appendChild(ov); draw();
+}
+
 function fitHtml(){
   const F=fitInit(), n=fitEvery(), wk=F.wk[wkKey()]||{}, d=pragueToday(), plan=fitPlan("train");
   const dots=n?'<div class="fit-dots">'+[...Array(n)].map((_,i)=>'<i class="'+(fitFresh(F)&&i<F.since?"on":"")+'"></i>').join("")+'</div>':'';
   const gate=n?'<div class="fit-card"><h4>🏃 Pohybová pauza</h4><p>Po '+n+' '+(n===1?"testu":"testech")+' v řadě přijde krátká pauza s cvičením. Bez ní další test nepůjde spustit.</p>'+dots+
-    '<p class="muted">'+(fitNeeded()?'Teď je čas na pauzu!':fitFresh(F)&&F.since?'Testy v řadě: '+F.since+' z '+n+'.':'Zatím žádný test v řadě.')+'</p><button type="button" class="btn'+(fitNeeded()?" primary":"")+'" data-fitgo="'+(fitNeeded()?"gate":"free")+'">Pohybová pauza teď</button></div>':'';
+    '<p class="muted">'+(fitNeeded()?'Teď je čas na pauzu!':fitFresh(F)&&F.since?'Testy v řadě: '+F.since+' z '+n+'.':'Zatím žádný test v řadě.')+'</p><div class="addrow"><button type="button" class="btn'+(fitNeeded()?" primary":"")+'" data-fitgo="'+(fitNeeded()?"gate":"free")+'">Pohybová pauza teď</button>'+(fitCamMode()!=="off"?'<button type="button" class="btn small" data-fitcamset>📷 Nastavit kameru</button>':'')+'</div></div>':'';
   const train='<div class="fit-card"><h4>💪 Trénink dne '+(F.train[d]?'<span class="fit-ok">splněno ✓</span>':'')+'</h4><ul class="fit-list">'+plan.map(id=>'<li><i>'+FIT_EX[id].e+'</i><b>'+FIT_EX[id].n+'</b><span>'+fitAmtTxt(id,fitAmt(id))+'</span></li>').join("")+'</ul>'+
     '<p class="muted">'+(F.train[d]?'Dnešní odměnu máš. Můžeš trénovat dál pro radost.':'Odměna: 15 mincí a jahoda (jednou denně).')+'</p><button type="button" class="btn primary" data-fitgo="train">Začít trénink</button></div>';
   const ids=Object.keys(FIT_EX), un=id=>FIT_EX[id].sec?" s":"×";
@@ -3042,10 +3215,13 @@ function fitHtml(){
     fitItems().map(it=>{ const ok=F.done>=it.fit, own=PET.owned.includes(it.id); return '<div class="fit-it'+(ok?" ok":"")+'">'+thumb(it)+'<b>'+esc(it.name)+'</b><span>'+(own?"✓ máš":ok?"odemčeno":F.done+" / "+it.fit)+'</span><i style="width:'+Math.min(100,Math.round(100*F.done/it.fit))+'%"></i></div>'; }).join("")+'</div></div>';
   return '<div class="ishop fitpane"><div class="ish-h"><h3>Sport</h3></div>'+gate+train+week+items+'</div>';
 }
+function fitCamMode(){ return cfg.fitCamMode||"offer"; }
 function fitSection(){
-  const n=fitEvery();
+  const n=fitEvery(), cm=fitCamMode();
   return '<section class="setsec"><h3>🏃 Pohybová pauza</h3><p class="muted">Po kolika testech v řadě musí přijít krátké cvičení (dřepy, kliky…). Když mezi testy uběhne 45 minut, počítá se znovu od nuly.</p><div class="addrow">'+
-    [[0,"Vypnuto"],[2,"Po 2"],[3,"Po 3"],[4,"Po 4"],[5,"Po 5"]].map(([v,l])=>'<button type="button" class="btn'+(n===v?" primary":"")+'" data-fitev="'+v+'">'+l+'</button>').join("")+'</div></section>';
+    [[0,"Vypnuto"],[2,"Po 2"],[3,"Po 3"],[4,"Po 4"],[5,"Po 5"]].map(([v,l])=>'<button type="button" class="btn'+(n===v?" primary":"")+'" data-fitev="'+v+'">'+l+'</button>').join("")+'</div>'+
+    '<p class="muted" style="margin-top:.8rem"><b>Kamera</b> – iPad sleduje cvičení a počítá jen správně udělané cviky. Video se nikam neposílá.</p><div class="addrow">'+
+    [["off","Vypnutá"],["offer","Nabízet"],["must","Povinná u pauzy"]].map(([v,l])=>'<button type="button" class="btn'+(cm===v?" primary":"")+'" data-fitcm="'+v+'">'+l+'</button>').join("")+'<button type="button" class="btn small" data-fitcamset>Průvodce nastavením kamery</button></div></section>';
 }
 
 
@@ -4274,6 +4450,8 @@ document.addEventListener("click", async e=>{
   { const g=t.closest("[data-ltest],[data-lbig],[data-lweek],[data-ldaily]"); if(g&&fitNeeded()){ const ds=Object.assign({},g.dataset); openFit("gate",()=>{ if(fitNeeded()) return; const b=document.createElement("button"); b.hidden=true; Object.assign(b.dataset,ds); document.body.appendChild(b); b.click(); b.remove(); }); return; } }
   { const fg=t.closest("[data-fitgo]"); if(fg){ openFit(fg.dataset.fitgo); return; } }
   { const fe=t.closest("[data-fitev]"); if(fe){ cfg.fitEvery=+fe.dataset.fitev; saveCfg(); render(); return; } }
+  { const fm=t.closest("[data-fitcm]"); if(fm){ cfg.fitCamMode=fm.dataset.fitcm; saveCfg(); render(); return; } }
+  if(t.closest("[data-fitcamset]")){ openCamGuide(null); return; }
   const lt=t.closest("[data-ltest]"); if(lt){ if(lessonById(lt.dataset.ltest)){ startQuiz(lt.dataset.lwrong?"wrong":"lesson", lt.dataset.ltest, lt.dataset.lcol?+lt.dataset.lcol:null); view="learn"; resetScroll=true; render(); } return; }
   const lb=t.closest("[data-lbig]"); if(lb){ startQuiz(lb.dataset.lbig==="big"?"big":"subj", lb.dataset.lbig==="big"?null:lb.dataset.lbig); view="learn"; resetScroll=true; render(); return; }
   if(t.closest("[data-lweek]")){ startQuiz("week"); if(!quiz.refs.length){ quiz=null; toast("Tento týden není co opravovat."); render(); return; } view="learn"; resetScroll=true; render(); return; }
@@ -4627,6 +4805,20 @@ if ("serviceWorker" in navigator && location.protocol.indexOf("http")===0) {
 }
 </script>
 <style>
+.fit-cam{position:relative;width:100%;aspect-ratio:4/3;background:#10122A;border-radius:18px;overflow:hidden;box-shadow:0 0 0 4px #FFD54F inset}
+.fit-cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.fit-cam canvas{position:absolute;inset:0;width:100%;height:100%}
+.fc-hint{position:absolute;left:8px;right:8px;bottom:8px;padding:.5rem .8rem;border-radius:12px;background:rgba(255,213,79,.95);color:#2D1B3D;font-weight:800;font-size:1.15rem;text-align:center;opacity:0;transition:opacity .2s}
+.fc-hint.on{opacity:1}.fc-hint.good{background:rgba(124,255,155,.95)}
+.fc-badge{position:absolute;top:8px;left:8px;color:#fff;font-weight:700}
+.fit-camsel{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;margin:.6rem 0}
+.fit-side-tip{background:#EEF6FF;border-radius:12px;padding:.5rem .8rem}
+.fit-num.pop{animation:fitPop .35s ease-out}@keyframes fitPop{0%{transform:scale(1.35)}100%{transform:scale(1)}}
+.camg .cg-dots{display:flex;gap:.35rem;justify-content:center;margin:.2rem 0 .8rem}.camg .cg-dots i{width:.7rem;height:.7rem;border-radius:50%;background:#E6E0F0}.camg .cg-dots i.on{background:#FF5C8A}
+.camg .cg-pic svg{width:100%;max-height:44vh;border-radius:16px;display:block}
+.camg .cg-live{max-width:34rem;margin:0 auto}.camg .cg-st{font-weight:700;text-align:center}
+.camg p{font-size:1.1rem}
+
 .pmsg-ov .sheet.pmsg{max-width:30rem;width:100%;text-align:center}
 .pmsg-ic{font-size:4rem;line-height:1;margin:.3rem 0}.pmsg-t{font-size:1.5rem;font-weight:700;line-height:1.35;margin:.6rem 0 1rem;white-space:pre-wrap}.pmsg-g{font-size:1.2rem}
 
