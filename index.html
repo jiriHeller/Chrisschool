@@ -1123,7 +1123,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="73"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="74"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -2144,6 +2144,7 @@ function finishQuiz(){
     else if(pct===100) earnGold(quiz.mode==="daily"?"daily":"l-"+quiz.lid);
     if(pct===100 && !big) earnCoins(10);
   }
+  fitAfterTest();
   prog("tests"); if(quiz.mode==="daily") prog("daily");
   petXP(quiz.mode==="big"?BIG.big.xp:quiz.mode==="subj"?BIG.subj.xp:quiz.mode==="daily"?10:5);
   if(pct===100) toast("Super! Všechno správně!");
@@ -2442,7 +2443,7 @@ function learnHtml(){
     const earn=quiz.earn||{}, ek=["hay","carrot","water","treat"].filter(k=>earn[k]);
     const money=(quiz.coins?'<b>'+coinSvg(false)+quiz.coins+'</b>':"")+(quiz.gold?'<b class="g">'+coinSvg(true)+quiz.gold+'</b>':"");
     const earnHtml=ek.length?'<div class="lr-earn"><span>Pro '+an("a")+(PET.name?" "+esc(PET.name):"")+' jsi '+G("získal","získala")+':</span>'+ek.map(k=>'<b>'+itemSvg(k)+earn[k]+'×</b>').join("")+money+(PET.lvlUp?'<b class="lvlhint">'+ic("i-star")+'Nová úroveň!</b>':(quiz&&quiz.xp?(()=>{ const X=xpToNext(); return '<b class="lvlhint">⭐ +'+quiz.xp+' XP'+(X.need?' · do úrovně '+(X.l+1)+' chybí '+X.need:'')+'</b>'; })():""))+'<button type="button" class="btn small primary" data-view="pet">'+ic("i-pig")+(PET.lvlUp?'Podívat se na '+an("a"):'Nakrmit '+an("a"))+'</button></div>':"";
-    return detailCard(head,"i-learn",chip,'<div class="lhead">'+back+'</div><div class="lresult">'+starsHtml(st)+'<div class="lr-score">'+quiz.ok+' / '+n+'</div><div class="lr-pct">'+pct+' %</div><p>'+msg+'</p>'+earnHtml+'<div class="lr-btns">'+btns+'</div></div>'+wrongList);
+    return detailCard(head,"i-learn",chip,'<div class="lhead">'+back+'</div><div class="lresult">'+starsHtml(st)+'<div class="lr-score">'+quiz.ok+' / '+n+'</div><div class="lr-pct">'+pct+' %</div><p>'+msg+'</p>'+earnHtml+fitHint()+'<div class="lr-btns">'+btns+'</div></div>'+wrongList);
   }
   const [a,qi]=quiz.refs[quiz.i], l=lessonById(a), q=l.quiz[qi], picked=quiz.picked, ord=quiz.opts[a+":"+qi];
   const opts=ord.map((k,pos)=>{
@@ -2887,8 +2888,8 @@ function petHtml(){
 
   return gameCard(esc(PET.name),"i-pig",'<span class="count">'+lvl+'. '+esc(st.name)+'</span>',
     celeb+'<div class="petwrap'+(petTab!=="care"?" shopping":"")+'"><div class="pet-left">'+sceneBox()+tryBar()+(petTab==="care"?emoteBar():"")+'<p class="pet-msg">'+esc(petMsg())+'</p>'+path+'</div>'+
-    '<div class="pet-right">'+(petTab==="care"?walletHtml():"")+'<div class="ptabs">'+[["care","Péče"],["shop","Obchod"],["ward","Šatník"],["ach","Úspěchy"],["cards","Karty"]].map(x=>'<button type="button" class="'+(petTab===x[0]?"on":"")+'" data-ptab="'+x[0]+'">'+x[1]+(x[0]==="ach"&&PET.prog&&PET.prog.chest&&PET.prog.chest[pragueToday()]==="ready"?'<i class="tdot"></i>':"")+'</button>').join("")+'</div>'+
-    (petTab==="shop"?shopHtml():petTab==="ward"?wardrobeHtml():petTab==="ach"?achieveHtml():petTab==="cards"?cardsHtml():(statBar("food","Sytost","#F0A030",s.food)+statBar("water","Pití","#3FA9F5",s.water)+statBar("joy","Radost","#FF5C8A",s.joy)+lvlBar+
+    '<div class="pet-right">'+(petTab==="care"?walletHtml():"")+'<div class="ptabs">'+[["care","Péče"],["sport","Sport"],["shop","Obchod"],["ward","Šatník"],["ach","Úspěchy"],["cards","Karty"]].map(x=>'<button type="button" class="'+(petTab===x[0]?"on":"")+'" data-ptab="'+x[0]+'">'+x[1]+(x[0]==="ach"&&PET.prog&&PET.prog.chest&&PET.prog.chest[pragueToday()]==="ready"?'<i class="tdot"></i>':"")+'</button>').join("")+'</div>'+
+    (petTab==="sport"?fitHtml():petTab==="shop"?shopHtml():petTab==="ward"?wardrobeHtml():petTab==="ach"?achieveHtml():petTab==="cards"?cardsHtml():(statBar("food","Sytost","#F0A030",s.food)+statBar("water","Pití","#3FA9F5",s.water)+statBar("joy","Radost","#FF5C8A",s.joy)+lvlBar+
     '<h4>Zásoby</h4><div class="pitems">'+items+'</div>'+
     '<button type="button" class="btn big pet-love" data-tip="Pohlazení: +6 radosti a +1 zkušenost. Jde to jednou za 3 minuty a ne, když '+an("n")+' spí." data-ppet'+(canPet?"":" disabled")+'>'+ic("i-heart")+(asleep?'Spinká – za '+(napInfo(Date.now()).wakeIn||1)+' min se probudí':canPet?'Pohladit':'Pohladit můžeš za chvilku')+'</button>'+
     '<button type="button" class="btn small pet-switch" data-anopen data-tip="Vyber si jiné zvířátko. Úroveň, mince, hvězdy i všechny věci zůstanou.">🔄 Změnit zvířátko</button>'+
@@ -2905,6 +2906,146 @@ function petAction(type,item){
   savePet(); render();
   if(petLevel()>before){ shopInit(); PET.lvlUp=petLevel(); savePet(); render(); }
   clearTimeout(petTimer); petTimer=setTimeout(()=>{ petAnim=null; if(view==="pet") render(); },1850);
+}
+
+/* ---------- pohyb: pohybová pauza mezi testy a trénink dne ---------- */
+const FIT_EX={
+ squat:{n:"Dřepy",e:"🦵",base:10,step:3,max:25,tempo:2600,quiet:true,anim:"squat",how:"Nohy na šířku ramen, záda rovně. Zadeček dozadu, jako by sis sedal na židli, a zase nahoru."},
+ push:{n:"Kliky",e:"💪",base:5,step:4,max:15,tempo:3000,quiet:true,anim:"push",how:"Tělo rovné jako prkno, ruce pod rameny. Když je to moc těžké, dělej kliky na kolenou – to se taky počítá."},
+ jack:{n:"Panáky",e:"⭐",base:15,step:3,max:30,tempo:1500,quiet:false,anim:"jump",how:"Výskok: nohy od sebe a ruce nad hlavu. Další výskok: nohy k sobě a ruce dolů."},
+ lunge:{n:"Výpady",e:"🚶",base:5,step:4,max:10,tempo:2400,quiet:true,anim:"squat",pair:true,how:"Velký krok dopředu, zadní koleno skoro k zemi, a zpátky. Střídej nohy – počítám každý krok."},
+ sit:{n:"Sedy-lehy",e:"🔄",base:8,step:4,max:20,tempo:3000,quiet:true,anim:"push",how:"Lehni si na záda, pokrč kolena, ruce zkřiž na prsou a zvedej se do sedu."},
+ plank:{n:"Prkno",e:"🪵",sec:15,step:3,max:45,quiet:true,anim:"hold",how:"Opři se o předloktí a o špičky. Tělo rovné jako prkno – nehrb se a neprohýbej. Vydrž!"},
+ flamingo:{n:"Plameňák",e:"🦩",sec:20,step:4,max:40,quiet:true,anim:"hold",swap:true,how:"Stůj na jedné noze a ruce dej v bok. V půlce ti řeknu, ať vyměníš nohu."}
+};
+function fitInit(){ const F=PET.fit=PET.fit||{}; F.since=F.since||0; F.done=F.done||0; F.cnt=F.cnt||{}; F.tot=F.tot||{}; F.wk=F.wk||{}; F.best=F.best||{}; F.train=F.train||{}; return F; }
+function fitEvery(){ return cfg.fitEvery==null?3:+cfg.fitEvery; }
+function fitFresh(F){ return !!F.lastTest&&Date.now()-F.lastTest<=45*60000; }
+function fitNeeded(){ const n=fitEvery(); if(!n) return false; const F=fitInit(); return fitFresh(F)&&F.since>=n; }
+function fitAfterTest(){ const F=fitInit(); if(!fitFresh(F)) F.since=0; F.since++; F.lastTest=Date.now(); savePet(); }
+function fitAmt(id){ const x=FIT_EX[id], c=fitInit().cnt[id]||0; return x.sec?Math.min(x.max,x.sec+2*Math.floor(c/x.step)):Math.min(x.max,x.base+Math.floor(c/x.step)); }
+function fitAmtTxt(id,a){ const x=FIT_EX[id]; return x.sec?a+" s":x.pair?(a*2)+"× ("+a+" na každou nohu)":a+"×"; }
+function fitLate(){ return pragueHM(Date.now())>=20*60; }
+function fitTesty(n){ return n===1?"test":n>=2&&n<=4?"testy":"testů"; }
+function fitPlan(kind){
+  const F=fitInit(), late=fitLate(), k=F.done||0, r=rng("fit-"+k+"-"+pragueToday());
+  const extra=shuf(["jack","lunge","sit","plank","flamingo"].filter(x=>!late||FIT_EX[x].quiet),r);
+  if(kind==="train") return ["squat","push"].concat(extra.slice(0,2));
+  const first=k%2?"push":"squat";
+  return [first, r()<0.35?(first==="squat"?"push":"squat"):extra[0]];
+}
+function fitItems(){ return SHOP.filter(x=>x.fit).sort((a,b)=>a.fit-b.fit); }
+function fitNextItem(){ const d=fitInit().done; return fitItems().find(x=>x.fit>d); }
+function fitHint(){
+  const n=fitEvery(); if(!n||!PET||!PET.name) return ""; const F=fitInit(); if(!fitFresh(F)) return "";
+  if(F.since>=n) return '<div class="fit-hint go"><span>🏃 Máš za sebou '+F.since+' '+fitTesty(F.since)+' v řadě. Než pustíš další, dej si pohybovou pauzu – '+esc(PET.name)+' cvičí s tebou!</span><button type="button" class="btn primary" data-fitgo="gate">Pohybová pauza</button></div>';
+  const left=n-F.since; return '<div class="fit-hint"><span>🏃 Ještě '+left+' '+fitTesty(left)+' a přijde pohybová pauza.</span></div>';
+}
+function openFit(kind,onDone){
+  if(document.getElementById("fitov")) return;
+  try{ ttsUnlock(); }catch(e){}
+  if(PET.name){ try{ petTick(); shopInit(); }catch(e){} }
+  const F=fitInit(), steps=fitPlan(kind).map(id=>{ const x=FIT_EX[id], a=fitAmt(id); return {id,a,reps:x.sec?0:(x.pair?a*2:a),sec:x.sec?a:0}; });
+  const ov=document.createElement("div"); ov.className="overlay fit-ov"; ov.id="fitov";
+  let si=0, cur=0, phase="intro", run=false, timer=null, prepLeft=0, rew=null;
+  const say=t=>{ try{ speak(String(t)); }catch(e){} };
+  const stop=()=>{ clearInterval(timer); timer=null; };
+  const S=()=>steps[si], X=()=>FIT_EX[S().id];
+  const scene=(anim,tempo)=>'<div class="fit-scene'+(anim?" fx-"+anim:"")+(run?"":" paused")+'" style="--fxt:'+(tempo||2000)+'ms">'+(PET.name?petScene():'<div class="fit-emo">🏃</div>')+'</div>';
+  const list=()=>'<ul class="fit-list">'+steps.map((s,i)=>'<li class="'+(phase==="done"||i<si?"ok":i===si&&phase!=="intro"?"cur":"")+'"><i>'+FIT_EX[s.id].e+'</i><b>'+FIT_EX[s.id].n+'</b><span>'+fitAmtTxt(s.id,s.a)+'</span></li>').join("")+'</ul>';
+  const amtWords=s=>{ const x=FIT_EX[s.id]; return x.sec?s.sec+" sekund":(x.pair?s.reps+" kroků":s.reps+" krát"); };
+  const draw=()=>{
+    const close='<button type="button" class="fit-x" data-fitx aria-label="Zavřít">×</button>';
+    if(phase==="intro"){
+      ov.innerHTML='<div class="sheet fit">'+close+'<span class="eyebrow">'+(kind==="train"?"Trénink dne":"Pohybová pauza")+'</span><h2>'+(kind==="train"?"Jdeme trénovat!":kind==="gate"?"Čas na pohyb!":"Protáhni se!")+'</h2>'+
+        '<p>'+(kind==="gate"?'Máš za sebou '+F.since+' '+fitTesty(F.since)+' v řadě. Mozek potřebuje kyslík – zacvič si'+(PET.name?' s '+esc(PET.name):'')+' a pak můžeš pokračovat.':kind==="train"?'Čtyři cviky. Počítám nahlas, ty cvičíš do rytmu.':'Dva krátké cviky. Počítám nahlas, ty cvičíš do rytmu.')+'</p>'+
+        list()+(fitLate()?'<p class="muted">Je večer, proto jen tiché cviky – žádné skákání.</p>':'')+
+        (kind==="gate"?'<p class="muted">Bez pauzy další test nepůjde spustit.</p>':'')+
+        '<div class="pk-foot" style="justify-content:center"><button type="button" class="btn primary big" data-fitstart>Jdeme na to!</button></div></div>';
+      return;
+    }
+    if(phase==="done"){
+      ov.innerHTML='<div class="sheet fit"><div class="pk-win"><div class="pk-confetti">'+[...Array(18)].map((_,i)=>'<i style="left:'+(i*5.5)+'%;animation-delay:'+(i%6)*.12+'s;background:'+["#FF5C8A","#FFD54F","#4FC3F7","#81C784","#9B7BF7"][i%5]+'"></i>').join("")+'</div>'+
+        '<h2>Odcvičeno!</h2>'+list()+(rew?'<p class="pk-rew">'+rew+'</p>':'')+
+        '<div class="pk-foot" style="justify-content:center"><button type="button" class="btn primary big" data-fitclose>'+(kind==="gate"?"Pokračovat v učení":"Hotovo")+'</button></div></div></div>';
+      return;
+    }
+    const s=S(), x=X(), n=x.sec?s.sec:s.reps;
+    if(phase==="prep"){
+      ov.innerHTML='<div class="sheet fit">'+close+'<div class="fit-grid">'+scene(null)+'<div class="fit-side"><span class="eyebrow">Cvik '+(si+1)+' z '+steps.length+'</span><h2>'+x.e+' '+x.n+'</h2><div class="fit-amt">'+fitAmtTxt(s.id,s.a)+'</div><p>'+esc(x.how)+'</p>'+
+        '<div class="fit-prep">Začínáme za <b class="fit-cd">'+prepLeft+'</b></div>'+
+        '<div class="pk-foot"><button type="button" class="btn" data-fitpause>'+(run?"Počkat":"Pokračovat")+'</button><button type="button" class="btn primary" data-fitnow>Jsem připravený</button></div></div></div></div>';
+      return;
+    }
+    // run
+    const shown=x.sec?Math.max(0,s.sec-cur):cur;
+    ov.innerHTML='<div class="sheet fit run">'+close+'<div class="fit-grid">'+scene(x.anim,x.tempo||1000)+'<div class="fit-side"><span class="eyebrow">Cvik '+(si+1)+' z '+steps.length+'</span><h2>'+x.e+' '+x.n+'</h2>'+
+      '<div class="fit-num">'+shown+'<small>'+(x.sec?" s":" / "+n)+'</small></div><div class="pk-bar"><i style="width:'+Math.round(100*cur/n)+'%"></i></div>'+
+      (x.id==="push"||s.id==="push"?'<p class="muted">Těžké? Klidně na kolenou.</p>':'')+
+      '<div class="pk-foot"><button type="button" class="btn" data-fitpause>'+(run?"Pauza":"Pokračovat")+'</button></div></div></div></div>';
+  };
+  const upd=()=>{ const s=S(), x=X(), n=x.sec?s.sec:s.reps, el=ov.querySelector(".fit-num"), b=ov.querySelector(".pk-bar i");
+    if(el) el.innerHTML=(x.sec?Math.max(0,s.sec-cur):cur)+'<small>'+(x.sec?" s":" / "+n)+'</small>'; if(b) b.style.width=Math.round(100*cur/n)+"%"; };
+  const tickRun=()=>{ const s=S(), x=X();
+    if(x.sec){ cur++; const left=s.sec-cur;
+      if(left<=0){ stop(); upd(); setTimeout(endStep,300); return; }
+      if(x.swap&&cur===Math.floor(s.sec/2)) say("Vyměň nohu!"); else if(left===10||left===5||left<=3) say(left);
+      upd(); }
+    else { cur++; say(cur); upd(); if(cur>=s.reps){ stop(); setTimeout(endStep,900); } }
+  };
+  const startTimer=()=>{ stop(); run=true; const x=X(); timer=setInterval(phase==="prep"?tickPrep:tickRun, phase==="prep"?1000:(x.sec?1000:x.tempo)); };
+  const tickPrep=()=>{ prepLeft--; const el=ov.querySelector(".fit-cd"); if(el) el.textContent=prepLeft; if(prepLeft<=3&&prepLeft>0) say(prepLeft); if(prepLeft<=0) goRun(); };
+  const goPrep=(praise)=>{ phase="prep"; cur=0; prepLeft=8; run=true; const s=S(), x=X(); draw(); say((praise?praise+" ":"")+"Teď "+x.n.toLowerCase()+", "+amtWords(s)+". Připrav se."); startTimer(); };
+  const goRun=()=>{ stop(); phase="run"; cur=0; run=true; draw(); say("Jedeme!"); startTimer(); };
+  const endStep=()=>{ const s=S(), amt=s.sec||s.reps, wk=wkKey(); F.cnt[s.id]=(F.cnt[s.id]||0)+1; F.tot[s.id]=(F.tot[s.id]||0)+amt; F.best[s.id]=Math.max(F.best[s.id]||0,amt);
+    const W=F.wk[wk]=F.wk[wk]||{}; W[s.id]=(W[s.id]||0)+amt; Object.keys(F.wk).sort().slice(0,-8).forEach(k=>delete F.wk[k]); savePet();
+    const praise=["Výborně!","Super!","Paráda!","Skvělá práce!"][Math.floor(Math.random()*4)];
+    if(si<steps.length-1){ si++; goPrep(praise); } else finish(praise); };
+  const finish=(praise)=>{ stop(); run=false; phase="done";
+    const before=PET.name?petLevel():0, d=pragueToday(); let coins, treat=false;
+    if(kind==="train"){ if(F.train[d]) coins=3; else { F.train[d]=1; coins=15; treat=true; } Object.keys(F.train).filter(k=>k<addDays(d,-40)).forEach(k=>delete F.train[k]); }
+    else coins=5;
+    F.since=0; F.done++; F.last=Date.now();
+    const unl=fitItems().filter(x=>x.fit===F.done);
+    let parts=[];
+    if(PET.name){ PET.coins=(PET.coins||0)+coins; if(treat) PET.inv.treat=(PET.inv.treat||0)+1; PET.stats.joy=Math.min(100,(PET.stats.joy||0)+15);
+      const q0=quiz; quiz=null; petXP(kind==="train"?8:3); quiz=q0; prog("fit");
+      if(PET.prog&&PET.prog.goal&&PET.prog.goal.type==="coins") goalCheck();
+      if(petLevel()>before){ shopInit(); PET.lvlUp=petLevel(); }
+      parts.push(esc(PET.name)+' má radost (+15) a ty dostáváš <b>'+coins+' mincí</b>'+(treat?' a <b>jahodu</b>':'')+'.');
+      if(kind==="train"&&!treat) parts.push('Trénink dne už máš dnes splněný – tohle je bonus navíc.'); }
+    savePet();
+    if(unl.length) parts.push('🎉 V obchodě se odemkl'+(unl.length>1?'y nové věci':'a nová věc')+': <b>'+unl.map(x=>esc(x.name)).join(", ")+'</b>!');
+    else { const nx=fitNextItem(); if(nx){ const k=nx.fit-F.done; parts.push('Do další sportovní věci (<b>'+esc(nx.name)+'</b>) zbývá '+k+' '+(k===1?"pauza":k<=4?"pauzy":"pauz")+'.'); } }
+    rew=parts.join("<br>"); say(praise+" Odcvičeno!"); draw(); };
+  const close=()=>{ stop(); try{ speechSynthesis.cancel(); }catch(e){} ov.remove(); render(); };
+  ov.addEventListener("click",e=>{ e.stopPropagation();
+    if(e.target.closest("[data-fitx]")){ close(); return; }
+    if(e.target.closest("[data-fitclose]")){ close(); if(onDone) setTimeout(onDone,50); return; }
+    if(e.target.closest("[data-fitstart]")){ si=0; goPrep(""); return; }
+    if(e.target.closest("[data-fitnow]")){ goRun(); return; }
+    if(e.target.closest("[data-fitpause]")){ if(run){ stop(); run=false; try{ speechSynthesis.cancel(); }catch(err){} } else { run=true; startTimer(); } draw(); return; }
+  });
+  document.body.appendChild(ov); draw();
+}
+function fitHtml(){
+  const F=fitInit(), n=fitEvery(), wk=F.wk[wkKey()]||{}, d=pragueToday(), plan=fitPlan("train");
+  const dots=n?'<div class="fit-dots">'+[...Array(n)].map((_,i)=>'<i class="'+(fitFresh(F)&&i<F.since?"on":"")+'"></i>').join("")+'</div>':'';
+  const gate=n?'<div class="fit-card"><h4>🏃 Pohybová pauza</h4><p>Po '+n+' '+(n===1?"testu":"testech")+' v řadě přijde krátká pauza s cvičením. Bez ní další test nepůjde spustit.</p>'+dots+
+    '<p class="muted">'+(fitNeeded()?'Teď je čas na pauzu!':fitFresh(F)&&F.since?'Testy v řadě: '+F.since+' z '+n+'.':'Zatím žádný test v řadě.')+'</p><button type="button" class="btn'+(fitNeeded()?" primary":"")+'" data-fitgo="'+(fitNeeded()?"gate":"free")+'">Pohybová pauza teď</button></div>':'';
+  const train='<div class="fit-card"><h4>💪 Trénink dne '+(F.train[d]?'<span class="fit-ok">splněno ✓</span>':'')+'</h4><ul class="fit-list">'+plan.map(id=>'<li><i>'+FIT_EX[id].e+'</i><b>'+FIT_EX[id].n+'</b><span>'+fitAmtTxt(id,fitAmt(id))+'</span></li>').join("")+'</ul>'+
+    '<p class="muted">'+(F.train[d]?'Dnešní odměnu máš. Můžeš trénovat dál pro radost.':'Odměna: 15 mincí a jahoda (jednou denně).')+'</p><button type="button" class="btn primary" data-fitgo="train">Začít trénink</button></div>';
+  const ids=Object.keys(FIT_EX), un=id=>FIT_EX[id].sec?" s":"×";
+  const week='<div class="fit-card"><h4>📊 Tento týden</h4>'+(ids.some(id=>wk[id])?'<div class="fit-stats">'+ids.filter(id=>wk[id]).map(id=>'<span>'+FIT_EX[id].e+' <b>'+wk[id]+un(id)+'</b> '+FIT_EX[id].n.toLowerCase()+'</span>').join("")+'</div>':'<p class="muted">Tento týden zatím nic. Začni pauzou nebo tréninkem!</p>')+
+    '<p class="muted">Pohybových pauz celkem: <b>'+F.done+'</b>'+(ids.some(id=>F.best[id])?' · Rekordy: '+ids.filter(id=>F.best[id]).map(id=>FIT_EX[id].n+' '+F.best[id]+un(id)).join(", "):'')+'</p></div>';
+  const items='<div class="fit-card"><h4>🏅 Sportovní věci pro '+an("a")+'</h4><p class="muted">Odemykají se počtem pohybových pauz. Pak si je koupíš v Obchodě (záložka Sport).</p><div class="fit-unl">'+
+    fitItems().map(it=>{ const ok=F.done>=it.fit, own=PET.owned.includes(it.id); return '<div class="fit-it'+(ok?" ok":"")+'">'+thumb(it)+'<b>'+esc(it.name)+'</b><span>'+(own?"✓ máš":ok?"odemčeno":F.done+" / "+it.fit)+'</span><i style="width:'+Math.min(100,Math.round(100*F.done/it.fit))+'%"></i></div>'; }).join("")+'</div></div>';
+  return '<div class="ishop fitpane"><div class="ish-h"><h3>Sport</h3></div>'+gate+train+week+items+'</div>';
+}
+function fitSection(){
+  const n=fitEvery();
+  return '<section class="setsec"><h3>🏃 Pohybová pauza</h3><p class="muted">Po kolika testech v řadě musí přijít krátké cvičení (dřepy, kliky…). Když mezi testy uběhne 45 minut, počítá se znovu od nuly.</p><div class="addrow">'+
+    [[0,"Vypnuto"],[2,"Po 2"],[3,"Po 3"],[4,"Po 4"],[5,"Po 5"]].map(([v,l])=>'<button type="button" class="btn'+(n===v?" primary":"")+'" data-fitev="'+v+'">'+l+'</button>').join("")+'</div></section>';
 }
 
 /* ---------- motivační hlášky ---------- */
@@ -2982,14 +3123,14 @@ function openGoalSheet(){
 /* ---------- motivace: série, denní úkoly s truhlou, odznaky, kamarád ---------- */
 function progInit(){ const P=PET.prog=PET.prog||{}; P.days=P.days||{}; P.cnt=P.cnt||{}; P.q=P.q||{}; P.chest=P.chest||{}; P.srew=P.srew||{}; P.badges=P.badges||{}; return P; }
 const QUESTS={daily:{t:"Udělej Test dne",need:1,g:"learn"},answers:{t:"Odpověz správně 20×",need:20,g:"learn"},tests:{t:"Dokonči 2 testy",need:2,g:"learn"},sprint:{t:"Ve sprintu dej aspoň 10 příkladů",need:10,g:"learn",max:true},
-  feed:{t:"Nakrm morče 3×",need:3,g:"pet"},pet:{t:"Pohlaď morče",need:1,g:"pet"},dance:{t:"Zatancuj s morčetem 2×",need:2,g:"pet"},
+  feed:{t:"Nakrm morče 3×",need:3,g:"pet"},fit:{t:"Udělej pohybovou pauzu",need:1,g:"pet"},pet:{t:"Pohlaď morče",need:1,g:"pet"},dance:{t:"Zatancuj s morčetem 2×",need:2,g:"pet"},
   pack:{t:"Sbal batoh krok za krokem",need:1,g:"school"},hw:{t:"Dodělej domácí úkol",need:1,g:"school"}};
 function questsFor(d){
   let h=0; for(const c of "q"+d) h=(h*33+c.charCodeAt(0))>>>0;
-  const L=["daily","answers","tests","sprint"], Pt=["feed","pet","dance"], third=[];
+  const L=["daily","answers","tests","sprint"], Pt=["feed","pet","dance","fit"], third=[];
   if(isSchool(nextSchoolDay(addDays(d,-1)))&&nextSchoolDay(d)===addDays(d,1)) third.push("pack");
   if(homeworkOpen().length) third.push("hw");
-  const a=L[h%4], b=Pt[(h>>>3)%3], restL=L.filter(x=>x!==a); third.push(restL[(h>>>6)%3]);
+  const a=L[h%4], b=Pt[(h>>>3)%4], restL=L.filter(x=>x!==a); third.push(restL[(h>>>6)%3]);
   return [a,b,third[(h>>>9)%third.length]];
 }
 function questProg(d,id){ const q=(PET.prog&&PET.prog.q[d])||{}; return q[id]||0; }
@@ -3032,13 +3173,14 @@ const BADGES=[
  {id:"ward10",n:"Módní ikona",e:"👑",d:"Měj 10 věcí v šatníku",ok:()=>(PET.owned||[]).length>=10},
  {id:"chest5",n:"Lovec pokladů",e:"💎",d:"Otevři 5 truhel",ok:P=>(P.cnt.chest||0)>=5},
  {id:"logic",n:"Malý logik",e:"🧩",d:"Logika a přemýšlení na 100 %",ok:()=>((LEARN["ma-logika"]||{}).best||0)>=100},
+ {id:"fit10",n:"Sportovec",e:"🏃",d:"Udělej 10 pohybových pauz",ok:()=>((PET.fit||{}).done||0)>=10},
  {id:"friend",n:"Nejlepší kamarádi",e:"💞",d:"Pořiď zvířátku kamaráda",ok:()=>!!PET.friend}
 ];
 function badgeCheck(){ const P=progInit(); BADGES.forEach(b=>{ if(!P.badges[b.id]&&b.ok(P)){ P.badges[b.id]=pragueToday(); PET.coins=(PET.coins||0)+10; setTimeout(()=>toast("Nový odznak: "+b.e+" "+b.n+" (+10 mincí)"),1400); } }); cardCheck(); }
 function chestReward(d){
   const r=rng("chest-"+d+"-"+PET.name), rew={coins:20+Math.floor(r()*21),hay:2};
   if(r()<0.3) rew.gold=1;
-  if(r()<0.3){ const pool=SHOP.filter(x=>!x.gold&&!x.req&&!x.excl&&(x.r==="common"||x.r==="rare")&&!PET.owned.includes(x.id)); if(pool.length) rew.item=pool[Math.floor(r()*pool.length)].id; }
+  if(r()<0.3){ const pool=SHOP.filter(x=>!x.gold&&!x.req&&!x.excl&&!x.fit&&(x.r==="common"||x.r==="rare")&&!PET.owned.includes(x.id)); if(pool.length) rew.item=pool[Math.floor(r()*pool.length)].id; }
   return rew;
 }
 function openChest(){
@@ -3446,14 +3588,46 @@ SHOP.push(
   '<g transform="translate(270 188)"><path d="M0-14l4 8 9 0-7 6 3 9-9-5-9 5 3-9-7-6 9 0z" fill="#FFD54F" '+S(1.8)+'/><circle r="3" fill="#E0A800"/></g>'+
   '<g fill="#FFD54F" '+S(1.2)+'><circle cx="230" cy="200" r="3"/><circle cx="230" cy="226" r="3"/><circle cx="230" cy="252" r="3"/></g>'))
 );
+// ---- sportovní věci (odemykají se pohybovými pauzami) + další novinky (v74) ----
+SHOP.push(
+ {id:"sweatband", name:"Sportovní čelenka", slot:"head", r:"common", price:20, fit:1, at:"translate(136 152)", vb:"-44 -30 88 42",
+  svg:'<path d="M-38 6Q0-30 38 6" fill="none" stroke="'+OL+'" stroke-width="12" stroke-linecap="round"/><path d="M-38 6Q0-30 38 6" fill="none" stroke="#E53935" stroke-width="8.5" stroke-linecap="round"/><path d="M-36 5Q0-29 36 5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M-10-9l4 6M10-9l-4 6" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".9"/>'},
+ {id:"dumbbell", name:"Činky", slot:"cage", r:"common", price:25, fit:2, vb:"-26 -12 52 24", at:"translate(338 288)",
+  svg:'<rect x="-14" y="-2.5" width="28" height="5" rx="2" fill="#90A4AE" '+S(1.6)+'/><g '+S(1.8)+'><rect x="-22" y="-9" width="8" height="18" rx="2.5" fill="#455A64"/><rect x="14" y="-9" width="8" height="18" rx="2.5" fill="#455A64"/></g><path d="M-20-6v8M16-6v8" stroke="#78909C" stroke-width="1.6" stroke-linecap="round"/>'},
+ {id:"whistle", name:"Trenérská píšťalka", slot:"neck", r:"common", price:25, fit:3, at:"translate(152 228)", vb:"-32 -6 64 40",
+  svg:'<path d="M-28 0Q0 26 28 0" fill="none" stroke="'+OL+'" stroke-width="4.5" stroke-linecap="round"/><path d="M-28 0Q0 26 28 0" fill="none" stroke="#FF7043" stroke-width="2.6" stroke-linecap="round"/><g '+S(1.8)+'><rect x="-10" y="13" width="16" height="10" rx="3" fill="#CFD8DC"/><circle cx="8" cy="20" r="7" fill="#ECEFF1"/></g><circle cx="8" cy="20" r="2.4" fill="#78909C"/><path d="M-7 15h8" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'},
+ Object.assign({id:"karate", name:"Karate kimono", slot:"body", r:"rare", price:50, fit:5, at:""}, cloth("#FAFAFA",
+  '<path d="M194 118l42 96M246 118l-22 50" stroke="#CFD8DC" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M194 118l42 96M246 118l-22 50" stroke="'+OL+'" stroke-width="1.6" fill="none" opacity=".5"/>'+
+  '<rect x="140" y="230" width="200" height="16" fill="#212121"/><path d="M140 230h200M140 246h200" stroke="'+OL+'" stroke-width="2"/><path d="M226 246l-10 30M238 246l12 28" stroke="#212121" stroke-width="8" stroke-linecap="round"/><rect x="222" y="226" width="20" height="24" rx="4" fill="#333" '+S(1.8)+'/>')),
+ {id:"goggles", name:"Plavecké brýle", slot:"face", r:"rare", price:35, fit:8, at:"translate(131 187)", vb:"-48 -16 96 32", svg:GL("#00ACC1",4.2,"rgba(128,222,234,.55)",true)},
+ {id:"hoop", name:"Basketbalový koš", slot:"cage", r:"rare", price:50, fit:10, vb:"-28 -4 56 60", at:"translate(270 22)",
+  svg:'<rect x="-24" y="0" width="48" height="32" rx="3" fill="#fff" '+S(2.2)+'/><rect x="-10" y="12" width="20" height="14" fill="none" stroke="#E53935" stroke-width="2.4"/><g stroke="#ECEFF1" stroke-width="1.6"><path d="M-12 34l3 16M-4 34l1 17M4 34l-1 17M12 34l-3 16M-11 41h22M-9 47h18"/></g><ellipse cx="0" cy="33" rx="14" ry="3.5" fill="none" stroke="#FF6D00" stroke-width="3.4"/><circle cx="-34" cy="44" r="0" fill="none"/>'},
+ {id:"trampoline", name:"Trampolína", slot:"cage", r:"epic", price:70, fit:15, vb:"-46 -14 92 34", at:"translate(150 274)",
+  svg:'<g stroke="#455A64" stroke-width="4" stroke-linecap="round"><path d="M-30 2l-6 14M30 2l6 14M0 6v12"/></g><ellipse cx="0" cy="0" rx="42" ry="10" fill="#1E63E9" '+S(2.2)+'/><ellipse cx="0" cy="-1" rx="33" ry="6.5" fill="#263238"/><path d="M-26-3q26-6 52 0" stroke="#fff" stroke-width="1.6" fill="none" opacity=".35"/>'},
+ {id:"trophy", name:"Pohár šampiona", slot:"cage", r:"legend", gold:5, fit:25, vb:"-28 -42 56 64", at:"translate(96 98)",
+  svg:'<rect x="-26" y="10" width="52" height="7" rx="2" fill="#A1683A" '+S(2)+'/><g '+S(2)+'><path d="M-8 10h16l-2-8h-12z" fill="#C99700"/><rect x="-3" y="-6" width="6" height="9" fill="#E0A800"/><path d="M-14-34h28c0 16-6 26-14 28-8-2-14-12-14-28z" fill="#F7C531"/><path d="M-14-30c-10 0-10 14 2 14M14-30c10 0 10 14-2 14" fill="none"/></g><path d="M-7-29c0 8 2 14 5 17" stroke="#fff" stroke-width="2.4" fill="none" opacity=".7" stroke-linecap="round"/><path d="M0-27l1.6 3.4 3.6.4-2.7 2.4.8 3.6L0-19l-3.3 1.8.8-3.6-2.7-2.4 3.6-.4z" fill="#fff"/>'},
+ {id:"antenna", name:"Robotí anténka", slot:"head", r:"rare", price:35, at:"translate(136 152)", vb:"-44 -64 88 76",
+  svg:'<path d="M-38 6Q0-30 38 6" fill="none" stroke="'+OL+'" stroke-width="10" stroke-linecap="round"/><path d="M-38 6Q0-30 38 6" fill="none" stroke="#90A4AE" stroke-width="6.5" stroke-linecap="round"/><path d="M0-12V-44" stroke="'+OL+'" stroke-width="5" stroke-linecap="round"/><path d="M0-12V-44" stroke="#B0BEC5" stroke-width="2.6" stroke-linecap="round"/><circle class="blink" cx="0" cy="-50" r="7" fill="#FF5252" '+S(1.8)+'/><circle cx="-2" cy="-52" r="2" fill="#fff" opacity=".8"/><g fill="#FFD54F" '+S(1.4)+'><circle cx="-36" cy="5" r="4"/><circle cx="36" cy="5" r="4"/></g>'},
+ Object.assign({id:"robot", name:"Robotí oblek", slot:"body", r:"epic", price:70, at:""}, cloth("#90A4AE",
+  '<rect x="194" y="156" width="60" height="46" rx="7" fill="#455A64" '+S(2)+'/><g '+S(1.4)+'><circle cx="210" cy="172" r="5" fill="#7CFF9B"/><circle cx="226" cy="172" r="5" fill="#FFD54F"/><circle cx="242" cy="172" r="5" fill="#FF5252"/></g><rect x="204" y="186" width="40" height="6" rx="3" fill="#4FC3F7"/>'+
+  '<g fill="#607D8B">'+[[150,140],[330,140],[150,270],[330,270],[200,240],[260,240]].map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="3.4"/>').join("")+'</g><rect x="140" y="254" width="200" height="8" fill="#607D8B"/>')),
+ {id:"jetpack", name:"Raketový batoh", slot:"back", r:"epic", price:90, at:"", vb:"194 122 80 104",
+  svg:'<g '+S(2.2)+'><path d="M208 196q8 26 4 26-6-8-12-4 2-14 8-22z" fill="#FFB300"/><path d="M238 196q8 26 4 26-6-8-12-4 2-14 8-22z" fill="#FFB300"/></g><path d="M208 200q4 12 2 14M238 200q4 12 2 14" stroke="#FFF59D" stroke-width="3" stroke-linecap="round"/>'+
+   '<g '+S(2.2)+'><rect x="200" y="132" width="22" height="62" rx="10" fill="#CFD8DC"/><rect x="230" y="132" width="22" height="62" rx="10" fill="#CFD8DC"/><path d="M200 140a11 11 0 0 1 22 0zM230 140a11 11 0 0 1 22 0z" fill="#E53935"/><rect x="216" y="150" width="20" height="26" rx="4" fill="#78909C"/></g><path d="M205 150v34M235 150v34" stroke="#fff" stroke-width="3" opacity=".6" stroke-linecap="round"/>'},
+ {id:"scarf_fc", name:"Fanouškovská šála", slot:"neck", r:"common", price:20, at:"translate(152 230)", vb:"-34 -14 68 46",
+  svg:'<g '+S()+'><path d="M-30-6q30 14 60 0l2 10q-32 16-64 0z" fill="#1E63E9"/><path d="M14 5l7 22-11 3-4-21z" fill="#1E63E9"/></g><g fill="#fff"><path d="M-18 0l6 2v10l-6-2zM2 4h6v11H2zM20 0l-6 2v10l6-2z" opacity=".95"/><path d="M15 12l6-1.6 1.4 4.6-6 1.6zM17.6 20l6-1.6 1.2 4.4-6 1.6z"/></g>'},
+ {id:"cape_magic", name:"Kouzelnický plášť", slot:"back", r:"rare", price:55, at:"", vb:"186 136 120 96",
+  svg:'<path d="M196 150c30-6 70 4 92 30 8 10 10 26 6 40-24-16-60-26-98-24z" fill="#5E35B1" '+S(2.2)+'/><path d="M198 152c30-6 66 4 88 28" stroke="#B39DDB" stroke-width="4" fill="none"/><g fill="#FFE14D">'+[[232,172,1],[262,190,.8],[220,190,.7],[276,206,.6],[248,204,.9]].map(([x,y,k])=>'<path transform="translate('+x+' '+y+') scale('+k+')" d="M0-7l2 5 5 .6-4 3.4 1.2 5L0 4.4-4.2 7l1.2-5-4-3.4 5-.6z"/>').join("")+'</g>'}
+);
 const SHOP_BY=Object.fromEntries(SHOP.map(x=>[x.id,x]));
 window.__shop={SHOP,priceOf:x=>priceOf(SHOP_BY[x]),dealIds:()=>dealIds()};
 const RAR={common:"Běžné",rare:"Vzácné",epic:"Epické",legend:"Legendární"}, RORD={common:0,rare:1,epic:2,legend:3};
 const SLOT_NAME={head:"Na hlavu",face:"Na oči",neck:"Na krk",body:"Oblečení",back:"Na záda",paws:"Manikúra",house:"Domeček",bed:"Postel",cage:"Do klece"};
 const NEW_IDS=["headphones","wizard","unicorn","pirate","chef","party","heartglasses","necklace","tee","hoodie","sweater","jersey","hero","wings","backpack","nails_pink","nails_rainbow","house_igloo","house_pumpkin","house_castle","house_rocket","bed_hay","bed_soft","bed_wood","console","armor_gold","wings_rainbow","nails_gold","bed_royal"];
+NEW_IDS.push("sweatband","dumbbell","whistle","karate","goggles","hoop","trampoline","trophy","antenna","robot","jetpack","scarf_fc","cape_magic");
 NEW_IDS.push("house_hobbit","house_tree","pyjama","nightcap","cowboy");
-const SHOP_CATS=[["today","Dnes"],["head","Hlava"],["body","Oblečení"],["acc","Doplňky"],["house","Domečky"],["bed","Postel"],["cage","Klec"],["legend","Legendární"]];
-const catOf=it=>it.gold||it.excl?"legend":it.slot==="head"?"head":it.slot==="body"?"body":["face","neck","back","paws"].includes(it.slot)?"acc":it.slot;
+const SHOP_CATS=[["today","Dnes"],["sport","Sport"],["head","Hlava"],["body","Oblečení"],["acc","Doplňky"],["house","Domečky"],["bed","Postel"],["cage","Klec"],["legend","Legendární"]];
+const catOf=it=>it.fit?"sport":it.gold||it.excl?"legend":it.slot==="head"?"head":it.slot==="body"?"body":["face","neck","back","paws"].includes(it.slot)?"acc":it.slot;
 const LEVEL_GIFTS=LEVEL_GIFTS_V2;
 let petTab="care", petTry=null, shopCat="today", wardCat="all";
 function shopInit(){
@@ -3472,13 +3646,13 @@ function wearSvg(slot){ if(pigNoWear&&slot!=="bed") return ""; const it=slotItem
 function houseSvg(){ const it=slotItem("house"); return it?placed(it):'<g transform="'+HOUSE_AT+'">'+houseWood()+'</g>'; }
 function cageOn(id){ return PET.cage[id] || petTry===id; }
 function cageSvg(id){ const it=SHOP_BY[id]; if(!cageOn(id)) return ""; return '<g class="ci ci-'+id+'" data-pobj="'+id+'">'+(id==="ball"?'<g transform="'+it.at+'"><g class="spin">'+it.svg+'</g></g>':placed(it))+'</g>'; }
-function cageLayer(){ return ["rainbow","console","rug","hammock","tunnel","flower","ball"].map(cageSvg).join(""); }
+function cageLayer(){ return ["rainbow","hoop","console","trophy","rug","hammock","tunnel","trampoline","flower","dumbbell","ball"].map(cageSvg).join(""); }
 function thumb(it){ return '<svg viewBox="'+(it.tvb||it.vb)+'" class="th" preserveAspectRatio="xMidYMid meet">'+(it.th||it.svg)+'</svg>'; }
 function dealIds(){ const d=pragueToday(); let h=0; for(const c of d) h=(h*31+c.charCodeAt(0))>>>0;
-  const pool=SHOP.filter(x=>!x.gold&&!x.req&&!x.excl), w=pool.filter(x=>x.slot!=="cage"&&x.slot!=="house"&&x.slot!=="bed"), o=pool.filter(x=>!w.includes(x));
+  const pool=SHOP.filter(x=>!x.gold&&!x.req&&!x.excl&&!x.fit), w=pool.filter(x=>x.slot!=="cage"&&x.slot!=="house"&&x.slot!=="bed"), o=pool.filter(x=>!w.includes(x));
   return [w[h%w.length].id, o[(h>>>5)%o.length].id]; }
 function priceOf(it){ if(it.gold) return it.gold; if(it.excl) return 0; return dealIds().includes(it.id)?Math.round(it.price*.7):it.price; }
-function canBuy(it){ if(PET.owned.includes(it.id)||it.excl) return false; if(it.req&&!PET.owned.includes(it.req)) return false; return (it.gold?PET.gold:PET.coins)>=priceOf(it); }
+function canBuy(it){ if(PET.owned.includes(it.id)||it.excl) return false; if(it.fit&&fitInit().done<it.fit) return false; if(it.req&&!PET.owned.includes(it.req)) return false; return (it.gold?PET.gold:PET.coins)>=priceOf(it); }
 function coinSvg(gold){ return gold?'<svg viewBox="0 0 24 24" class="cn"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="#F7C531" stroke="#C99700" stroke-width="1.2" stroke-linejoin="round"/></svg>'
   :'<svg viewBox="0 0 24 24" class="cn"><circle cx="12" cy="12" r="9.5" fill="#FFC93C" stroke="#D69E00" stroke-width="1.6"/><circle cx="12" cy="12" r="6" fill="none" stroke="#E8AE12" stroke-width="1.4"/><path d="M12 8.5v7" stroke="#B8860B" stroke-width="2" stroke-linecap="round"/></svg>'; }
 const TIP_COINS="Mince získáš:\n• 2 za každou správnou odpověď (ve velkých testech 3)\n• 5 za dokončený test, 10 za Test dne, 15 za opravný test, 30 za Velký test\n• +10 navíc za test na 100 %\n• ve sprintu, v truhle a za sérii dní\nUtratíš je v Obchodě.";
@@ -3487,10 +3661,11 @@ function walletHtml(){ return '<div class="wallet"><span data-tip="'+TIP_COINS+'
 function earnCoins(n,why){ PET.coins=(PET.coins||0)+n; savePet(); if(PET.prog&&PET.prog.goal&&PET.prog.goal.type==="coins") goalCheck(); if(quiz){ quiz.coins=(quiz.coins||0)+n; } }
 function earnGold(lessonKey){ const d=pragueToday(); if(PET.goldDay[lessonKey]===d) return false; PET.goldDay[lessonKey]=d; PET.gold=(PET.gold||0)+1; savePet(); if(quiz) quiz.gold=(quiz.gold||0)+1; return true; }
 function icard(it,o){
-  o=o||{}; const own=PET.owned.includes(it.id), gold=!!it.gold, pr=priceOf(it), deal=!gold&&pr<it.price, locked=it.req&&!PET.owned.includes(it.req)&&!own;
+  o=o||{}; const own=PET.owned.includes(it.id), gold=!!it.gold, pr=priceOf(it), deal=!gold&&pr<it.price, fitLock=!!it.fit&&!own&&fitInit().done<it.fit, locked=(it.req&&!PET.owned.includes(it.req)&&!own)||fitLock;
   let foot;
   if(o.ward) foot='<button type="button" class="ic-act'+(isOn(it.id)?" on":"")+'" data-pwear="'+it.id+'">'+(isOn(it.id)?ic("i-check")+(it.slot==="cage"||it.slot==="house"||it.slot==="bed"?"Je v kleci":"Má na sobě"):(it.slot==="cage"||it.slot==="house"||it.slot==="bed"?"Dát do klece":"Obléct"))+'</button>';
   else if(own) foot='<div class="ic-act own">'+ic("i-check")+'Vlastníš</div>';
+  else if(fitLock) foot='<div class="ic-act lock" data-tip="Odemkne se, až uděláš '+it.fit+' pohybových pauz. Najdeš je v záložce Sport.">🏃 '+fitInit().done+' / '+it.fit+' pauz</div>';
   else if(locked) foot='<div class="ic-act lock">Nejdřív: '+esc(SHOP_BY[it.req].name)+'</div>';
   else if(it.excl) foot='<div class="ic-act lock">🔥 Odměna za sérii '+it.excl+' dní</div>';
   else { const have=gold?PET.gold:PET.coins; foot='<button type="button" class="ic-act buy" data-tip="'+(gold?"Kupuje se za zlaté hvězdy.":"Kupuje se za mince.")+(have>=pr?"":" Ještě ti chybí "+(pr-have)+".")+'" data-pbuy="'+it.id+'"'+(have>=pr?"":" disabled")+'>'+coinSvg(gold)+(deal?'<s>'+it.price+'</s>':"")+pr+'</button>'; }
@@ -3935,7 +4110,7 @@ function settingsHtml(){
    '<section class="s-sec"><h3>Obnovit výchozí nastavení</h3><p>Vrátí původní rozvrh, časy a seznamy pomůcek. Odškrtnuté věci zůstanou.</p>'+
     '<button type="button" class="btn danger" id="btn-reset">Obnovit výchozí</button></section>';
   return '<section class="card c-detail" id="c-detail"><div class="card-h"><button type="button" class="back" data-view="home" id="btn-back">'+ic("i-chev")+'Přehled</button>'+ic("i-sliders")+'<h2>Nastavení pro rodiče</h2></div>'+
-    '<div class="body" data-scroll="set">'+pinSection()+inner+'</div></section>';
+    '<div class="body" data-scroll="set">'+pinSection()+fitSection()+inner+'</div></section>';
 }
 
 /* ---------- vykreslení ---------- */
@@ -4012,6 +4187,9 @@ document.addEventListener("click", async e=>{
   if(t.closest("[data-plvok]")){ PET.lvlUp=0; savePet(); render(); return; }
   if(t.closest("[data-pname]")){ const v=(document.getElementById("petname")||{}).value||""; const nm=v.trim().slice(0,16); if(!nm){ toast("Napiš jméno "+an("g")+"."); return; } PET.name=nm; PET.last=Date.now(); savePet(); render(); toast("Ahoj, "+nm+"!"); return; }
   const lo=t.closest("[data-lopen]"); if(lo){ learnId=lo.dataset.lopen; learnMode="study"; quiz=null; view="learn"; resetScroll=true; render(); return; }
+  { const g=t.closest("[data-ltest],[data-lbig],[data-lweek],[data-ldaily]"); if(g&&fitNeeded()){ const ds=Object.assign({},g.dataset); openFit("gate",()=>{ if(fitNeeded()) return; const b=document.createElement("button"); b.hidden=true; Object.assign(b.dataset,ds); document.body.appendChild(b); b.click(); b.remove(); }); return; } }
+  { const fg=t.closest("[data-fitgo]"); if(fg){ openFit(fg.dataset.fitgo); return; } }
+  { const fe=t.closest("[data-fitev]"); if(fe){ cfg.fitEvery=+fe.dataset.fitev; saveCfg(); render(); return; } }
   const lt=t.closest("[data-ltest]"); if(lt){ if(lessonById(lt.dataset.ltest)){ startQuiz(lt.dataset.lwrong?"wrong":"lesson", lt.dataset.ltest, lt.dataset.lcol?+lt.dataset.lcol:null); view="learn"; resetScroll=true; render(); } return; }
   const lb=t.closest("[data-lbig]"); if(lb){ startQuiz(lb.dataset.lbig==="big"?"big":"subj", lb.dataset.lbig==="big"?null:lb.dataset.lbig); view="learn"; resetScroll=true; render(); return; }
   if(t.closest("[data-lweek]")){ startQuiz("week"); if(!quiz.refs.length){ quiz=null; toast("Tento týden není co opravovat."); render(); return; } view="learn"; resetScroll=true; render(); return; }
@@ -4365,6 +4543,47 @@ if ("serviceWorker" in navigator && location.protocol.indexOf("http")===0) {
 }
 </script>
 <style>
+/* pohybová pauza */
+.fit-ov .sheet.fit{max-width:46rem;width:100%;position:relative}
+.fit-ov .sheet.fit h2{font-family:var(--f-game);font-weight:400;text-transform:uppercase;margin:.2rem 0 .4rem}
+.fit-x{position:absolute;top:.5rem;right:.7rem;border:0;background:none;font-size:2rem;line-height:1;color:#8A7FA0;cursor:pointer;z-index:2}
+.fit-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:1rem;align-items:center}
+@media (max-width:640px){.fit-grid{grid-template-columns:1fr}}
+.fit-scene .petscene{width:100%;height:auto;display:block;border-radius:18px}
+.fit-emo{font-size:6rem;text-align:center}
+.fit-scene .ci-pig{transform-box:view-box;transform-origin:218px 292px}
+.fit-scene.fx-squat .ci-pig{animation:fxSquat var(--fxt) ease-in-out infinite}
+.fit-scene.fx-push .ci-pig{animation:fxPush var(--fxt) ease-in-out infinite}
+.fit-scene.fx-jump .ci-pig{animation:fxJump var(--fxt) ease-in-out infinite}
+.fit-scene.fx-hold .ci-pig{animation:fxHold .6s ease-in-out infinite}
+.fit-scene.paused .ci-pig{animation-play-state:paused}
+@keyframes fxSquat{0%,100%{transform:none}50%{transform:translateY(8px) scale(1.07,.84)}}
+@keyframes fxPush{0%,100%{transform:none}50%{transform:translateY(12px) rotate(-5deg) scale(1,.88)}}
+@keyframes fxJump{0%,100%{transform:none}40%{transform:translateY(-34px) scale(.95,1.05)}80%{transform:translateY(0) scale(1.07,.9)}}
+@keyframes fxHold{0%,100%{transform:translateX(0)}50%{transform:translateX(1.6px)}}
+.fit-amt{font-family:var(--f-game);font-size:2rem;color:#1E63E9;margin:.2rem 0}
+.fit-num{font-family:var(--f-game);font-size:5rem;line-height:1;color:#22A85A;margin:.4rem 0}
+.fit-num small{font-size:1.8rem;color:#8A7FA0}
+.fit-prep{font-size:1.2rem;margin:.6rem 0}.fit-prep b{font-family:var(--f-game);font-size:2rem;color:#FF5C8A;margin-left:.3rem}
+.fit-list{list-style:none;padding:0;margin:.6rem auto;max-width:26rem;text-align:left}
+.fit-list li{display:flex;align-items:center;gap:.6rem;padding:.45rem .7rem;border-radius:12px;background:#F6F2FF;margin:.3rem 0}
+.fit-list li i{font-style:normal;font-size:1.4rem}.fit-list li b{flex:1}.fit-list li span{font-weight:700;color:#5A4E70}
+.fit-list li.cur{background:#FFF4D6;box-shadow:0 0 0 2px #FFD54F inset}
+.fit-list li.ok{background:#E3F8EA}.fit-list li.ok span:after{content:" ✓";color:#22A85A}
+.fit-hint{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.6rem;margin:.8rem 0;padding:.7rem 1rem;border-radius:14px;background:#EEF6FF;color:#2C4A7A;font-weight:600}
+.fit-hint.go{background:#FFF4D6;color:#6B4A00;box-shadow:0 0 0 2px #FFD54F inset}
+.fitpane .fit-card{background:#fff;border-radius:16px;padding:.9rem 1rem;margin:.7rem 0;box-shadow:0 1px 0 rgba(45,27,61,.08),0 2px 10px rgba(45,27,61,.06)}
+.fitpane .fit-card h4{margin:0 0 .4rem;display:flex;align-items:center;gap:.5rem}
+.fitpane .fit-card,.fitpane .fit-card h4,.fitpane .fit-card b,.fitpane .fit-card p,.fitpane .fit-card li{color:#2D1B3D}.fitpane .fit-card h4{font-family:var(--f-game);font-weight:400;font-size:1.05rem;text-transform:uppercase;letter-spacing:.02em}.fitpane .fit-card .muted{color:#6B6080}.fitpane .fit-card .fit-ok{color:#22A85A}
+.fit-ok{font-size:.85rem;color:#22A85A;font-weight:700}
+.fit-dots{display:flex;gap:.4rem;margin:.4rem 0}.fit-dots i{width:1.1rem;height:1.1rem;border-radius:50%;background:#E6E0F0}.fit-dots i.on{background:#FF5C8A}
+.fit-stats{display:flex;flex-wrap:wrap;gap:.4rem}.fit-stats span{background:#F6F2FF;border-radius:999px;padding:.3rem .7rem}
+.fit-unl{display:grid;grid-template-columns:repeat(auto-fill,minmax(7rem,1fr));gap:.5rem}
+.fit-it{position:relative;text-align:center;background:#F6F2FF;border-radius:12px;padding:.4rem .3rem .7rem;overflow:hidden;opacity:.75}
+.fit-it.ok{opacity:1;background:#E3F8EA}
+.fit-it .th{width:100%;height:3.6rem}.fit-it b{display:block;font-size:.8rem;line-height:1.15}.fit-it span{font-size:.75rem;color:#5A4E70}
+.fit-it i{position:absolute;left:0;bottom:0;height:4px;background:#FF5C8A}
+
 /* nápovědy (hover na počítači, klepnutí / podržení na iPadu) */
 [data-tip]:not(button):not(a){cursor:help}
 button[data-tip]{-webkit-touch-callout:none}
