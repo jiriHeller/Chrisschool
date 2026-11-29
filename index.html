@@ -1123,7 +1123,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="76"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="77"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -1628,7 +1628,7 @@ function kidHtml(){
 /* ---------- Jaký byl můj den (5 stupňů, pocity, klidné dýchání) ---------- */
 const K_MOOD="skolni-partak.mood.v1";
 let MOOD=(function(){ try{ return JSON.parse(localStorage.getItem(K_MOOD)||"{}")||{}; }catch(e){ return {}; } })();
-function saveMood(){ try{ localStorage.setItem(K_MOOD,JSON.stringify(MOOD)); }catch(e){} }
+function saveMood(){ try{ localStorage.setItem(K_MOOD,JSON.stringify(MOOD)); }catch(e){} try{ syncSoon(); }catch(e){} }
 const MOODS=[null,
   {n:"Těžký",  c:"#7DB3F0", d:"#3D78C2", say:"Děkuju, že mi to říkáš. Těžký den má občas každý – i dospělí. Není to tvoje chyba a zítra může být líp."},
   {n:"Nic moc",c:"#FFB06A", d:"#D97A25", say:"Některé dny jsou takové obyčejně nic moc. To je v pořádku. Co by ti teď udělalo radost?"},
@@ -2144,7 +2144,7 @@ function finishQuiz(){
     else if(pct===100) earnGold(quiz.mode==="daily"?"daily":"l-"+quiz.lid);
     if(pct===100 && !big) earnCoins(10);
   }
-  fitAfterTest();
+  fitAfterTest(); syncSoon();
   prog("tests"); if(quiz.mode==="daily") prog("daily");
   petXP(quiz.mode==="big"?BIG.big.xp:quiz.mode==="subj"?BIG.subj.xp:quiz.mode==="daily"?10:5);
   if(pct===100) toast("Super! Všechno správně!");
@@ -3017,7 +3017,7 @@ function openFit(kind,onDone){
     savePet();
     if(unl.length) parts.push('🎉 V obchodě se odemkl'+(unl.length>1?'y nové věci':'a nová věc')+': <b>'+unl.map(x=>esc(x.name)).join(", ")+'</b>!');
     else { const nx=fitNextItem(); if(nx){ const k=nx.fit-F.done; parts.push('Do další sportovní věci (<b>'+esc(nx.name)+'</b>) zbývá '+k+' '+(k===1?"pauza":k<=4?"pauzy":"pauz")+'.'); } }
-    rew=parts.join("<br>"); say(praise+" Odcvičeno!"); draw(); };
+    rew=parts.join("<br>"); say(praise+" Odcvičeno!"); draw(); syncSoon(); };
   const close=()=>{ stop(); try{ speechSynthesis.cancel(); }catch(e){} ov.remove(); render(); };
   ov.addEventListener("click",e=>{ e.stopPropagation();
     if(e.target.closest("[data-fitx]")){ close(); return; }
@@ -3048,6 +3048,89 @@ function fitSection(){
     [[0,"Vypnuto"],[2,"Po 2"],[3,"Po 3"],[4,"Po 4"],[5,"Po 5"]].map(([v,l])=>'<button type="button" class="btn'+(n===v?" primary":"")+'" data-fitev="'+v+'">'+l+'</button>').join("")+'</div></section>';
 }
 
+
+/* ---------- rodič v telefonu: synchronizace přes Vercel (api/sync) ---------- */
+let syncTimer=null, syncBusy=false, syncErr=null;
+function syncKey(){ return cfg.sync&&cfg.sync.k||null; }
+function syncNewKey(){ const a=new Uint8Array(16); (window.crypto||{}).getRandomValues?crypto.getRandomValues(a):a.forEach((_,i)=>a[i]=Math.floor(Math.random()*256)); return [...a].map(x=>x.toString(16).padStart(2,"0")).join(""); }
+function syncLink(){ return location.origin+"/rodic.html#k="+syncKey(); }
+function syncSnap(){
+  const t=pragueToday(), w=weekSummary(), F=PET&&PET.fit||{}, lt=l=>(LESSONS.find(x=>x.id===l)||{}).title||l;
+  const recent=[];
+  LESSONS.forEach(l=>{ ((LEARN[l.id]||{}).hist||[]).forEach(h=>recent.push({d:h.d,t:l.title,pct:h.pct,n:h.n})); });
+  Object.entries(LEARN._daily||{}).forEach(([d,x])=>{ if(x.done) recent.push({d,t:"Test dne",pct:Math.round(100*x.ok/Math.max(1,x.n)),n:x.n}); });
+  (LEARN._big||[]).forEach(b=>recent.push({d:b.d,t:b.mode==="big"?"Velký test":"Velký test z "+(SUBJ_LABEL[b.subj]||b.subj),pct:b.pct,n:b.n}));
+  recent.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
+  const days14=[...Array(14)].map((_,i)=>addDays(t,-13+i));
+  const mood=days14.map(d=>{ const m=MOOD[d]; return m?{d,v:m.v,n:MOODS[m.v]&&MOODS[m.v].n,f:m.f||[],t:m.t||[]}:{d}; });
+  const daily=days14.map(d=>{ const x=(LEARN._daily||{})[d]; return x&&x.done?{d,ok:x.ok,n:x.n}:{d}; });
+  let hw=[]; try{ hw=homeworkOpen().map(x=>({d:x.date,t:x.text||"úkol"})).slice(0,10); }catch(e){}
+  return {v:APP_VERSION, at:Date.now(), today:t, child:cfg.child||"", voc:cfg.voc||"", boy:cfg.gender!=="f",
+    week:{mon:w.mon,sun:w.sun,days:w.days.size,tests:w.tests,avg:w.avg,daily:w.daily,sprint:w.sprint,hw:w.hw,streak:w.streak,goal:w.goal,
+      lessons:Object.values(w.lessons).map(x=>({t:x.t,n:x.n,best:x.best})), wrong:Object.entries(w.wrongCount).map(([k,n])=>({t:k,n}))},
+    recent:recent.slice(0,25), daily, mood, hw,
+    fit:{every:fitEvery(), since:fitFresh(fitInit())?F.since||0:0, done:F.done||0, wk:(F.wk||{})[wkKey()]||{}, train:!!(F.train||{})[t], best:F.best||{}, names:Object.fromEntries(Object.entries(FIT_EX).map(([k,x])=>[k,[x.n,x.e,x.sec?"s":"×"]]))},
+    pet:PET&&PET.name?{name:PET.name,lvl:petLevel(),stage:(PET_STAGES[petLevel()-1]||{}).name,coins:PET.coins||0,gold:PET.gold||0,stats:PET.stats}:null,
+    ack:{patch:cfg.syncAck||0, msgSeen:cfg.parentMsg&&cfg.parentMsg.seen?cfg.parentMsg.ts:0}};
+}
+function syncApply(P){
+  if(!P||!P.ts||P.ts<=(cfg.syncAck||0)) return false;
+  let changed=false;
+  if(P.fitEvery!=null&&+P.fitEvery!==fitEvery()){ cfg.fitEvery=+P.fitEvery; changed=true; }
+  if(P.msg&&P.msg.ts>((cfg.parentMsg&&cfg.parentMsg.ts)||0)){ cfg.parentMsg={t:P.msg.t,from:P.msg.from,ts:P.msg.ts,seen:false}; changed=true; }
+  if(P.gift&&P.gift.ts>(cfg.giftAck||0)){ cfg.giftAck=P.gift.ts; if(PET&&PET.name){ PET.coins=(PET.coins||0)+P.gift.coins; savePet(); cfg.giftShow={coins:P.gift.coins,why:P.gift.why||"",ts:P.gift.ts}; } changed=true; }
+  cfg.syncAck=P.ts; saveCfg();
+  return changed;
+}
+async function syncNow(){
+  const k=syncKey(); if(!k||syncBusy||!navigator.onLine) return;
+  syncBusy=true;
+  try{
+    const r=await fetch("/api/sync",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({k,snap:syncSnap()})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok){ syncErr=j.error==="nostore"?"nostore":"err"; }
+    else { syncErr=null; cfg.sync.last=Date.now(); saveCfg(); if(syncApply(j.patch)){ render(); setTimeout(parentMsgShow,300); } }
+  }catch(e){ syncErr="offline"; }
+  syncBusy=false;
+}
+function syncSoon(ms){ if(!syncKey()) return; clearTimeout(syncTimer); syncTimer=setTimeout(syncNow,ms==null?4000:ms); }
+setInterval(()=>{ if(syncKey()&&document.visibilityState==="visible") syncNow(); },5*60*1000);
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") syncSoon(800); else if(syncKey()) syncNow(); });
+setTimeout(()=>{ syncSoon(1500); parentMsgShow(); },1500);
+function parentMsgShow(){
+  if(document.getElementById("pmsgov")) return;
+  const M=cfg.parentMsg&&!cfg.parentMsg.seen?cfg.parentMsg:null, Gf=cfg.giftShow||null; if(!M&&!Gf) return;
+  if(document.getElementById("onbov")) return;
+  const ov=document.createElement("div"); ov.className="overlay pmsg-ov"; ov.id="pmsgov";
+  ov.innerHTML='<div class="sheet pmsg"><div class="pmsg-ic">'+(M?"💌":"🎁")+'</div>'+
+    (M?'<span class="eyebrow">Vzkaz od: '+esc(M.from||"Táta")+'</span><p class="pmsg-t">'+esc(M.t)+'</p>':'')+
+    (Gf?'<p class="pmsg-g">'+(M?"A k tomu ":"")+'<b>'+Gf.coins+' mincí</b> navíc'+(Gf.why?' – '+esc(Gf.why):'')+'! 🪙</p>':'')+
+    '<div class="pk-foot" style="justify-content:center">'+(M?'<button type="button" class="btn" data-pmsay>🔊 Přečíst</button>':'')+'<button type="button" class="btn primary big" data-pmok>Děkuju!</button></div></div>';
+  ov.addEventListener("click",e=>{ e.stopPropagation();
+    if(e.target.closest("[data-pmsay]")&&M){ speak((M.from||"Táta")+" ti posílá vzkaz: "+M.t); return; }
+    if(e.target.closest("[data-pmok]")){ if(M){ cfg.parentMsg.seen=true; cfg.parentMsg.seenAt=Date.now(); } delete cfg.giftShow; saveCfg(); ov.remove(); render(); syncSoon(500); } });
+  document.body.appendChild(ov);
+}
+function syncSection(){
+  const k=syncKey(), last=cfg.sync&&cfg.sync.last;
+  let st="";
+  if(k) st=syncErr==="nostore"?'<p class="warnline">⚠️ Na Vercelu ještě není připojené úložiště (Upstash Redis). Bez něj se data nepošlou.</p>':
+    syncErr==="offline"?'<p class="muted">iPad je teď offline – pošle se to, až bude internet.</p>':
+    syncErr?'<p class="warnline">⚠️ Odeslání se nepovedlo. Zkusím to znovu.</p>':
+    '<p class="muted">'+(last?'Naposledy odesláno: '+new Date(last).toLocaleString("cs-CZ",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}):'Zatím neodesláno.')+'</p>';
+  return '<section class="setsec"><h3>📱 Rodič v telefonu</h3><p class="muted">Výsledky, nálady a sport uvidíš ve svém telefonu. Odtud můžeš i měnit pohybovou pauzu, poslat '+esc(cfg.child||"dítěti")+' vzkaz nebo mince za odměnu.</p>'+
+    (k?st+'<div class="addrow"><button type="button" class="btn primary" data-syncshare>Poslat odkaz do telefonu</button><button type="button" class="btn" data-syncnow>Odeslat teď</button><button type="button" class="btn danger" data-syncoff>Vypnout</button></div>'+
+      '<p class="muted" style="word-break:break-all;font-size:.8rem">'+esc(syncLink())+'</p>':
+      '<div class="addrow"><button type="button" class="btn primary" data-syncon>Zapnout</button></div>')+'</section>';
+}
+document.addEventListener("click",async e=>{
+  const t=e.target.closest("[data-syncon],[data-syncoff],[data-syncshare],[data-syncnow]"); if(!t) return; e.stopPropagation();
+  if(t.dataset.syncon!=null){ cfg.sync={k:syncNewKey()}; saveCfg(); render(); syncNow().then(render); return; }
+  if(t.dataset.syncoff!=null){ if(!confirm("Vypnout? Starý odkaz v telefonu přestane fungovat.")) return; delete cfg.sync; saveCfg(); render(); return; }
+  if(t.dataset.syncnow!=null){ await syncNow(); render(); toast(syncErr?"Odeslání se nepovedlo.":"Odesláno."); return; }
+  if(t.dataset.syncshare!=null){ const url=syncLink(), txt="Školní parťák – přehled pro rodiče ("+(cfg.child||"")+")";
+    try{ if(navigator.share){ await navigator.share({title:txt,text:txt,url}); } else { await navigator.clipboard.writeText(url); toast("Odkaz zkopírován."); } }catch(err){} return; }
+});
 
 /* ---------- motivační hlášky ---------- */
 const QUOTES=["Každý den trochu – a za měsíc toho umíš hromadu.","Chyba není prohra. Chyba je nápověda, co se ještě naučit.","Šampioni taky začínali úplně od nuly.","Když to nejde, zkus to znovu. A pak ještě jednou.","Tvůj mozek je jako sval – čím víc trénuješ, tím je silnější.","Nemusíš být nejlepší. Stačí být lepší než včera.","Malé kroky vedou k velkým cílům.","Odvaha je zkusit to, i když to ještě neumíš.","Kdo se ptá, ten se nejvíc naučí.","Dneska je skvělý den naučit se něco nového.","Opakování je matka moudrosti.","Bez práce nejsou koláče.","Všechno jde, když se chce.","Jsi chytřejší, než si myslíš.","Učení je dobrodružství – a ty jsi jeho hrdina.","I ten nejdelší výlet začíná prvním krokem.","Kdo vytrvá, ten vyhraje.","Úsměv a pustíme se do toho!","Hotový úkol = volná hlava na hraní.","Sbalený batoh večer = klidné ráno.","Každá správná odpověď je malá výhra.","Nevzdávej to – nejtěžší je začít.","Dnes se zase o kousek zlepšíš.","Pomalu, ale jistě – tak vyhrává želva.","Kdo čte, ten ví víc.","Tvoje zvířátko je na tebe pyšné!","Zkus dnes porazit svůj rekord.","Soustředění je supersíla.","Když se něco nepovede, je to jen trénink.","Hvězdy sbírá ten, kdo se nevzdává.","Hlava vzhůru, jdeme na to!","Za každým úspěchem je spousta pokusů.","Umět něco nového je ten nejlepší pocit.","Klidně se spleť. Hlavně to zkus.","Jeden test denně a jsi o krok dál.","Velké věci se dělají po malých kouscích.","Kdo se učí, ten roste.","Ty to zvládneš!"];
@@ -4111,7 +4194,7 @@ function settingsHtml(){
    '<section class="s-sec"><h3>Obnovit výchozí nastavení</h3><p>Vrátí původní rozvrh, časy a seznamy pomůcek. Odškrtnuté věci zůstanou.</p>'+
     '<button type="button" class="btn danger" id="btn-reset">Obnovit výchozí</button></section>';
   return '<section class="card c-detail" id="c-detail"><div class="card-h"><button type="button" class="back" data-view="home" id="btn-back">'+ic("i-chev")+'Přehled</button>'+ic("i-sliders")+'<h2>Nastavení pro rodiče</h2></div>'+
-    '<div class="body" data-scroll="set">'+pinSection()+fitSection()+inner+'</div></section>';
+    '<div class="body" data-scroll="set">'+pinSection()+fitSection()+syncSection()+inner+'</div></section>';
 }
 
 /* ---------- vykreslení ---------- */
@@ -4544,6 +4627,9 @@ if ("serviceWorker" in navigator && location.protocol.indexOf("http")===0) {
 }
 </script>
 <style>
+.pmsg-ov .sheet.pmsg{max-width:30rem;width:100%;text-align:center}
+.pmsg-ic{font-size:4rem;line-height:1;margin:.3rem 0}.pmsg-t{font-size:1.5rem;font-weight:700;line-height:1.35;margin:.6rem 0 1rem;white-space:pre-wrap}.pmsg-g{font-size:1.2rem}
+
 /* pohybová pauza */
 .fit-ov .sheet.fit{max-width:46rem;width:100%;position:relative}
 .fit-ov .sheet.fit h2{font-family:var(--f-game);font-weight:400;text-transform:uppercase;margin:.2rem 0 .4rem}
