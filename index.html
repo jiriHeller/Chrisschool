@@ -1123,7 +1123,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="74"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="75"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -3048,6 +3048,13 @@ function fitSection(){
     [[0,"Vypnuto"],[2,"Po 2"],[3,"Po 3"],[4,"Po 4"],[5,"Po 5"]].map(([v,l])=>'<button type="button" class="btn'+(n===v?" primary":"")+'" data-fitev="'+v+'">'+l+'</button>').join("")+'</div></section>';
 }
 
+
+/* odkazy: …/#nastaveni a …/#rodice otevřou rodičovské části (za PINem) */
+function hashRoute(){ const h=(location.hash||"").replace("#","").toLowerCase(); const map={nastaveni:["view","settings"],rodice:["lstats","1"],sport:["view","pet"]}; const m=map[h]; if(!m) return;
+  if(h==="sport"){ try{ petTab="sport"; }catch(e){} }
+  try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){}
+  const b=document.createElement("button"); b.hidden=true; b.dataset[m[0]]=m[1]; document.body.appendChild(b); setTimeout(()=>{ b.click(); b.remove(); },60); }
+window.addEventListener("hashchange",hashRoute); setTimeout(hashRoute,400);
 /* ---------- motivační hlášky ---------- */
 const QUOTES=["Každý den trochu – a za měsíc toho umíš hromadu.","Chyba není prohra. Chyba je nápověda, co se ještě naučit.","Šampioni taky začínali úplně od nuly.","Když to nejde, zkus to znovu. A pak ještě jednou.","Tvůj mozek je jako sval – čím víc trénuješ, tím je silnější.","Nemusíš být nejlepší. Stačí být lepší než včera.","Malé kroky vedou k velkým cílům.","Odvaha je zkusit to, i když to ještě neumíš.","Kdo se ptá, ten se nejvíc naučí.","Dneska je skvělý den naučit se něco nového.","Opakování je matka moudrosti.","Bez práce nejsou koláče.","Všechno jde, když se chce.","Jsi chytřejší, než si myslíš.","Učení je dobrodružství – a ty jsi jeho hrdina.","I ten nejdelší výlet začíná prvním krokem.","Kdo vytrvá, ten vyhraje.","Úsměv a pustíme se do toho!","Hotový úkol = volná hlava na hraní.","Sbalený batoh večer = klidné ráno.","Každá správná odpověď je malá výhra.","Nevzdávej to – nejtěžší je začít.","Dnes se zase o kousek zlepšíš.","Pomalu, ale jistě – tak vyhrává želva.","Kdo čte, ten ví víc.","Tvoje zvířátko je na tebe pyšné!","Zkus dnes porazit svůj rekord.","Soustředění je supersíla.","Když se něco nepovede, je to jen trénink.","Hvězdy sbírá ten, kdo se nevzdává.","Hlava vzhůru, jdeme na to!","Za každým úspěchem je spousta pokusů.","Umět něco nového je ten nejlepší pocit.","Klidně se spleť. Hlavně to zkus.","Jeden test denně a jsi o krok dál.","Velké věci se dělají po malých kouscích.","Kdo se učí, ten roste.","Ty to zvládneš!"];
 const PRAISE={100:["Bezchybné! Jsi hvězda!","Wow, všechno správně! Šampion!","Dokonalé! Tohle umíš na jedničku!"],80:["Super výkon! Skoro všechno!","Paráda, tohle ti jde!","Moc dobře – ještě kousek a bude to bez chyby!"],50:["Dobrá práce! S opakováním to bude ještě lepší.","Půlka je za tebou – zkus opravit chyby!","Jde to! Ještě trochu trénovat."],0:["Nevadí! Každý pokus tě něco naučí.","Zkus si projít učivo a dej to znovu – zvládneš to!","Chyby jsou kamarádi – ukazují, co se naučit."]};
