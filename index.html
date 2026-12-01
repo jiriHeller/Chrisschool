@@ -1124,7 +1124,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="83"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="84"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -3251,6 +3251,25 @@ let syncTimer=null, syncBusy=false, syncErr=null;
 function syncKey(){ return cfg.sync&&cfg.sync.k||null; }
 function syncNewKey(){ const a=new Uint8Array(16); (window.crypto||{}).getRandomValues?crypto.getRandomValues(a):a.forEach((_,i)=>a[i]=Math.floor(Math.random()*256)); return [...a].map(x=>x.toString(16).padStart(2,"0")).join(""); }
 function syncLink(){ return location.origin+"/rodic.html#k="+syncKey(); }
+/* obnova dat dítěte ze zálohy „Rodič v telefonu“ (když se data v zařízení ztratí) */
+async function restoreFromSync(link){
+  const m=/k=([a-f0-9]{32})/.exec(link||""); if(!m){ toast("V odkazu chybí kód (#k=…)."); return; }
+  const j=await fetch("/api/sync?k="+m[1],{cache:"no-store"}).then(r=>r.json()).catch(()=>null);
+  const S=j&&j.snap; if(!S){ toast("Záloha se nenašla."); return; }
+  const lines=[];
+  if(S.pet){ const P=S.pet; PET.name=PET.name||P.name; const xp=PET_LEVELS[Math.max(0,(P.lvl||1)-1)]||0; if((PET.xp||0)<xp) PET.xp=xp;
+    shopInit(); PET.coins=Math.max(PET.coins||0,P.coins||0); PET.gold=Math.max(PET.gold||0,P.gold||0); if(P.stats) PET.stats=Object.assign({},PET.stats,P.stats); PET.lvlUp=0; savePet();
+    lines.push(P.name+": fáze "+P.lvl+", "+(P.coins||0)+" mincí, "+(P.gold||0)+" zlaťáků"); }
+  let n=0; (S.recent||[]).forEach(h=>{ if(/^Test dne/.test(h.t)){ LEARN._daily=LEARN._daily||{}; if(!LEARN._daily[h.d]){ LEARN._daily[h.d]={done:true,ok:Math.round((h.pct||0)*(h.n||0)/100),n:h.n||0,rewarded:true}; n++; } return; }
+    if(/^Velký test/.test(h.t)){ LEARN._big=(LEARN._big||[]); if(!LEARN._big.some(b=>b.d===h.d&&b.pct===h.pct)){ LEARN._big.push({d:h.d,mode:"big",ok:Math.round((h.pct||0)*(h.n||0)/100),n:h.n||0,pct:h.pct||0}); n++; } return; }
+    const l=LESSONS.find(x=>x.title===h.t); if(!l) return; const r=lrec(l.id); if((r.hist||[]).some(x=>x.d===h.d&&x.pct===h.pct)) return;
+    r.hist=(r.hist||[]).concat([{d:h.d,pct:h.pct,n:h.n,mode:"lesson"}]).sort((a,b)=>a.d<b.d?-1:1).slice(-30); r.attempts=(r.attempts||0)+1; r.best=Math.max(r.best||0,h.pct||0); r.last=h.pct; r.lastDate=h.d; n++; });
+  (S.daily||[]).forEach(x=>{ if(x.n){ LEARN._daily=LEARN._daily||{}; if(!LEARN._daily[x.d]) LEARN._daily[x.d]={done:true,ok:x.ok,n:x.n,rewarded:true}; } });
+  saveLearn(); if(n) lines.push(n+" výsledků testů");
+  let mo=0; (S.mood||[]).forEach(x=>{ if(x.v&&!MOOD[x.d]){ MOOD[x.d]={v:x.v,f:x.f||[],t:x.t||[]}; mo++; } }); if(mo){ saveMood(); lines.push(mo+" záznamů nálady"); }
+  cfg.sync={k:m[1]}; saveCfg(); lines.push("odkaz Rodič v telefonu znovu propojen");
+  render(); alert("Obnoveno:\n• "+lines.join("\n• ")); try{ syncNow(); }catch(e){}
+}
 function syncSnap(){
   const t=pragueToday(), w=weekSummary(), F=PET&&PET.fit||{}, lt=l=>(LESSONS.find(x=>x.id===l)||{}).title||l;
   const recent=[];
@@ -3318,10 +3337,11 @@ function syncSection(){
   return (window.SP_AUTH?SP_AUTH.settingsHtml():"")+'<section class="setsec"><h3>📱 Rodič v telefonu</h3><p class="muted">Výsledky, nálady a sport uvidíš ve svém telefonu. Odtud můžeš i měnit pohybovou pauzu, poslat '+esc(cfg.child||"dítěti")+' vzkaz nebo mince za odměnu.</p>'+
     (k?st+'<div class="addrow"><button type="button" class="btn primary" data-syncshare>Poslat odkaz do telefonu</button><button type="button" class="btn" data-syncnow>Odeslat teď</button><button type="button" class="btn danger" data-syncoff>Vypnout</button></div>'+
       '<p class="muted" style="word-break:break-all;font-size:.8rem">'+esc(syncLink())+'</p>':
-      '<div class="addrow"><button type="button" class="btn primary" data-syncon>Zapnout</button></div>')+'</section>';
+      '<div class="addrow"><button type="button" class="btn primary" data-syncon>Zapnout</button><button type="button" class="btn" data-syncrestore>Obnovit data z odkazu</button></div>')+'</section>';
 }
 document.addEventListener("click",async e=>{
-  const t=e.target.closest("[data-syncon],[data-syncoff],[data-syncshare],[data-syncnow]"); if(!t) return; e.stopPropagation();
+  const t=e.target.closest("[data-syncon],[data-syncoff],[data-syncshare],[data-syncnow],[data-syncrestore]"); if(!t) return; e.stopPropagation();
+  if(t.dataset.syncrestore!=null){ const l=prompt("Vlož odkaz z telefonu rodiče (rodic.html#k=…). Obnoví se morče, mince a výsledky testů."); if(l) restoreFromSync(l); return; }
   if(t.dataset.syncon!=null){ cfg.sync={k:syncNewKey()}; saveCfg(); render(); syncNow().then(render); return; }
   if(t.dataset.syncoff!=null){ if(!confirm("Vypnout? Starý odkaz v telefonu přestane fungovat.")) return; delete cfg.sync; saveCfg(); render(); return; }
   if(t.dataset.syncnow!=null){ await syncNow(); render(); toast(syncErr?"Odeslání se nepovedlo.":"Odesláno."); return; }
