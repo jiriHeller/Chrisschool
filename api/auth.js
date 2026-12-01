@@ -119,6 +119,16 @@ module.exports = async (req, res) => {
       return send(200, (await getJ("cd:" + b.id)) || { at: 0, data: null });
     }
 
+    // správce: najít zálohy „Rodič v telefonu“ (pro obnovu ztracených dat dítěte)
+    if (a === "snaps") {
+      if (!p.admin) return send(403, { error: "Jen pro správce." });
+      let cur = "0", keys = [], guard = 0;
+      do { const r = await redis(["SCAN", cur, "MATCH", "pp:snap:*", "COUNT", "500"]); cur = String(r[0]); keys = keys.concat(r[1] || []); } while (cur !== "0" && ++guard < 40);
+      const out = [];
+      for (const k of keys.slice(0, 60)) { const v = await getJ(k); if (!v) continue; out.push({ k: k.slice(8), at: v.srvAt || v.at || 0, child: v.child || "", pet: v.pet || null, tests: (v.recent || []).length }); }
+      out.sort((x, y) => y.at - x.at);
+      return send(200, { snaps: out });
+    }
     // správa pozvánek – jen správce (první registrovaný účet)
     if (a === "invite" || a === "invites") {
       if (!p.admin) return send(403, { error: "Jen pro správce." });

@@ -1124,7 +1124,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="85"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="86"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -3341,7 +3341,11 @@ function syncSection(){
 }
 document.addEventListener("click",async e=>{
   const t=e.target.closest("[data-syncon],[data-syncoff],[data-syncshare],[data-syncnow],[data-syncrestore]"); if(!t) return; e.stopPropagation();
-  if(t.dataset.syncrestore!=null){ const l=prompt("Vlož odkaz z telefonu rodiče (rodic.html#k=…). Obnoví se morče, mince a výsledky testů."); if(l) restoreFromSync(l); return; }
+  if(t.dataset.syncrestore!=null){
+    if(window.SP_AUTH&&SP_AUTH.isAdmin()){ SP_AUTH.snaps().then(j=>{ const L=(j.snaps||[]).filter(x=>x.k!==syncKey()); if(!L.length){ toast("Žádná jiná záloha se nenašla."); return; }
+        const txt=L.map((x,i)=>(i+1)+") "+(x.child||"?")+" – "+(x.pet?x.pet.name+", fáze "+x.pet.lvl+", "+x.pet.coins+" mincí":"bez zvířátka")+", "+x.tests+" testů, "+new Date(x.at).toLocaleString("cs-CZ",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})).join("\n");
+        const n=parseInt(prompt("Nalezené zálohy:\n"+txt+"\n\nNapiš číslo zálohy, kterou obnovit:")||"",10); if(n>=1&&n<=L.length) restoreFromSync("#k="+L[n-1].k); }).catch(e=>toast(e.message||"Nepodařilo se načíst zálohy.")); return; }
+    const l=prompt("Vlož odkaz z telefonu rodiče (rodic.html#k=…). Obnoví se morče, mince a výsledky testů."); if(l) restoreFromSync(l); return; }
   if(t.dataset.syncon!=null){ cfg.sync={k:syncNewKey()}; saveCfg(); render(); syncNow().then(render); return; }
   if(t.dataset.syncoff!=null){ if(!confirm("Vypnout? Starý odkaz v telefonu přestane fungovat.")) return; delete cfg.sync; saveCfg(); render(); return; }
   if(t.dataset.syncnow!=null){ await syncNow(); render(); toast(syncErr?"Odeslání se nepovedlo.":"Odesláno."); return; }
