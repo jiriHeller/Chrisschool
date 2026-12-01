@@ -1124,7 +1124,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="84"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="85"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -3335,7 +3335,7 @@ function syncSection(){
     syncErr?'<p class="warnline">⚠️ Odeslání se nepovedlo. Zkusím to znovu.</p>':
     '<p class="muted">'+(last?'Naposledy odesláno: '+new Date(last).toLocaleString("cs-CZ",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}):'Zatím neodesláno.')+'</p>';
   return (window.SP_AUTH?SP_AUTH.settingsHtml():"")+'<section class="setsec"><h3>📱 Rodič v telefonu</h3><p class="muted">Výsledky, nálady a sport uvidíš ve svém telefonu. Odtud můžeš i měnit pohybovou pauzu, poslat '+esc(cfg.child||"dítěti")+' vzkaz nebo mince za odměnu.</p>'+
-    (k?st+'<div class="addrow"><button type="button" class="btn primary" data-syncshare>Poslat odkaz do telefonu</button><button type="button" class="btn" data-syncnow>Odeslat teď</button><button type="button" class="btn danger" data-syncoff>Vypnout</button></div>'+
+    (k?st+'<div class="addrow"><button type="button" class="btn primary" data-syncshare>Poslat odkaz do telefonu</button><button type="button" class="btn" data-syncnow>Odeslat teď</button><button type="button" class="btn danger" data-syncoff>Vypnout</button><button type="button" class="btn" data-syncrestore>Obnovit data z odkazu</button></div>'+
       '<p class="muted" style="word-break:break-all;font-size:.8rem">'+esc(syncLink())+'</p>':
       '<div class="addrow"><button type="button" class="btn primary" data-syncon>Zapnout</button><button type="button" class="btn" data-syncrestore>Obnovit data z odkazu</button></div>')+'</section>';
 }
