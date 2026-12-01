@@ -3,7 +3,7 @@
    Přepnutí dítěte = uložit data do cloudu, nahradit klíče daty jiného dítěte, znovu načíst stránku. */
 (function(){
 "use strict";
-const K_DEV="skolni-partak.dev.v1", K_PRE="skolni-partak.prefill", DEVICE_KEYS=[K_DEV,K_PRE,"skolni-partak.reloadfor"];
+const K_DEV="skolni-partak.dev.v1", K_PRE="skolni-partak.prefill", K_BAK="skolni-partak.devbak.v1", DEVICE_KEYS=[K_DEV,K_PRE,K_BAK,"skolni-partak.reloadfor"];
 const API="/api/auth";
 const LS=window.localStorage, _set=Storage.prototype.setItem, _rem=Storage.prototype.removeItem;
 let dev=(()=>{ try{ return JSON.parse(LS.getItem(K_DEV)||"null")||{}; }catch(e){ return {}; } })();
@@ -118,9 +118,10 @@ async function screenParent(){
   const p=dev.parent||{}; let inv="";
   open('<h1>Pro rodiče</h1><p class="spm">'+esc(p.email||"")+'</p><div class="spkids">'+(dev.kids||[]).map(c=>'<button class="spkid" data-ed="'+c.id+'">'+av(c)+'<b>'+esc(c.name)+'</b><small>'+gradeTxt(c.grade)+' · upravit</small></button>').join("")+'</div>'+
    (p.admin?'<div id="spinv"><p><b>Pozvánky pro další rodiny</b></p><div class="sprow"><button class="spb g" data-go="newinv">+ Nová pozvánka</button></div><div id="spinvl" class="spm">Načítám…</div></div>':'')+
-   '<div class="sprow" style="margin-top:1rem"><button class="spb s" data-go="back">← Zpět</button><button class="spb s" data-go="out">Odhlásit toto zařízení</button></div>');
+   (LS.getItem(K_BAK)?'<p class="spm">Záloha z tohoto zařízení před posledním přepnutím: '+new Date(JSON.parse(LS.getItem(K_BAK)).at).toLocaleString("cs-CZ")+' <button class="splnk" data-go="restore">Obnovit ji</button></p>':'')+'<div class="sprow" style="margin-top:1rem"><button class="spb s" data-go="back">← Zpět</button><button class="spb s" data-go="out">Odhlásit toto zařízení</button></div>');
   root.querySelectorAll("[data-ed]").forEach(b=>b.onclick=()=>screenAdd((dev.kids||[]).find(k=>k.id===b.dataset.ed)));
   $("[data-go=back]").onclick=()=>dev.child?close():screenKids();
+  if($("[data-go=restore]")) $("[data-go=restore]").onclick=()=>{ if(!confirm("Obnovit data z poslední zálohy tohoto zařízení do aktuálního dítěte"+(dev.child?" ("+dev.child.name+")":"")+"? Současná data se nahradí.")) return; const B=JSON.parse(LS.getItem(K_BAK)); childKeys().forEach(k=>_rem.call(LS,k)); Object.keys(B.data).forEach(k=>{ if(isChildKey(k)) _set.call(LS,k,B.data[k]); }); dev.dirty=1; saveDev(); upload().then(()=>location.reload()); };
   $("[data-go=out]").onclick=async()=>{ if(!confirm("Odhlásit toto zařízení? Data dítěte zůstanou uložená v cloudu i tady.")) return; if(dev.dirty) await upload(); try{ await api("logout"); }catch(e){} dev.token=null; dev.parent=null; dev.kids=null; dev.child=null; saveDev(); screenLogin("Odhlášeno."); };
   if(p.admin){ const show=j=>{ const base=location.origin+"/?pozvanka="; $("#spinvl").innerHTML='<p>Rodin celkem: '+j.families+'</p>'+(j.invites.length?j.invites.map(i=>'<div class="spinv"><code>'+i.code+'</code> · použito '+i.used+'/'+i.max+(i.by&&i.by.length?' ('+esc(i.by.join(", "))+')':'')+'<br><small>'+esc(base+i.code)+'</small></div>').join(""):'<p>Zatím žádné pozvánky.</p>'); };
     api("invites").then(show).catch(e=>{ $("#spinvl").textContent=e.message; });
@@ -144,7 +145,9 @@ async function choose(c,isNew){
   if(cloud&&cloud.data) return apply(c,cloud);
   wipe(); setPrefill(c); dev.child=c; dev.syncAt=0; saveDev(); location.reload();
 }
-function wipe(){ childKeys().forEach(k=>_rem.call(LS,k)); }
+function wipe(){ // pojistka: před přepsáním uložit poslední data zařízení (obnova v Pro rodiče)
+  if(hasLocalData()){ try{ _set.call(LS,K_BAK,JSON.stringify({at:Date.now(),child:dev.child?dev.child.name:null,data:snapshot()})); }catch(e){} }
+  childKeys().forEach(k=>_rem.call(LS,k)); }
 function apply(c,cloud){ wipe(); Object.keys(cloud.data).forEach(k=>{ if(isChildKey(k)&&cloud.data[k]!=null) _set.call(LS,k,cloud.data[k]); }); dev.child=c; dev.syncAt=cloud.at; dev.dirty=0; saveDev(); location.reload(); }
 function setPrefill(c){ try{ _set.call(LS,K_PRE,JSON.stringify({child:c.name,gender:c.gender,cls:(c.grade||3)+". třída"})); }catch(e){} }
 
