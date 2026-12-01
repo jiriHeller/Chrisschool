@@ -1115,6 +1115,7 @@ body::before{background:#140A3C}
 
 <div id="app"></div>
 
+<script src="auth.js"></script>
 <script>
 (function(){
 "use strict";
@@ -1123,7 +1124,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="81"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="82"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -1828,6 +1829,8 @@ const LESSONS=/*@LESSONS*/[{"id": "pu-lide-kolem-nas", "subject": "pu", "title":
 const KID_ID=(function(){ const h=(location.hostname||"").toLowerCase(); if(/^chrisschool/.test(h)||!/\.vercel\.app$/.test(h)) return "chris"; return h.split(".")[0]; })();
 if(KID_ID!=="chris"){ LESSONS.length=0;
   fetch("lekce/"+KID_ID+".json",{cache:"no-cache"}).then(r=>r.ok&&/json/.test(r.headers.get("content-type")||"")?r.json():[]).then(a=>{ if(Array.isArray(a)&&a.length){ LESSONS.push(...a); try{ render(); }catch(e){} } }).catch(()=>{}); }
+const CHILD_GRADE=(window.SP_AUTH&&SP_AUTH.grade())||3;
+LESSONS.splice(0,LESSONS.length,...LESSONS.filter(l=>(l.grade||3)===CHILD_GRADE));
 window.__lessons=LESSONS;
 const K_LEARN="skolni-partak.learn.v1";
 let LEARN=(function(){ try{ return JSON.parse(localStorage.getItem(K_LEARN)||"{}")||{}; }catch(e){ return {}; } })();
@@ -2420,7 +2423,7 @@ function learnHtml(){
     })(); }).join("");
     return detailCard("Výuka","i-learn",'<button type="button" class="btn small" data-lstats>'+ic("i-users")+'Přehled pro rodiče</button>',
       '<div class="quote">💬 '+esc(quoteOfDay())+'</div>'+(goal()?goalCard(true):"")+
-      (LESSONS.length?'<div class="lgrid">'+weekCard()+daily+doplCard()+bigCard+list+'</div>':'<p class="empty">Zatím tu není žádné učivo.</p>')+'<p class="tip">Nové učivo přidá táta: stačí poslat fotky stránek ze sešitu. Na hvězdičky, mince nebo tlačítka klepni nebo na nich podrž prst – appka ti vysvětlí, jak fungují.</p>');
+      (LESSONS.length?'<div class="lgrid">'+weekCard()+daily+doplCard()+bigCard+list+'</div>':'<p class="empty">Zatím tu není žádné učivo'+(CHILD_GRADE!==3?' pro '+CHILD_GRADE+'. třídu – brzy ho do knihovny přidáme':'')+'.</p>')+'<p class="tip">Nové učivo přidá táta: stačí poslat fotky stránek ze sešitu. Na hvězdičky, mince nebo tlačítka klepni nebo na nich podrž prst – appka ti vysvětlí, jak fungují.</p>');
   }
   if(learnMode==="stats"){
     const today=pragueToday(), days=[]; for(let i=13;i>=0;i--) days.push(addDays(today,-i));
@@ -3312,7 +3315,7 @@ function syncSection(){
     syncErr==="offline"?'<p class="muted">iPad je teď offline – pošle se to, až bude internet.</p>':
     syncErr?'<p class="warnline">⚠️ Odeslání se nepovedlo. Zkusím to znovu.</p>':
     '<p class="muted">'+(last?'Naposledy odesláno: '+new Date(last).toLocaleString("cs-CZ",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}):'Zatím neodesláno.')+'</p>';
-  return '<section class="setsec"><h3>📱 Rodič v telefonu</h3><p class="muted">Výsledky, nálady a sport uvidíš ve svém telefonu. Odtud můžeš i měnit pohybovou pauzu, poslat '+esc(cfg.child||"dítěti")+' vzkaz nebo mince za odměnu.</p>'+
+  return (window.SP_AUTH?SP_AUTH.settingsHtml():"")+'<section class="setsec"><h3>📱 Rodič v telefonu</h3><p class="muted">Výsledky, nálady a sport uvidíš ve svém telefonu. Odtud můžeš i měnit pohybovou pauzu, poslat '+esc(cfg.child||"dítěti")+' vzkaz nebo mince za odměnu.</p>'+
     (k?st+'<div class="addrow"><button type="button" class="btn primary" data-syncshare>Poslat odkaz do telefonu</button><button type="button" class="btn" data-syncnow>Odeslat teď</button><button type="button" class="btn danger" data-syncoff>Vypnout</button></div>'+
       '<p class="muted" style="word-break:break-all;font-size:.8rem">'+esc(syncLink())+'</p>':
       '<div class="addrow"><button type="button" class="btn primary" data-syncon>Zapnout</button></div>')+'</section>';
@@ -3515,20 +3518,22 @@ function onbRender(){ let ov=document.getElementById("onbov"); if(!onbOpen){ if(
    '<div class="sheet-foot"><span></span><button type="button" class="btn primary big" data-onbsave>Hotovo, jdeme na to!</button></div></div>';
   const f=ov.querySelector("#onbform"), nm=f.elements.child;
   nm.addEventListener("input",()=>{ f.elements.nameday.placeholder=namedayFor(nm.value)||"např. 25. 7."; f.elements.voc.placeholder=vocAuto(nm.value)||"doplní se podle jména"; });
+  const pf=window.SP_AUTH&&SP_AUTH.prefill(); if(pf){ nm.value=pf.child||""; f.elements.gender.value=pf.gender==="f"?"f":"m"; f.elements.cls.value=pf.cls||""; nm.dispatchEvent(new Event("input")); }
   setTimeout(()=>{ try{ nm.focus(); }catch(e){} },100); }
 function onbSave(){ const f=document.getElementById("onbform"); if(!f) return; const E=f.elements, v=k=>(E[k].value||"").trim();
   if(!v("child")){ E.child.focus(); toast("Napiš prosím jméno."); return; }
   cfg.child=v("child"); cfg.childLast=v("childLast"); cfg.gender=E.gender.value==="f"?"f":"m"; cfg.birth=E.birth.value||"";
   cfg.nameday=v("nameday")||namedayFor(cfg.child); cfg.voc=v("voc"); cfg.cls=v("cls"); cfg.school=v("school");
-  saveCfg(); try{ localStorage.setItem(K_ONB,"1"); }catch(e){} onbOpen=false; onbRender(); render(); setTimeout(()=>{ try{ mornAuto(); }catch(e){} },900); toast("Ahoj, "+(cfg.voc||vocAuto(cfg.child))+"! Vítej."); }
+  saveCfg(); try{ localStorage.setItem(K_ONB,"1"); }catch(e){} try{ window.SP_AUTH&&SP_AUTH.clearPrefill(); }catch(e){} onbOpen=false; onbRender(); render(); setTimeout(()=>{ try{ mornAuto(); }catch(e){} },900); toast("Ahoj, "+(cfg.voc||vocAuto(cfg.child))+"! Vítej."); }
 document.addEventListener("click",e=>{ const t=e.target.closest("[data-onbsave],[data-wipeall]"); if(!t) return; e.preventDefault(); e.stopPropagation();
   if(t.hasAttribute("data-onbsave")) return onbSave();
+  if(window.SP_AUTH&&SP_AUTH.child()){ SP_AUTH.open(); return; }
   if(confirm("Opravdu smazat všechna data v tomto zařízení a začít znovu pro jiné dítě? Tohle nejde vrátit.")){
     try{ Object.keys(localStorage).filter(k=>k.indexOf("skolni-partak")===0).forEach(k=>localStorage.removeItem(k)); }catch(e){}
     location.reload(); } },true);
 document.addEventListener("submit",e=>{ if(e.target&&e.target.id==="onbform"){ e.preventDefault(); onbSave(); } },true);
-function onbCheck(){ try{ if(!cfg.child&&!localStorage.getItem(K_ONB)){ onbOpen=true; onbRender(); } }catch(e){} }
-setTimeout(onbCheck,300);
+function onbCheck(){ try{ if(window.SP_AUTH&&SP_AUTH.blocking) return; if(!cfg.child&&!localStorage.getItem(K_ONB)){ onbOpen=true; onbRender(); } }catch(e){} }
+window.__onbCheck=onbCheck; setTimeout(onbCheck,300);
 (function(){ const st=document.createElement("style"); st.textContent=
  ".onb-ov .sheet{max-width:40rem}.onb-grid{display:grid;grid-template-columns:1fr 1fr;gap:.7rem 1rem;margin:1rem 0}.onb-grid label{display:flex;flex-direction:column;gap:.25rem;font-weight:600;font-size:.9rem}"+
  ".onb-grid input,.onb-grid select{font:inherit;font-weight:400;padding:.6rem .7rem;border-radius:.6rem;border:1.5px solid var(--line);background:var(--surface);color:inherit}"+

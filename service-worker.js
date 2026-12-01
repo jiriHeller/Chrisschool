@@ -1,6 +1,6 @@
 /* Školní parťák – offline cache. Při změně souborů zvyš číslo verze. */
-const CACHE = "skolni-partak-v81";
-const FILES = ["./", "./index.html", "./hra.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png",
+const CACHE = "skolni-partak-v82";
+const FILES = ["./", "./index.html", "./hra.html", "./auth.js", "./manifest.json", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png",
   "./fonts/IBMPlexSans-Regular.woff2","./fonts/IBMPlexSans-Medium.woff2","./fonts/IBMPlexSans-SemiBold.woff2","./fonts/IBMPlexSans-Bold.woff2",
   "./fonts/IBMPlexMono-Medium.woff2","./fonts/IBMPlexMono-SemiBold.woff2","./fonts/TitanOne-latin.woff2","./fonts/TitanOne-latinext.woff2","./fonts/PlaywriteCZ-Regular.woff2",
   "./pet/pig/l1.webp","./pet/pig/l2.webp","./pet/pig/l3.webp","./pet/pig/l4.webp","./pet/pig/l5.webp","./pet/pig/l6.webp","./pet/pig/l7.webp","./pet/pig/l8.webp","./pet/hero/stand.webp","./pet/hero/run1.webp","./pet/hero/run2.webp","./pet/hero/jump.webp"];
