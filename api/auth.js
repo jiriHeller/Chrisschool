@@ -24,6 +24,9 @@ function readBody(req) {
   return new Promise((res, rej) => { let d = ""; req.on("data", c => { d += c; if (d.length > 1200000) { rej(new Error("big")); req.destroy(); } }); req.on("end", () => { try { res(d ? JSON.parse(d) : {}); } catch (e) { rej(e); } }); });
 }
 async function limited(key, max, win) { const n = await redis(["INCR", "rl:" + key]); if (n === 1) await redis(["EXPIRE", "rl:" + key, String(win)]); return n > max; }
+// pokrok dítěte: XP zvířátka + počet pokusů v testech (obojí jen roste)
+function progress(d) { let x = 0; try { const P = JSON.parse(d["skolni-partak.pet.v1"] || "null"); x += (P && P.xp) || 0; } catch (e) {}
+  try { const L = JSON.parse(d["skolni-partak.learn.v1"] || "null") || {}; for (const k in L) { const r = L[k]; if (r && typeof r === "object") x += (r.attempts || 0) * 5 + Object.keys(k === "_daily" ? r : {}).length * 5; } } catch (e) {} return x; }
 const pubChild = c => ({ id: c.id, name: c.name, gender: c.gender || "m", grade: c.grade || 3, hasPin: !!c.pin, color: c.color || 0, dataAt: c.dataAt || 0 });
 
 async function session(token) {
@@ -109,6 +112,8 @@ module.exports = async (req, res) => {
     if (a === "save") {
       if (!(p.kids || []).includes(b.id)) return send(404, { error: "Dítě nenalezeno." });
       if (!b.data || typeof b.data !== "object") return send(400, { error: "data" });
+      // ochrana: jiné zařízení s menším pokrokem nesmí přepsat data s větším pokrokem
+      if (!b.force) { const old = await getJ("cd:" + b.id); if (old && old.data && old.dev !== clean(b.dev, 40) && progress(b.data) < progress(old.data)) return send(409, { error: "older", at: old.at }); }
       const raw = JSON.stringify(b.data); if (raw.length > 950000) return send(413, { error: "Data jsou moc velká." });
       const at = Date.now(); await setJ("cd:" + b.id, { at, dev: clean(b.dev, 40), data: b.data });
       const c = await getJ("ch:" + b.id); if (c) { c.dataAt = at; await setJ("ch:" + b.id, c); }

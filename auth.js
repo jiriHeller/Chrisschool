@@ -22,8 +22,10 @@ function markDirty(k){ if(!isChildKey(k)||!dev.child||!dev.token) return; dev.di
 Storage.prototype.setItem=function(k,v){ const r=_set.call(this,k,v); if(this===LS) markDirty(k); return r; };
 Storage.prototype.removeItem=function(k){ const r=_rem.call(this,k); if(this===LS) markDirty(k); return r; };
 async function upload(){ if(!dev.child||!dev.token||uploading) return; uploading=true; dev.dirty=0;
-  try{ const j=await api("save",{id:dev.child.id,data:snapshot(),dev:dev.id}); dev.syncAt=j.at; saveDev(); }
-  catch(e){ dev.dirty=1; if(e.status===401){ dev.token=null; saveDev(); } } finally{ uploading=false; saveDev(); } }
+  try{ const j=await api("save",{id:dev.child.id,data:snapshot(),dev:dev.id,force:!!dev.force}); dev.syncAt=j.at; dev.force=0; saveDev(); }
+  catch(e){ if(e.status===409){ // jiné zařízení má víc pokroku – vzít jeho data
+      try{ const cl=await api("load",{id:dev.child.id}); if(cl&&cl.data){ uploading=false; apply(dev.child,cl); return; } }catch(x){} }
+    dev.dirty=1; if(e.status===401){ dev.token=null; saveDev(); } } finally{ uploading=false; saveDev(); } }
 document.addEventListener("visibilitychange",()=>{ if(document.hidden&&dev.dirty) upload(); });
 setInterval(()=>{ if(dev.dirty&&navigator.onLine!==false) upload(); },60000);
 
@@ -145,6 +147,8 @@ async function choose(c,isNew){
   if(cloud&&cloud.data) return apply(c,cloud);
   wipe(); setPrefill(c); dev.child=c; dev.syncAt=0; saveDev(); location.reload();
 }
+function progress(d){ let x=0; try{ const P=JSON.parse(d["skolni-partak.pet.v1"]||"null"); x+=(P&&P.xp)||0; }catch(e){}
+  try{ const L=JSON.parse(d["skolni-partak.learn.v1"]||"null")||{}; for(const k in L){ const r=L[k]; if(r&&typeof r==="object") x+=(r.attempts||0)*5+Object.keys(k==="_daily"?r:{}).length*5; } }catch(e){} return x; }
 function wipe(){ // pojistka: před přepsáním uložit poslední data zařízení (obnova v Pro rodiče)
   if(hasLocalData()){ try{ _set.call(LS,K_BAK,JSON.stringify({at:Date.now(),child:dev.child?dev.child.name:null,data:snapshot()})); }catch(e){} }
   childKeys().forEach(k=>_rem.call(LS,k)); }
@@ -160,6 +164,7 @@ const SP=window.SP_AUTH={blocking:false,
   open:()=>{ if(!dev.token) screenLogin(); else screenKids(); },
   parent:()=>{ if(!dev.token) screenLogin(); else needParent(()=>screenParent()); },
   syncNow:()=>upload(),
+  forceSave:()=>{ dev.force=1; dev.dirty=1; saveDev(); return upload(); },
   isAdmin:()=>!!(dev.parent&&dev.parent.admin&&dev.token),
   snaps:()=>api("snaps"),
   settingsHtml:()=>{ const c=dev.child, p=dev.parent||{}; return '<section class="setsec" style="margin-bottom:1.4rem"><h3>👤 Účet rodiny</h3>'+(dev.token?'<p class="spm">Přihlášeno: <b>'+esc(p.email||"")+'</b>'+(c?' · dítě: <b>'+esc(c.name)+'</b> ('+gradeTxt(c.grade)+')':'')+'</p><p class="spm">Data dítěte se samy zálohují do cloudu'+(dev.syncAt?' – naposledy '+new Date(dev.syncAt).toLocaleString("cs-CZ",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}):'')+'.</p><div class="addrow"><button type="button" class="btn primary" data-spauth="spkids">Přepnout / přidat dítě</button><button type="button" class="btn" data-spauth="parent">Pro rodiče'+(p.admin?' a pozvánky':'')+'</button><button type="button" class="btn" data-spauth="sync">Zálohovat teď</button></div>':'<p class="spm">Zařízení není přihlášené.</p><div class="addrow"><button type="button" class="btn primary" data-spauth="spkids">Přihlásit</button></div>')+'</section>'; }
@@ -175,7 +180,7 @@ function start(){
   api("me").then(j=>{ dev.parent=j.parent; dev.kids=j.kids; const c=j.kids.find(k=>k.id===dev.child.id);
     if(!c){ dev.child=null; saveDev(); screenKids("Tento profil už v rodině není."); return; }
     const g=dev.child.grade; dev.child=c; saveDev();
-    if(c.dataAt&&c.dataAt>(dev.syncAt||0)+2000&&!dev.dirty){ api("load",{id:c.id}).then(cl=>{ if(cl&&cl.data&&cl.at>(dev.syncAt||0)) apply(c,cl); }).catch(()=>{}); }
+    if(c.dataAt&&c.dataAt>(dev.syncAt||0)+2000&&!dev.dirty){ api("load",{id:c.id}).then(cl=>{ if(cl&&cl.data&&cl.at>(dev.syncAt||0)){ if(progress(cl.data)>=progress(snapshot())) apply(c,cl); else upload(); } }).catch(()=>{}); }
     else if(g!==c.grade) location.reload();
     else if(!dev.syncAt) upload();
   }).catch(e=>{ if(e.status===401){ dev.token=null; saveDev(); screenLogin("Přihlášení vypršelo – přihlas se znovu."); } });

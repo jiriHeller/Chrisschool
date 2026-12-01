@@ -1124,7 +1124,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="86"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="87"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -3268,7 +3268,7 @@ async function restoreFromSync(link){
   saveLearn(); if(n) lines.push(n+" výsledků testů");
   let mo=0; (S.mood||[]).forEach(x=>{ if(x.v&&!MOOD[x.d]){ MOOD[x.d]={v:x.v,f:x.f||[],t:x.t||[]}; mo++; } }); if(mo){ saveMood(); lines.push(mo+" záznamů nálady"); }
   cfg.sync={k:m[1]}; saveCfg(); lines.push("odkaz Rodič v telefonu znovu propojen");
-  render(); alert("Obnoveno:\n• "+lines.join("\n• ")); try{ syncNow(); }catch(e){}
+  render(); try{ window.SP_AUTH&&SP_AUTH.forceSave(); }catch(e){} alert("Obnoveno:\n• "+lines.join("\n• ")); try{ syncNow(); }catch(e){}
 }
 function syncSnap(){
   const t=pragueToday(), w=weekSummary(), F=PET&&PET.fit||{}, lt=l=>(LESSONS.find(x=>x.id===l)||{}).title||l;
