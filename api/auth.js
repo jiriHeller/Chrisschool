@@ -27,16 +27,26 @@ async function limited(key, max, win) { const n = await redis(["INCR", "rl:" + k
 // pokrok dítěte: XP zvířátka + počet pokusů v testech (obojí jen roste)
 function progress(d) { let x = 0; try { const P = JSON.parse(d["skolni-partak.pet.v1"] || "null"); x += (P && P.xp) || 0; } catch (e) {}
   try { const L = JSON.parse(d["skolni-partak.learn.v1"] || "null") || {}; for (const k in L) { const r = L[k]; if (r && typeof r === "object") x += (r.attempts || 0) * 5 + Object.keys(k === "_daily" ? r : {}).length * 5; } } catch (e) {} return x; }
-const pubChild = c => ({ id: c.id, name: c.name, gender: c.gender || "m", grade: c.grade || 3, hasPin: !!c.pin, color: c.color || 0, dataAt: c.dataAt || 0 });
+const pubChild = c => ({ id: c.id, name: c.name, gender: c.gender || "m", grade: c.grade || 3, hasPin: !!c.pin, color: c.color || 0, dataAt: c.dataAt || 0, forceAt: c.forceAt || 0 });
+const lpush = (k, v, keep) => redis(["LPUSH", k, JSON.stringify(v)]).then(() => redis(["LTRIM", k, "0", String((keep || 10) - 1)]));
+const lrange = async (k, n) => ((await redis(["LRANGE", k, "0", String((n || 10) - 1)])) || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean);
+function summary(d) { const o = {}; try { const P = JSON.parse(d["skolni-partak.pet.v1"] || "null"); if (P) { o.pet = P.name || ""; o.xp = P.xp || 0; o.coins = P.coins || 0; o.items = (P.owned || []).length; } } catch (e) {}
+  try { const L = JSON.parse(d["skolni-partak.learn.v1"] || "null") || {}; let t = 0; for (const k in L) if (L[k] && L[k].attempts) t += L[k].attempts; o.tests = t; } catch (e) {}
+  try { const C = JSON.parse(d["skolni-partak.cfg.v1"] || "null"); if (C) o.child = C.child || ""; } catch (e) {} return o; }
 
 async function session(token) {
   if (!token || !/^[a-f0-9]{48}$/.test(token)) return null;
   const s = await getJ("ss:" + token); if (!s) return null;
-  const p = await getJ("pa:" + s.pid); if (!p) return null;
+  const p = await getJ("pa:" + s.pid); if (!p || p.blocked) return null;
+  if (!p.seen || Date.now() - p.seen > 3600000) { p.seen = Date.now(); await setJ("pa:" + p.id, p); }
   return p;
 }
+async function killSessions(pid) { const ts = (await redis(["SMEMBERS", "pss:" + pid])) || []; for (const t of ts) await redis(["DEL", "ss:" + t]); await redis(["DEL", "pss:" + pid]); return ts.length; }
 async function children(p) { const out = []; for (const id of p.kids || []) { const c = await getJ("ch:" + id); if (c) out.push(c); } return out; }
-async function newSession(p) { const t = rnd(24); await setJ("ss:" + t, { pid: p.id, at: Date.now() }, SESSION_TTL); return t; }
+async function newSession(p, req, how) { const t = rnd(24); await setJ("ss:" + t, { pid: p.id, at: Date.now() }, SESSION_TTL); await redis(["SADD", "pss:" + p.id, t]);
+  const ip = String((req && req.headers["x-forwarded-for"]) || "").split(",")[0].trim(), ua = String((req && req.headers["user-agent"]) || "");
+  const dev = /iPad/.test(ua) ? "iPad" : /iPhone/.test(ua) ? "iPhone" : /Android/.test(ua) ? "Android" : /Macintosh/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : "jiné";
+  await lpush("pl:" + p.id, { at: Date.now(), ip, dev, how: how || "login" }, 20); return t; }
 async function me(p) { return { parent: { id: p.id, email: p.email, name: p.name, admin: !!p.admin }, kids: (await children(p)).map(pubChild) }; }
 
 module.exports = async (req, res) => {
@@ -66,7 +76,7 @@ module.exports = async (req, res) => {
       }
       const salt = rnd(16), p = { id: rnd(8), email, name, salt, pw: hashPw(pw, salt), kids: [], admin: first, at: Date.now(), inv: inv ? inv.code : null };
       await setJ("pa:" + p.id, p); await redis(["SET", "em:" + email, p.id]); await redis(["SADD", "parents", p.id]);
-      return send(200, Object.assign({ token: await newSession(p) }, await me(p)));
+      return send(200, Object.assign({ token: await newSession(p, req, "registrace") }, await me(p)));
     }
 
     if (a === "login") {
@@ -74,7 +84,8 @@ module.exports = async (req, res) => {
       if (await limited("login:" + ip, 20, 900) || await limited("loginE:" + email, 10, 900)) return send(429, { error: "Příliš mnoho pokusů, zkus to za 15 minut." });
       const pid = await redis(["GET", "em:" + email]); const p = pid && await getJ("pa:" + pid);
       if (!p || !same(hashPw(b.pass || "", p.salt), p.pw)) return send(401, { error: "Špatný e-mail nebo heslo." });
-      return send(200, Object.assign({ token: await newSession(p) }, await me(p)));
+      if (p.blocked) return send(403, { error: "Účet je zablokovaný. Ozvi se správci." });
+      return send(200, Object.assign({ token: await newSession(p, req) }, await me(p)));
     }
 
     // vše dál potřebuje přihlášení rodiny
@@ -82,7 +93,12 @@ module.exports = async (req, res) => {
     if (!p) return send(401, { error: "Přihlášení vypršelo – přihlas se znovu." });
 
     if (a === "me") return send(200, await me(p));
-    if (a === "logout") { await redis(["DEL", "ss:" + b.token]); return send(200, { ok: true }); }
+    if (a === "logout") { await redis(["DEL", "ss:" + b.token]); await redis(["SREM", "pss:" + p.id, b.token]); return send(200, { ok: true }); }
+    if (a === "chpw") {
+      if (!same(hashPw(b.old || "", p.salt), p.pw)) return send(401, { error: "Současné heslo nesedí." });
+      if (String(b.pass || "").length < 8) return send(400, { error: "Nové heslo musí mít aspoň 8 znaků." });
+      p.salt = rnd(16); p.pw = hashPw(b.pass, p.salt); await setJ("pa:" + p.id, p); return send(200, { ok: true });
+    }
     if (a === "checkPw") { if (await limited("pw:" + p.id, 10, 900)) return send(429, { error: "Příliš mnoho pokusů." }); return same(hashPw(b.pass || "", p.salt), p.pw) ? send(200, { ok: true }) : send(401, { error: "Špatné heslo." }); }
 
     if (a === "addChild" || a === "updChild") {
@@ -116,6 +132,7 @@ module.exports = async (req, res) => {
       if (!b.force) { const old = await getJ("cd:" + b.id); if (old && old.data && old.dev !== clean(b.dev, 40) && progress(b.data) < progress(old.data)) return send(409, { error: "older", at: old.at }); }
       const raw = JSON.stringify(b.data); if (raw.length > 950000) return send(413, { error: "Data jsou moc velká." });
       const at = Date.now(); await setJ("cd:" + b.id, { at, dev: clean(b.dev, 40), data: b.data });
+      const last = (await lrange("cdh:" + b.id, 1))[0]; if (!last || at - last.at > 3 * 3600000) await lpush("cdh:" + b.id, { at, dev: clean(b.dev, 40), data: b.data }, 12);
       const c = await getJ("ch:" + b.id); if (c) { c.dataAt = at; await setJ("ch:" + b.id, c); }
       return send(200, { ok: true, at });
     }
@@ -133,6 +150,38 @@ module.exports = async (req, res) => {
       for (const k of keys.slice(0, 60)) { const v = await getJ(k); if (!v) continue; out.push({ k: k.slice(8), at: v.srvAt || v.at || 0, child: v.child || "", pet: v.pet || null, tests: (v.recent || []).length }); }
       out.sort((x, y) => y.at - x.at);
       return send(200, { snaps: out });
+    }
+    // ===== správa uživatelů (jen správce) =====
+    if (a.indexOf("adm_") === 0) {
+      if (!p.admin) return send(403, { error: "Jen pro správce." });
+      const target = b.pid ? await getJ("pa:" + b.pid) : null;
+      if (a === "adm_list") {
+        const ids = (await redis(["SMEMBERS", "parents"])) || [], out = [];
+        for (const id of ids) { const q = await getJ("pa:" + id); if (!q) continue; const kids = [];
+          for (const c of await children(q)) kids.push(Object.assign(pubChild(c), { hist: await redis(["LLEN", "cdh:" + c.id]) }));
+          const lg = (await lrange("pl:" + id, 1))[0];
+          out.push({ id, email: q.email, name: q.name, at: q.at, admin: !!q.admin, blocked: !!q.blocked, seen: q.seen || 0, lastLogin: lg ? lg.at : 0, inv: q.inv, sessions: await redis(["SCARD", "pss:" + id]), kids }); }
+        out.sort((x, y) => (y.seen || y.at) - (x.seen || x.at));
+        return send(200, { families: out, me: p.id });
+      }
+      if (a === "adm_logins") { if (!target) return send(404, { error: "Účet nenalezen." }); return send(200, { logins: await lrange("pl:" + target.id, 20) }); }
+      if (a === "adm_setpw") { if (!target) return send(404, { error: "Účet nenalezen." }); if (String(b.pass || "").length < 8) return send(400, { error: "Heslo musí mít aspoň 8 znaků." });
+        target.salt = rnd(16); target.pw = hashPw(b.pass, target.salt); await setJ("pa:" + target.id, target); const n = await killSessions(target.id); return send(200, { ok: true, killed: n }); }
+      if (a === "adm_block") { if (!target) return send(404, { error: "Účet nenalezen." }); if (target.id === p.id) return send(400, { error: "Sebe zablokovat nejde." });
+        target.blocked = !!b.blocked; await setJ("pa:" + target.id, target); if (target.blocked) await killSessions(target.id); return send(200, { ok: true }); }
+      if (a === "adm_kill") { if (!target) return send(404, { error: "Účet nenalezen." }); return send(200, { ok: true, killed: await killSessions(target.id) }); }
+      if (a === "adm_del") { if (!target) return send(404, { error: "Účet nenalezen." }); if (target.id === p.id) return send(400, { error: "Sebe smazat nejde." });
+        for (const id of target.kids || []) { await redis(["DEL", "ch:" + id]); await redis(["DEL", "cd:" + id]); await redis(["DEL", "cdh:" + id]); }
+        await killSessions(target.id); await redis(["DEL", "pa:" + target.id]); await redis(["DEL", "em:" + target.email]); await redis(["DEL", "pl:" + target.id]); await redis(["SREM", "parents", target.id]); return send(200, { ok: true }); }
+      if (a === "adm_hist") { const c = await getJ("ch:" + b.cid); if (!c) return send(404, { error: "Dítě nenalezeno." });
+        const cur = await getJ("cd:" + b.cid), hist = await lrange("cdh:" + b.cid, 12);
+        return send(200, { child: pubChild(c), current: cur && cur.data ? Object.assign({ at: cur.at, dev: cur.dev }, summary(cur.data)) : null, hist: hist.map((h, i) => Object.assign({ i, at: h.at, dev: h.dev }, summary(h.data))) }); }
+      if (a === "adm_restore") { const c = await getJ("ch:" + b.cid); if (!c) return send(404, { error: "Dítě nenalezeno." });
+        const h = (await lrange("cdh:" + b.cid, 12))[parseInt(b.i, 10)]; if (!h) return send(404, { error: "Záloha nenalezena." });
+        const cur = await getJ("cd:" + b.cid); if (cur && cur.data) await lpush("cdh:" + b.cid, { at: Date.now(), dev: "před obnovou", data: cur.data }, 12);
+        const at = Date.now(); await setJ("cd:" + b.cid, { at, dev: "správce", data: h.data }); c.dataAt = at; c.forceAt = at; await setJ("ch:" + b.cid, c); return send(200, { ok: true }); }
+      if (a === "adm_invdel") { await redis(["DEL", "inv:" + clean(b.code, 20)]); await redis(["SREM", "invites", clean(b.code, 20)]); return send(200, { ok: true }); }
+      return send(400, { error: "akce" });
     }
     // správa pozvánek – jen správce (první registrovaný účet)
     if (a === "invite" || a === "invites") {

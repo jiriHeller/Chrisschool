@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Správa uživatelů – Školní parťák</title>
+<style>
+@font-face{font-family:Titan;font-display:swap;src:url(fonts/TitanOne-latinext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1E00-1E9F}
+@font-face{font-family:Titan;font-display:swap;src:url(fonts/TitanOne-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Plex;src:url(fonts/IBMPlexSans-Regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:Plex;src:url(fonts/IBMPlexSans-SemiBold.woff2) format("woff2");font-weight:600}
+@font-face{font-family:Plex;src:url(fonts/IBMPlexSans-Bold.woff2) format("woff2");font-weight:700}
+:root{--bg:#f6f1ea;--card:#fff;--ink:#2b2620;--mut:#7a6f63;--line:#ebe2d6;--acc:#e0742a;--ok:#2e8b3e;--bad:#c62828}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Plex,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 40px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:18px 22px;background:#2a2147;color:#fff;position:sticky;top:0;z-index:5}
+header h1{font:400 24px Titan,system-ui;margin:0;color:#ffd35c;flex:1}
+header a,header button{color:#fff}
+main{max-width:1100px;margin:0 auto;padding:18px}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.stat{background:var(--card);border-radius:14px;padding:12px 16px;border:1px solid var(--line);min-width:140px}
+.stat b{display:block;font-size:24px}
+.stat span{color:var(--mut);font-size:13px}
+.tabs{display:flex;gap:8px;margin:6px 0 14px}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font:600 14px Plex;cursor:pointer}
+.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+input[type=search],input[type=text],input[type=password],input[type=email]{font:inherit;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:#fff;width:100%}
+.fam{background:var(--card);border:1px solid var(--line);border-radius:16px;margin:10px 0;overflow:hidden}
+.fam.blocked{opacity:.7;border-color:#f3b5b5}
+.fh{display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;flex-wrap:wrap}
+.fh .who{flex:1;min-width:200px}
+.fh .who b{font-size:16px}
+.fh small,.mut{color:var(--mut);font-size:13px}
+.pill{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;margin-left:6px;vertical-align:2px}
+.pill.adm{background:#ffe6c2;color:#a1520c}.pill.blk{background:#ffd9d9;color:var(--bad)}.pill.on{background:#d7f3dc;color:var(--ok)}
+.kids{display:flex;gap:6px;flex-wrap:wrap}
+.kid{background:#fff4e6;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600}
+.fb{border-top:1px solid var(--line);padding:14px 16px;background:#fffdf9;display:none}
+.fam.open .fb{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.box{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff}
+.box h3{margin:0 0 8px;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600}
+.btn{font:600 14px Plex;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer;margin:3px 4px 3px 0}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.d{color:var(--bad);border-color:#f0c4c4}
+.btn.s{padding:4px 9px;font-size:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.login{max-width:420px;margin:60px auto;background:#fff;border-radius:22px;padding:26px;border:1px solid var(--line)}
+.login h1{font:400 28px Titan;color:var(--acc);margin:0 0 10px}
+.login label{display:block;font-weight:600;margin:10px 0 4px}
+.err{color:var(--bad);font-weight:600;min-height:1.3em;margin:8px 0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2b2620;color:#fff;padding:10px 18px;border-radius:12px;font-weight:600;z-index:20}
+code{font-size:14px;font-weight:700;letter-spacing:.5px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+const K_DEV="skolni-partak.dev.v1";
+let dev=(()=>{ try{ return JSON.parse(localStorage.getItem(K_DEV)||"null")||{}; }catch(e){ return {}; } })();
+let token=dev.token||sessionStorage.getItem("adm.token")||null, tab="fam", FAM=[], INV=[], openId=null, q="", detail={};
+const $app=document.getElementById("app");
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const dt=t=>t?new Date(t).toLocaleString("cs-CZ",{day:"numeric",month:"numeric",year:"2-digit",hour:"2-digit",minute:"2-digit"}):"–";
+const ago=t=>{ if(!t) return "nikdy"; const m=Math.round((Date.now()-t)/60000); return m<2?"teď":m<60?m+" min":m<1440?Math.round(m/60)+" h":Math.round(m/1440)+" d"; };
+function toast(m){ const d=document.createElement("div"); d.className="toast"; d.textContent=m; document.body.appendChild(d); setTimeout(()=>d.remove(),2600); }
+async function api(a,b){ const r=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({a,token},b||{}))}); let j={}; try{ j=await r.json(); }catch(e){} if(!r.ok){ const e=new Error(j.error||("Chyba "+r.status)); e.status=r.status; throw e; } return j; }
+
+function loginView(msg){
+  $app.innerHTML='<div class="login"><h1>Správa uživatelů</h1><p class="mut">Přihlas se účtem správce Školního parťáka.</p><form id="lf"><label>E-mail</label><input name="email" type="email" autocomplete="email" required><label>Heslo</label><input name="pass" type="password" autocomplete="current-password" required><div class="err">'+esc(msg||"")+'</div><button class="btn p" type="submit">Přihlásit</button></form></div>';
+  document.getElementById("lf").onsubmit=async e=>{ e.preventDefault(); const f=e.target.elements; try{ const j=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({a:"login",email:f.email.value,pass:f.pass.value})}).then(async r=>{ const x=await r.json(); if(!r.ok) throw new Error(x.error); return x; });
+      if(!j.parent.admin) return loginView("Tento účet není správce."); token=j.token; sessionStorage.setItem("adm.token",token); load(); }catch(x){ loginView(x.message); } };
+}
+async function load(){
+  try{ const [f,i]=await Promise.all([api("adm_list"),api("invites")]); FAM=f.families; INV=i.invites; render(); }
+  catch(e){ if(e.status===401||e.status===403){ token=null; sessionStorage.removeItem("adm.token"); loginView(e.status===403?"Tento účet není správce.":"Přihlas se."); } else { $app.innerHTML='<main><p class="err">'+esc(e.message)+'</p></main>'; } }
+}
+function render(){
+  const kids=FAM.reduce((s,f)=>s+f.kids.length,0), active=FAM.filter(f=>Date.now()-(f.seen||0)<7*864e5).length;
+  let h='<header><h1>🛠 Správa uživatelů</h1><a href="./">← Zpět do aplikace</a></header><main>'+
+    '<div class="stats"><div class="stat"><b>'+FAM.length+'</b><span>rodin</span></div><div class="stat"><b>'+kids+'</b><span>dětí</span></div><div class="stat"><b>'+active+'</b><span>aktivních za 7 dní</span></div><div class="stat"><b>'+INV.filter(i=>i.used<i.max).length+'</b><span>nepoužitých pozvánek</span></div></div>'+
+    '<div class="tabs"><button class="'+(tab==="fam"?"on":"")+'" data-tab="fam">Rodiny a děti</button><button class="'+(tab==="inv"?"on":"")+'" data-tab="inv">Pozvánky</button></div>';
+  if(tab==="fam"){
+    h+='<input type="search" id="q" placeholder="Hledat e-mail, jméno rodiče nebo dítěte…" value="'+esc(q)+'">';
+    const L=FAM.filter(f=>!q||(f.email+" "+(f.name||"")+" "+f.kids.map(k=>k.name).join(" ")).toLowerCase().includes(q.toLowerCase()));
+    h+=L.map(famHtml).join("")||'<p class="mut">Nic nenalezeno.</p>';
+  } else {
+    h+='<div class="row"><button class="btn p" data-newinv="1">+ Nová pozvánka (1 rodina)</button><button class="btn" data-newinv="5">+ Pozvánka pro 5 rodin</button></div>'+
+      '<div class="box" style="margin-top:12px"><table><tr><th>Kód</th><th>Použito</th><th>Kdo</th><th>Vytvořeno</th><th></th></tr>'+INV.map(i=>'<tr><td><code>'+i.code+'</code><br><small class="mut">'+esc(location.origin+"/?pozvanka="+i.code)+'</small></td><td>'+i.used+' / '+i.max+'</td><td>'+esc((i.by||[]).join(", ")||"–")+'</td><td>'+dt(i.at)+'</td><td><button class="btn s" data-copy="'+i.code+'">Kopírovat odkaz</button>'+(i.used<i.max?'<button class="btn s d" data-invdel="'+i.code+'">Zrušit</button>':'')+'</td></tr>').join("")+'</table></div>';
+  }
+  $app.innerHTML=h+'</main>';
+  const qi=document.getElementById("q"); if(qi){ qi.oninput=()=>{ q=qi.value; const p=qi.selectionStart; render(); const n=document.getElementById("q"); n.focus(); n.setSelectionRange(p,p); }; }
+}
+function famHtml(f){
+  const open=openId===f.id, D=detail[f.id]||{};
+  let h='<div class="fam'+(open?" open":"")+(f.blocked?" blocked":"")+'"><div class="fh" data-open="'+f.id+'"><div class="who"><b>'+esc(f.name||f.email)+'</b>'+(f.admin?'<span class="pill adm">správce</span>':'')+(f.blocked?'<span class="pill blk">zablokováno</span>':'')+(Date.now()-(f.seen||0)<36e5?'<span class="pill on">online</span>':'')+
+    '<br><small>'+esc(f.email)+' · registrace '+dt(f.at)+' · naposledy '+ago(f.seen||f.lastLogin)+' · přihlášená zařízení: '+f.sessions+'</small></div>'+
+    '<div class="kids">'+f.kids.map(k=>'<span class="kid">'+(k.gender==="f"?"👧":"👦")+" "+esc(k.name)+' · '+k.grade+'. tř.</span>').join("")+'</div></div>';
+  if(open){
+    h+='<div class="fb"><div class="grid">';
+    // děti a zálohy
+    h+='<div class="box"><h3>Děti a zálohy</h3>'+(f.kids.length?f.kids.map(k=>{ const H=D["h"+k.id]; return '<div style="margin-bottom:10px"><b>'+esc(k.name)+'</b> <small class="mut">'+k.grade+'. třída · PIN '+(k.hasPin?"ano":"ne")+' · poslední data '+dt(k.dataAt)+' · záloh '+(k.hist||0)+'</small><br>'+
+      (H?histHtml(f,k,H):'<button class="btn s" data-hist="'+k.id+'" data-f="'+f.id+'">Zobrazit zálohy</button>')+'</div>'; }).join(""):'<p class="mut">Zatím žádné dítě.</p>')+'</div>';
+    // přístupy
+    h+='<div class="box"><h3>Přístupy (posledních 20 přihlášení)</h3>'+(D.logins?'<table><tr><th>Kdy</th><th>Zařízení</th><th>IP</th></tr>'+D.logins.map(l=>'<tr><td>'+dt(l.at)+(l.how!=="login"?' <small class="mut">('+esc(l.how)+')</small>':'')+'</td><td>'+esc(l.dev)+'</td><td><small>'+esc(l.ip||"–")+'</small></td></tr>').join("")+'</table>':'<p class="mut">Načítám…</p>')+'</div>';
+    // akce
+    h+='<div class="box"><h3>Účet</h3><div class="row"><input type="text" id="pw-'+f.id+'" placeholder="Nové heslo pro rodiče (min. 8 znaků)"></div><div class="row"><button class="btn p" data-setpw="'+f.id+'">Nastavit heslo</button><button class="btn s" data-gen="'+f.id+'">Vygenerovat</button></div>'+
+      '<p class="mut">Po změně hesla se rodina odhlásí ze všech zařízení. Heslo mu pošli sám.</p><div class="row"><button class="btn" data-kill="'+f.id+'">Odhlásit všechna zařízení ('+f.sessions+')</button>'+
+      (f.admin?'':'<button class="btn '+(f.blocked?"":"d")+'" data-block="'+f.id+'" data-v="'+(f.blocked?0:1)+'">'+(f.blocked?"Odblokovat":"Zablokovat")+'</button><button class="btn d" data-del="'+f.id+'">Smazat rodinu</button>')+'</div>'+
+      (f.inv?'<p class="mut">Registrace přes pozvánku '+esc(f.inv)+'</p>':'')+'</div>';
+    h+='</div></div>';
+  }
+  return h+'</div>';
+}
+function histHtml(f,k,H){
+  const row=(x,cur)=>'<tr><td>'+dt(x.at)+'<br><small class="mut">'+esc(x.dev||"")+'</small></td><td>'+esc(x.pet||"–")+'<br><small class="mut">'+(x.xp||0)+' XP</small></td><td>'+(x.coins||0)+'</td><td>'+(x.items||0)+'</td><td>'+(x.tests||0)+'</td><td>'+(cur?'<small class="mut">aktuální</small>':'<button class="btn s p" data-restore="'+x.i+'" data-c="'+k.id+'" data-f="'+f.id+'">Obnovit</button>')+'</td></tr>';
+  return '<table><tr><th>Kdy</th><th>Zvířátko</th><th>Mince</th><th>Věci</th><th>Testy</th><th></th></tr>'+(H.current?row(H.current,true):"")+H.hist.map(x=>row(x)).join("")+'</table><small class="mut">Záloha se dělá nejvýš jednou za 3 hodiny, drží se posledních 12.</small>';
+}
+document.addEventListener("click",async e=>{ const t=e.target.closest("[data-tab],[data-open],[data-hist],[data-restore],[data-setpw],[data-gen],[data-kill],[data-block],[data-del],[data-newinv],[data-invdel],[data-copy]"); if(!t) return; const d=t.dataset;
+  try{
+    if(d.tab){ tab=d.tab; render(); return; }
+    if(d.open){ openId=openId===d.open?null:d.open; render(); if(openId&&!(detail[openId]||{}).logins){ const id=openId; const j=await api("adm_logins",{pid:id}); detail[id]=Object.assign(detail[id]||{},{logins:j.logins}); render(); } return; }
+    if(d.hist){ const j=await api("adm_hist",{cid:d.hist}); detail[d.f]=Object.assign(detail[d.f]||{},{["h"+d.hist]:j}); render(); return; }
+    if(d.restore){ if(!confirm("Obnovit tuhle zálohu? Současná data dítěte se uloží jako záloha a na zařízení dítěte se při dalším otevření aplikace načte obnovená verze.")) return; await api("adm_restore",{cid:d.c,i:d.restore}); toast("Obnoveno – načte se při dalším otevření aplikace."); const j=await api("adm_hist",{cid:d.c}); detail[d.f]["h"+d.c]=j; render(); return; }
+    if(d.gen){ const A="abcdefghjkmnpqrstuvwxyz23456789"; let p=""; const r=crypto.getRandomValues(new Uint8Array(10)); r.forEach(x=>p+=A[x%A.length]); document.getElementById("pw-"+d.gen).value=p; return; }
+    if(d.setpw){ const v=document.getElementById("pw-"+d.setpw).value; if(v.length<8) return toast("Heslo musí mít aspoň 8 znaků."); if(!confirm("Nastavit nové heslo a odhlásit rodinu ze všech zařízení?")) return; await api("adm_setpw",{pid:d.setpw,pass:v}); toast("Heslo nastaveno."); return load(); }
+    if(d.kill){ if(!confirm("Odhlásit všechna zařízení této rodiny?")) return; const j=await api("adm_kill",{pid:d.kill}); toast("Odhlášeno zařízení: "+j.killed); return load(); }
+    if(d.block){ if(d.v==="1"&&!confirm("Zablokovat rodinu? Nebude se moct přihlásit.")) return; await api("adm_block",{pid:d.block,blocked:d.v==="1"}); toast(d.v==="1"?"Zablokováno.":"Odblokováno."); return load(); }
+    if(d.del){ const f=FAM.find(x=>x.id===d.del); if(prompt("Smazání je nevratné – smaže účet, děti i všechny jejich zálohy.\nPro potvrzení napiš e-mail rodiny:")!==f.email) return toast("Nesmazáno."); await api("adm_del",{pid:d.del}); toast("Rodina smazána."); openId=null; return load(); }
+    if(d.newinv){ const j=await api("invite",{max:+d.newinv}); INV=j.invites; tab="inv"; render(); toast("Pozvánka vytvořena: "+INV[0].code); return; }
+    if(d.invdel){ if(!confirm("Zrušit pozvánku "+d.invdel+"?")) return; await api("adm_invdel",{code:d.invdel}); const j=await api("invites"); INV=j.invites; render(); return; }
+    if(d.copy){ const link=location.origin+"/?pozvanka="+d.copy; if(navigator.share) navigator.share({title:"Pozvánka do Školního parťáka",text:"Pozvánkový kód: "+d.copy,url:link}).catch(()=>{}); else { await navigator.clipboard.writeText(link).catch(()=>{}); toast("Odkaz zkopírován."); } return; }
+  }catch(x){ toast(x.message); if(x.status===401) loginView("Přihlášení vypršelo."); }
+});
+token?load():loginView();
+</script>
+</body>
+</html>

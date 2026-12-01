@@ -120,10 +120,13 @@ async function screenParent(){
   const p=dev.parent||{}; let inv="";
   open('<h1>Pro rodiče</h1><p class="spm">'+esc(p.email||"")+'</p><div class="spkids">'+(dev.kids||[]).map(c=>'<button class="spkid" data-ed="'+c.id+'">'+av(c)+'<b>'+esc(c.name)+'</b><small>'+gradeTxt(c.grade)+' · upravit</small></button>').join("")+'</div>'+
    (p.admin?'<div id="spinv"><p><b>Pozvánky pro další rodiny</b></p><div class="sprow"><button class="spb g" data-go="newinv">+ Nová pozvánka</button></div><div id="spinvl" class="spm">Načítám…</div></div>':'')+
-   (LS.getItem(K_BAK)?'<p class="spm">Záloha z tohoto zařízení před posledním přepnutím: '+new Date(JSON.parse(LS.getItem(K_BAK)).at).toLocaleString("cs-CZ")+' <button class="splnk" data-go="restore">Obnovit ji</button></p>':'')+'<div class="sprow" style="margin-top:1rem"><button class="spb s" data-go="back">← Zpět</button><button class="spb s" data-go="out">Odhlásit toto zařízení</button></div>');
+   (LS.getItem(K_BAK)?'<p class="spm">Záloha z tohoto zařízení před posledním přepnutím: '+new Date(JSON.parse(LS.getItem(K_BAK)).at).toLocaleString("cs-CZ")+' <button class="splnk" data-go="restore">Obnovit ji</button></p>':'')+(p.admin?'<p><a class="spb g" style="display:inline-block;text-decoration:none" href="admin.html">🛠 Správa uživatelů</a></p>':'')+'<p><button class="splnk" data-go="chpw">Změnit heslo</button></p>'+'<div class="sprow" style="margin-top:1rem"><button class="spb s" data-go="back">← Zpět</button><button class="spb s" data-go="out">Odhlásit toto zařízení</button></div>');
   root.querySelectorAll("[data-ed]").forEach(b=>b.onclick=()=>screenAdd((dev.kids||[]).find(k=>k.id===b.dataset.ed)));
   $("[data-go=back]").onclick=()=>dev.child?close():screenKids();
   if($("[data-go=restore]")) $("[data-go=restore]").onclick=()=>{ if(!confirm("Obnovit data z poslední zálohy tohoto zařízení do aktuálního dítěte"+(dev.child?" ("+dev.child.name+")":"")+"? Současná data se nahradí.")) return; const B=JSON.parse(LS.getItem(K_BAK)); childKeys().forEach(k=>_rem.call(LS,k)); Object.keys(B.data).forEach(k=>{ if(isChildKey(k)) _set.call(LS,k,B.data[k]); }); dev.dirty=1; saveDev(); upload().then(()=>location.reload()); };
+  $("[data-go=chpw]").onclick=()=>{ open('<h1>Změnit heslo</h1><form id="spf"><label>Současné heslo<input name="old" type="password" autocomplete="current-password" required></label><label>Nové heslo (aspoň 8 znaků)<input name="pass" type="password" autocomplete="new-password" minlength="8" required></label><div class="sperr"></div><button class="spb" type="submit">Uložit</button></form><p><button class="splnk" data-go="back">← Zpět</button></p>');
+    $("#spf").onsubmit=async e=>{ e.preventDefault(); const f=e.target.elements; busy(true); try{ await api("chpw",{old:f.old.value,pass:f.pass.value}); alert("Heslo změněno."); screenParent(); }catch(x){ busy(false); err(x.message); } };
+    $("[data-go=back]").onclick=()=>screenParent(); };
   $("[data-go=out]").onclick=async()=>{ if(!confirm("Odhlásit toto zařízení? Data dítěte zůstanou uložená v cloudu i tady.")) return; if(dev.dirty) await upload(); try{ await api("logout"); }catch(e){} dev.token=null; dev.parent=null; dev.kids=null; dev.child=null; saveDev(); screenLogin("Odhlášeno."); };
   if(p.admin){ const show=j=>{ const base=location.origin+"/?pozvanka="; $("#spinvl").innerHTML='<p>Rodin celkem: '+j.families+'</p>'+(j.invites.length?j.invites.map(i=>'<div class="spinv"><code>'+i.code+'</code> · použito '+i.used+'/'+i.max+(i.by&&i.by.length?' ('+esc(i.by.join(", "))+')':'')+'<br><small>'+esc(base+i.code)+'</small></div>').join(""):'<p>Zatím žádné pozvánky.</p>'); };
     api("invites").then(show).catch(e=>{ $("#spinvl").textContent=e.message; });
@@ -180,6 +183,7 @@ function start(){
   api("me").then(j=>{ dev.parent=j.parent; dev.kids=j.kids; const c=j.kids.find(k=>k.id===dev.child.id);
     if(!c){ dev.child=null; saveDev(); screenKids("Tento profil už v rodině není."); return; }
     const g=dev.child.grade; dev.child=c; saveDev();
+    if(c.forceAt&&c.forceAt>(dev.syncAt||0)){ api("load",{id:c.id}).then(cl=>{ if(cl&&cl.data) apply(c,cl); }).catch(()=>{}); return; }
     if(c.dataAt&&c.dataAt>(dev.syncAt||0)+2000&&!dev.dirty){ api("load",{id:c.id}).then(cl=>{ if(cl&&cl.data&&cl.at>(dev.syncAt||0)){ if(progress(cl.data)>=progress(snapshot())) apply(c,cl); else upload(); } }).catch(()=>{}); }
     else if(g!==c.grade) location.reload();
     else if(!dev.syncAt) upload();
