@@ -1123,7 +1123,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="79"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="80"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -2116,6 +2116,23 @@ function startQuiz(mode,lid,col){
   refs.forEach(([a,qi])=>{ const q=lessonById(a).quiz[qi]; quiz.opts[a+":"+qi]=shuf(q.a.map((_,k)=>k)); });
   if(mode!=="subj"&&mode!=="big"&&mode!=="week") learnId=lid||learnId; learnMode="test";
 }
+/* hra Morče hrdina: životy za testy (80 % ≈ 0,6 života, 100 % = 1 život), max 5 */
+const K_GAME="skolni-partak.game.v1", GAME_LVL=5, GAME_MAX=5;
+function gameLoad(){ try{ const g=JSON.parse(localStorage.getItem(K_GAME)||"null")||{}; if(g.lives==null) g.lives=3; return g; }catch(e){ return {lives:3}; } }
+function gameSave(g){ try{ localStorage.setItem(K_GAME,JSON.stringify(g)); }catch(e){} }
+function gameLifeFor(pct){ return pct<50?0:pct<80?0.2+(pct-50)/30*0.4:0.6+(pct-80)/20*0.4; }
+function gameEarn(pct){ const g=gameLoad(), add=Math.round(gameLifeFor(pct)*10)/10; if(!add) return 0; const before=g.lives; g.lives=Math.min(GAME_MAX,Math.round((g.lives+add)*10)/10); gameSave(g); return Math.round((g.lives-before)*10)/10; }
+function gamePending(){ const g=gameLoad(); if(g.pend>0&&PET&&PET.name){ const n=g.pend; g.pend=0; gameSave(g); PET.coins=(PET.coins||0)+n; savePet(); setTimeout(()=>toast("Ze hry ti přibylo "+n+" mincí za mrkve! 🥕"),900); } }
+function gameHearts(n){ let s=""; for(let i=0;i<Math.floor(n);i++) s+="❤️"; if(n-Math.floor(n)>=.05) s+="💗"; return s||"🤍"; }
+function gameCardHtml(){
+  if(!PET||!PET.name) return "";
+  const g=gameLoad(), lv=petLevel(), open=lv>=GAME_LVL, need=Math.max(0,PET_LEVELS[GAME_LVL-1]-(PET.xp||0)), nm=esc(PET.name);
+  return '<section class="card" style="margin-bottom:1rem;background:linear-gradient(135deg,#2b4c8c,#5b3a8c);color:#fff;border:0"><div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;padding:.2rem">'+
+    '<div style="font-size:2.6rem">'+(open?'🦸':'🔒')+'</div><div style="flex:1;min-width:200px"><h3 style="margin:0;color:#fff">Hra: '+nm+' hrdina</h3>'+
+    '<p style="margin:.3rem 0;opacity:.9">'+(open?'Skákej, sbírej mrkve a skákej broukům na hlavu!':'Odemkne se ve fázi '+GAME_LVL+' – chybí ještě '+need+' XP.')+'</p>'+
+    '<p style="margin:0;font-size:1.2rem">'+gameHearts(g.lives)+' <small style="opacity:.85">'+String(g.lives).replace(".",",")+' / '+GAME_MAX+' životů · přibývají za testy</small></p></div>'+
+    (open?'<a class="btn primary" href="hra.html" style="font-size:1.1rem">▶ Hrát</a>':'')+'</div></section>';
+}
 function finishQuiz(){
   const n=quiz.refs.length, pct=n?Math.round(quiz.ok/n*100):0, today=pragueToday();
   if(quiz.col&&quiz.lid){ const rc=lrec(quiz.lid); rc.cols=rc.cols||{}; rc.cols[quiz.col]=Math.max(rc.cols[quiz.col]||0,pct); }
@@ -2147,6 +2164,7 @@ function finishQuiz(){
   fitAfterTest(); syncSoon();
   prog("tests"); if(quiz.mode==="daily") prog("daily");
   petXP(quiz.mode==="big"?BIG.big.xp:quiz.mode==="subj"?BIG.subj.xp:quiz.mode==="daily"?10:5);
+  quiz.life=gameEarn(pct);
   if(pct===100) toast("Super! Všechno správně!");
 }
 function wkKey(d){ return weekMonday(d||pragueToday()); }
@@ -2441,7 +2459,7 @@ function learnHtml(){
       (quiz.wrong.length?'<button type="button" class="btn primary" data-ltest="'+esc(quiz.lid)+'" data-lwrong="1">'+ic("i-pulse")+'Opravit chyby ('+quiz.wrong.length+')</button>':"")+
       '<button type="button" class="btn" data-ltest="'+esc(quiz.lid)+'">Celý test znovu</button><button type="button" class="btn" data-lopen="'+esc(quiz.lid)+'">'+ic("i-book")+'Zpět k učivu</button>';
     const earn=quiz.earn||{}, ek=["hay","carrot","water","treat"].filter(k=>earn[k]);
-    const money=(quiz.coins?'<b>'+coinSvg(false)+quiz.coins+'</b>':"")+(quiz.gold?'<b class="g">'+coinSvg(true)+quiz.gold+'</b>':"");
+    const money=(quiz.life?'<b title="životy do hry">❤️ +'+String(quiz.life).replace(".",",")+'</b>':"")+(quiz.coins?'<b>'+coinSvg(false)+quiz.coins+'</b>':"")+(quiz.gold?'<b class="g">'+coinSvg(true)+quiz.gold+'</b>':"");
     const earnHtml=ek.length?'<div class="lr-earn"><span>Pro '+an("a")+(PET.name?" "+esc(PET.name):"")+' jsi '+G("získal","získala")+':</span>'+ek.map(k=>'<b>'+itemSvg(k)+earn[k]+'×</b>').join("")+money+(PET.lvlUp?'<b class="lvlhint">'+ic("i-star")+'Nová úroveň!</b>':(quiz&&quiz.xp?(()=>{ const X=xpToNext(); return '<b class="lvlhint">⭐ +'+quiz.xp+' XP'+(X.need?' · do úrovně '+(X.l+1)+' chybí '+X.need:'')+'</b>'; })():""))+'<button type="button" class="btn small primary" data-view="pet">'+ic("i-pig")+(PET.lvlUp?'Podívat se na '+an("a"):'Nakrmit '+an("a"))+'</button></div>':"";
     return detailCard(head,"i-learn",chip,'<div class="lhead">'+back+'</div><div class="lresult">'+starsHtml(st)+'<div class="lr-score">'+quiz.ok+' / '+n+'</div><div class="lr-pct">'+pct+' %</div><p>'+msg+'</p>'+earnHtml+fitHint()+'<div class="lr-btns">'+btns+'</div></div>'+wrongList);
   }
@@ -4392,7 +4410,7 @@ function renderNow(){
   else if(view==="settings"){ cls+=" settings"; main=settingsHtml(); }
   else if(view==="print"){ cls+=" settings"; main=printView(); }
   else if(view==="learn"){ cls+=" settings"; main=learnHtml(); }
-  else if(view==="pet"){ cls+=" settings"; main=petHtml(); }
+  else if(view==="pet"){ cls+=" settings"; main=gameCardHtml()+petHtml(); }
   else { cls+=" single"; main=detailHtml(view,p)+bottomRow(p); }
   $app.innerHTML='<div class="app">'+headHtml(p)+sideHtml()+'<main class="'+cls+'">'+main+'</main>'+tabsHtml()+'</div>';
   if(view==="print"){ fitPreview(); requestAnimationFrame(fitPreview); }
@@ -4959,6 +4977,9 @@ button[data-tip]{-webkit-touch-callout:none}
   window.addEventListener("scroll",hide,true); window.addEventListener("resize",hide);
 })();
 
+
+try{ gamePending(); }catch(e){}
+window.addEventListener("pageshow",()=>{ try{ gamePending(); if(view==="pet") render(); }catch(e){} });
 </script>
 
 </body>

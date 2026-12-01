@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1b2a4a">
+<title>Morče hrdina – hra</title>
+<style>
+@font-face{font-family:Titan;font-display:swap;src:url(fonts/TitanOne-latinext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+20A0-20C0,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Titan;font-display:swap;src:url(fonts/TitanOne-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
+html,body{margin:0;height:100%;background:#1b2a4a;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:Titan,system-ui,sans-serif}
+canvas{display:block;width:100vw;height:100vh;height:100dvh}
+.ui{position:fixed;inset:0;pointer-events:none}
+.btn{pointer-events:auto;position:absolute;border:0;border-radius:50%;background:rgba(255,255,255,.22);color:#fff;font:28px Titan,system-ui;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;box-shadow:inset 0 0 0 3px rgba(255,255,255,.35)}
+.btn.on{background:rgba(255,255,255,.45)}
+#bl{left:calc(18px + env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));width:92px;height:92px}
+#br{left:calc(124px + env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));width:92px;height:92px}
+#bj{right:calc(22px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));width:116px;height:116px;font-size:22px}
+#bx{left:calc(14px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));width:54px;height:54px;font-size:22px;border-radius:16px}
+.scr{pointer-events:auto;position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(15,25,50,.72);color:#fff;text-align:center}
+.card{background:#fff8e7;color:#3a2a14;border-radius:28px;padding:26px 30px;max-width:min(560px,90vw);box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.card h1{margin:.1em 0 .3em;font-size:34px;color:#e0742a}
+.card p{font:18px/1.45 system-ui,sans-serif;margin:.5em 0}
+.lv{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:16px 0 6px}
+.lv button,.big{border:0;border-radius:18px;padding:14px 20px;font:20px Titan,system-ui;background:#ffb347;color:#3a2a14;box-shadow:0 4px 0 #d5832a}
+.lv button[disabled]{background:#ddd;color:#888;box-shadow:0 4px 0 #bbb}
+.lv button small{display:block;font:13px system-ui;margin-top:2px}
+.big.g{background:#7ccf5a;box-shadow:0 4px 0 #4d9a33}
+.hearts{font-size:30px;letter-spacing:2px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="ui">
+  <button class="btn" id="bx" aria-label="Pauza">II</button>
+  <button class="btn" id="bl" aria-label="Doleva">◀</button>
+  <button class="btn" id="br" aria-label="Doprava">▶</button>
+  <button class="btn" id="bj" aria-label="Skok">SKOK</button>
+</div>
+<div class="scr" id="scr"><div class="card" id="card"></div></div>
+<script>
+"use strict";
+const LEVELS=[{"n": "Louka", "th": "meadow", "map": ["......................................................................................................................................................", "......................................................................................................................................................", "......................................................................................................................................................", "......................................................................................................................................................", "......................................................................................................................................................", "......................................................................................................................................................", "..............................................................cccc....................................................................................", "..............................................................====..........................cccc......................................................", "............................ccc...cccc............................................................................................B...................", "................?B?B..............====...............................ccccc..........???........B.................................BB...................", "........ccccc.................B.........................=====.................................BB....====....ccccc...............BBB.cccc..............", ".............................BB..............................................................BBB...............................BBBB...................", "...P....................e...BBB...............e.....e.......^^................s.............BBBB..e.................e...s.....BBBBB.........F.........", "######################################...#############################...###############################...###########################################", "######################################...#############################...###############################...###########################################"]}, {"n": "Les", "th": "forest", "map": ["..........................................................................................................................................................................", "..........................................................................................................................................................................", "..........................................................................................................................................................................", "..........................................................................................................................................................................", "..........................................................................................................................................................................", "..........................................................................................................................................................................", ".........................................................................cccc.............................................................................................", ".................................a.......................................====..............cccc..........................................a.......ccccc....................", "............................................cccc...ccccc....a..............................====.........a................ccccc..................B=====....................", "...................ccccc....?B?............======..=====.................................B....................??B.......=======................BB.......B.................", ".......cccc........=====.........................................======.................BB......====..........................................BBB.......BB....cccc........", ".......................................................................................BBB...................................................BBBB.......BBB...............", "...P..........e.....................e..e............^^^.........................s..e..BBBB.................e.......^^.............e..s......BBBBB.......BBBB........F.....", "####################...#####################....##################....##########################....######################....####################...#####################", "####################...#####################....##################....##########################....######################....####################...#####################"]}, {"n": "Jeskyn\u011b", "th": "cave", "map": ["####################################################################################################################################################################################", "....................................................................................................................................................................................", "....................................................................................................................................................................................", "....................................................................................................................................................................................", "....................................................................................................................................................................................", "................................................................................................................cccc................................................................", ".......................................ccc.............................................ccc......................====................................................................", ".......................................===................ccccc.........a..............===.................................................cccc......a......ccccc...................", ".............................................a............=====....................................a..........................a............====.............=====...................", "................cccc......?.............................B........=====.........???.......................B..===............................................BB.......................", "......cccc.....======..............===.................BB..........................===..................BB............................====................BBB..........cccc.........", "......................................................BBB..............................................BBB...............................................BBBB.......................", "...P........e...........^^....e..e..............s..e.BBBB.........^^^.......e................e..e.....BBBB.............s..^^.....e................e.....BBBBB........e........F.....", "################....################.....#################....######################.....#####################....######################.....###############....####################", "################....################.....#################....######################.....#####################....######################.....###############....####################"]}];
+const K_GAME="skolni-partak.game.v1", K_PET="skolni-partak.pet.v1";
+const UNLOCK_LVL=5, PET_XP=[0,150,450,1000,1800,3000,4600,6600];
+function loadJ(k,d){ try{ return JSON.parse(localStorage.getItem(k)||"null")||d; }catch(e){ return d; } }
+const PET=loadJ(K_PET,{}), petLvl=(()=>{ let l=1; PET_XP.forEach((x,i)=>{ if((PET.xp||0)>=x) l=i+1; }); return l; })();
+const HERO=PET.name||"Morče";
+let G=loadJ(K_GAME,{});
+if(G.lives==null) G.lives=3; if(!G.done) G.done=[]; if(!G.best) G.best={}; if(!G.pend) G.pend=0;
+function saveG(){ try{ localStorage.setItem(K_GAME,JSON.stringify(G)); }catch(e){} }
+const unlocked=petLvl>=UNLOCK_LVL||/[?&]test=1/.test(location.search);
+
+/* ---------- zvuk ---------- */
+let AC=null; function snd(f1,f2,d,type,vol){ try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==="suspended") AC.resume(); const o=AC.createOscillator(), g=AC.createGain(), t=AC.currentTime; o.type=type||"square"; o.frequency.setValueAtTime(f1,t); o.frequency.exponentialRampToValueAtTime(f2,t+d); g.gain.setValueAtTime(vol||.08,t); g.gain.exponentialRampToValueAtTime(.001,t+d); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+d); }catch(e){} }
+const SFX={jump:()=>snd(320,640,.14),carrot:()=>snd(880,1320,.1,"triangle",.1),stomp:()=>snd(220,80,.15),hurt:()=>snd(300,60,.45,"sawtooth",.1),bump:()=>snd(160,120,.08),win:()=>{ [523,659,784,1046].forEach((f,i)=>setTimeout(()=>snd(f,f*1.01,.18,"triangle",.12),i*140)); }};
+
+/* ---------- obrázky hrdiny (volitelné) ---------- */
+const IMG={}; ["stand","run1","run2","jump"].forEach(n=>{ const i=new Image(); i.onload=()=>{ IMG[n]=i; }; i.src="pet/hero/"+n+".webp"; });
+
+/* ---------- plátno ---------- */
+const cv=document.getElementById("c"), ctx=cv.getContext("2d");
+const T=32, ROWS=15; let S=1, VW=0, VH=ROWS*T, DPR=1;
+function resize(){ DPR=Math.min(window.devicePixelRatio||1,2); const w=innerWidth, h=innerHeight; S=h/VH; VW=w/S; cv.width=Math.round(w*DPR); cv.height=Math.round(h*DPR); }
+addEventListener("resize",resize); resize();
+
+/* ---------- ovládání ---------- */
+const key={l:0,r:0,j:0}; let jPress=0;
+function bindBtn(id,k){ const b=document.getElementById(id); const on=e=>{ e.preventDefault(); if(k==="j"&&!key.j) jPress=8; key[k]=1; b.classList.add("on"); snd(1,1,.01,"sine",.0001); }, off=e=>{ e.preventDefault(); key[k]=0; b.classList.remove("on"); };
+  b.addEventListener("touchstart",on,{passive:false}); b.addEventListener("touchend",off,{passive:false}); b.addEventListener("touchcancel",off,{passive:false});
+  b.addEventListener("mousedown",on); b.addEventListener("mouseup",off); b.addEventListener("mouseleave",off); }
+bindBtn("bl","l"); bindBtn("br","r"); bindBtn("bj","j");
+addEventListener("keydown",e=>{ if(e.repeat) return; if(e.key==="ArrowLeft") key.l=1; if(e.key==="ArrowRight") key.r=1; if(e.key===" "||e.key==="ArrowUp"){ if(!key.j) jPress=8; key.j=1; } if(e.key==="Escape") pause(); });
+addEventListener("keyup",e=>{ if(e.key==="ArrowLeft") key.l=0; if(e.key==="ArrowRight") key.r=0; if(e.key===" "||e.key==="ArrowUp") key.j=0; });
+document.getElementById("bx").addEventListener("click",()=>pause());
+
+/* ---------- svět ---------- */
+let W=null, P=null, ents=[], parts=[], cam=0, lvlI=0, carrots=0, state="menu", tFrame=0, flagX=0, hurtT=0, winT=0;
+const SOLID="#B?X";
+function tile(x,y){ if(y<0) return "."; if(y>=ROWS) return "."; const r=W[y]; if(!r||x<0||x>=r.length) return x<0?"#":"."; return r[x]; }
+function setTile(x,y,c){ const r=W[y]; W[y]=r.slice(0,x)+c+r.slice(x+1); }
+function startLevel(i){
+  lvlI=i; const L=LEVELS[i]; W=L.map.slice(); ents=[]; parts=[]; carrots=0; hurtT=0; winT=0;
+  for(let y=0;y<ROWS;y++) for(let x=0;x<W[y].length;x++){ const ch=W[y][x];
+    if(ch==="P"){ P={x:x*T+3,y:y*T-14,w:26,h:44,vx:0,vy:0,on:false,face:1,coy:0,anim:0}; setTile(x,y,"."); }
+    else if(ch==="e"||ch==="s"){ ents.push({k:ch,x:x*T+2,y:y*T+8,w:28,h:24,vx:ch==="e"?-1.1:-.55,dead:0}); setTile(x,y,"."); }
+    else if(ch==="a"){ ents.push({k:"a",x:x*T+4,y:y*T+6,w:26,h:22,vx:-.9,y0:y*T+6,ph:x,dead:0}); setTile(x,y,"."); }
+    else if(ch==="F"){ flagX=x*T; } }
+  cam=0; state="play"; hideScr();
+}
+function solidAt(px,py){ return SOLID.includes(tile(Math.floor(px/T),Math.floor(py/T))); }
+function oneWayAt(px,py){ return tile(Math.floor(px/T),Math.floor(py/T))==="="; }
+
+function burst(x,y,col,n){ for(let i=0;i<(n||8);i++) parts.push({x,y,vx:(Math.random()-.5)*5,vy:-Math.random()*5-1,t:30,col}); }
+
+function update(){
+  tFrame++;
+  if(state!=="play") return;
+  if(winT){ winT--; P.vx=1.6; P.x+=P.vx; P.anim+=.2; if(winT===0) levelDone(); return; }
+  if(hurtT){ hurtT--; P.vy+=.5; P.y+=P.vy; if(hurtT===0) died(); return; }
+  // vodorovně
+  const acc=P.on?.6:.4, max=4.2;
+  if(key.l&&!key.r){ P.vx=Math.max(P.vx-acc,-max); P.face=-1; }
+  else if(key.r&&!key.l){ P.vx=Math.min(P.vx+acc,max); P.face=1; }
+  else P.vx*=P.on?.75:.92;
+  if(Math.abs(P.vx)<.05) P.vx=0;
+  P.x+=P.vx;
+  if(P.vx>0){ const rx=P.x+P.w; if(solidAt(rx,P.y+2)||solidAt(rx,P.y+P.h/2)||solidAt(rx,P.y+P.h-2)){ P.x=Math.floor(rx/T)*T-P.w-.01; P.vx=0; } }
+  else if(P.vx<0){ if(solidAt(P.x,P.y+2)||solidAt(P.x,P.y+P.h/2)||solidAt(P.x,P.y+P.h-2)){ P.x=(Math.floor(P.x/T)+1)*T+.01; P.vx=0; } }
+  if(P.x<0) P.x=0;
+  // skok (coyote + buffer)
+  if(P.on) P.coy=7; else if(P.coy>0) P.coy--;
+  if(jPress>0){ jPress--; if(P.coy>0){ P.vy=-10.6; P.coy=0; jPress=0; P.on=false; SFX.jump(); } }
+  if(!key.j&&P.vy<-4) P.vy+=1.1;
+  P.vy=Math.min(P.vy+.55,12); const oy=P.y; P.y+=P.vy; P.on=false;
+  if(P.vy>0){ const fy=P.y+P.h; const hit=x=>solidAt(x,fy)||(oneWayAt(x,fy)&&oy+P.h<=Math.floor(fy/T)*T+1);
+    if(hit(P.x+3)||hit(P.x+P.w-3)){ P.y=Math.floor(fy/T)*T-P.h; P.vy=0; P.on=true; } }
+  else if(P.vy<0){ const hy=P.y; for(const hx of [P.x+5,P.x+P.w-5]){ const tx=Math.floor(hx/T), ty=Math.floor(hy/T), t=tile(tx,ty);
+      if(SOLID.includes(t)){ P.y=(ty+1)*T; P.vy=0; if(t==="?"){ setTile(tx,ty,"X"); carrots++; SFX.carrot(); parts.push({x:tx*T+16,y:ty*T-6,vx:0,vy:-4,t:28,carrot:1}); } else SFX.bump(); break; } } }
+  // mrkve, bodáky
+  for(let ty=Math.floor(P.y/T);ty<=Math.floor((P.y+P.h-1)/T);ty++) for(let tx=Math.floor(P.x/T);tx<=Math.floor((P.x+P.w-1)/T);tx++){
+    const t=tile(tx,ty); if(t==="c"){ setTile(tx,ty,"."); carrots++; SFX.carrot(); burst(tx*T+16,ty*T+16,"#ff9a2e",6); }
+    if(t==="^"&&P.y+P.h>ty*T+14) return hurt(); }
+  if(P.y>ROWS*T+40) return hurt(true);
+  // nepřátelé
+  for(const e of ents){ if(e.dead){ e.dead--; continue; }
+    if(e.k==="a"){ e.x+=e.vx; e.y=e.y0+Math.sin((tFrame+e.ph*20)/22)*26; if(solidAt(e.vx<0?e.x:e.x+e.w,e.y+e.h/2)) e.vx*=-1; }
+    else { e.x+=e.vx; const fx=e.vx<0?e.x:e.x+e.w; if(solidAt(fx,e.y+e.h/2)||!solidAt(fx,e.y+e.h+4)&&!oneWayAt(fx,e.y+e.h+4)) e.vx*=-1; }
+    if(Math.abs(e.x-P.x)>VW) continue;
+    if(P.x<e.x+e.w&&P.x+P.w>e.x&&P.y<e.y+e.h&&P.y+P.h>e.y){
+      if(P.vy>0&&P.y+P.h-P.vy<=e.y+10){ e.dead=-1; P.vy=key.j?-10:-7; SFX.stomp(); burst(e.x+14,e.y+12,e.k==="a"?"#ffd23f":"#6b4b2a",10); carrots+=0; }
+      else return hurt(); } }
+  ents=ents.filter(e=>e.dead!==-1);
+  // cíl
+  if(P.x+P.w>=flagX+8){ winT=70; SFX.win(); }
+  // kamera
+  const tgt=P.x-VW*.38; cam+=(tgt-cam)*.15; cam=Math.max(0,Math.min(cam,W[0].length*T-VW));
+}
+function hurt(){ if(hurtT) return; hurtT=60; P.vy=-9; SFX.hurt(); navigator.vibrate&&navigator.vibrate(120); }
+function died(){
+  G.lives=Math.max(0,Math.round((G.lives-1)*100)/100); saveG();
+  if(G.lives>=1) showDied(); else showOut();
+}
+function levelDone(){
+  const L=LEVELS[lvlI].n; if(!G.done.includes(lvlI)) G.done.push(lvlI); G.best[lvlI]=Math.max(G.best[lvlI]||0,carrots); G.pend+=carrots; saveG(); showWin();
+}
+
+/* ---------- kreslení ---------- */
+const TH={meadow:{sky:["#7fd3ff","#d8f3ff"],hill:"#8fd16a",hill2:"#6fbd4c",top:"#5cb83c",dirt:"#a8703f",dirt2:"#8c5a30"},
+ forest:{sky:["#9ad7c0","#e7f7e9"],hill:"#3f8f55",hill2:"#2f7444",top:"#4caf50",dirt:"#7a5230",dirt2:"#5e3e22"},
+ cave:{sky:["#2b2440","#4a3b66"],hill:"#3a3156",hill2:"#2c2545",top:"#8a7bb0",dirt:"#5b4f78",dirt2:"#463c60"}};
+function rr(x,y,w,h,r){ ctx.beginPath(); ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h); }
+function drawBg(th){
+  const g=ctx.createLinearGradient(0,0,0,VH); g.addColorStop(0,th.sky[0]); g.addColorStop(1,th.sky[1]); ctx.fillStyle=g; ctx.fillRect(0,0,VW,VH);
+  const cave=LEVELS[lvlI].th==="cave";
+  if(!cave){ ctx.fillStyle="rgba(255,255,255,.85)"; for(let i=0;i<8;i++){ const x=((i*260-cam*.2)%(VW+300)+VW+300)%(VW+300)-150, y=40+(i*53%90); ctx.beginPath(); ctx.arc(x,y,22,0,7); ctx.arc(x+24,y-8,26,0,7); ctx.arc(x+50,y,20,0,7); ctx.fill(); } }
+  else { ctx.fillStyle="rgba(255,240,180,.5)"; for(let i=0;i<30;i++){ const x=((i*97-cam*.15)%(VW+100)+VW+100)%(VW+100)-50, y=30+(i*37%200); ctx.fillRect(x,y,2,2); } }
+  for(const [par,col,h,sp] of [[.3,th.hill,180,320],[.55,th.hill2,120,220]]){ ctx.fillStyle=col; ctx.beginPath(); ctx.moveTo(0,VH); for(let x=0;x<=VW+20;x+=20){ const wx=x+cam*par; ctx.lineTo(x,VH-h+Math.sin(wx/sp)*40+Math.sin(wx/(sp*.37))*15); } ctx.lineTo(VW,VH); ctx.fill(); }
+  if(LEVELS[lvlI].th==="forest"){ for(let i=0;i<14;i++){ const x=((i*170-cam*.6)%(VW+200)+VW+200)%(VW+200)-100; ctx.fillStyle="#5a3a1e"; ctx.fillRect(x+14,VH-190,12,80); ctx.fillStyle="#2e7d32"; ctx.beginPath(); ctx.moveTo(x-10,VH-170); ctx.lineTo(x+20,VH-260); ctx.lineTo(x+50,VH-170); ctx.fill(); } }
+}
+function drawCarrot(x,y,s){ s=s||1; ctx.save(); ctx.translate(x,y); ctx.scale(s,s); ctx.rotate(.5); ctx.fillStyle="#ff8a1e"; ctx.beginPath(); ctx.moveTo(-6,-8); ctx.lineTo(6,-8); ctx.lineTo(0,12); ctx.closePath(); ctx.fill(); ctx.fillStyle="#3fa34d"; ctx.beginPath(); ctx.ellipse(-3,-11,2.5,5,-.4,0,7); ctx.ellipse(3,-11,2.5,5,.4,0,7); ctx.fill(); ctx.strokeStyle="rgba(0,0,0,.18)"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(-3,-3); ctx.lineTo(1,-3); ctx.moveTo(-1,2); ctx.lineTo(2,2); ctx.stroke(); ctx.restore(); }
+function drawTiles(th){
+  const x0=Math.floor(cam/T), x1=x0+Math.ceil(VW/T)+1;
+  for(let y=0;y<ROWS;y++) for(let x=x0;x<=x1;x++){ const t=tile(x,y), px=x*T-cam, py=y*T;
+    if(t==="#"){ ctx.fillStyle=th.dirt; ctx.fillRect(px,py,T+.5,T+.5); ctx.fillStyle=th.dirt2; ctx.fillRect(px+6,py+14,5,5); ctx.fillRect(px+20,py+22,4,4);
+      if(tile(x,y-1)!=="#"){ ctx.fillStyle=th.top; ctx.fillRect(px,py,T+.5,9); ctx.fillStyle="rgba(255,255,255,.25)"; ctx.fillRect(px,py,T+.5,3); } }
+    else if(t==="B"){ ctx.fillStyle="#c9773a"; ctx.fillRect(px,py,T,T); ctx.strokeStyle="#8a4b1f"; ctx.lineWidth=2; ctx.strokeRect(px+1,py+1,T-2,T-2); ctx.beginPath(); ctx.moveTo(px,py+16); ctx.lineTo(px+T,py+16); ctx.moveTo(px+16,py); ctx.lineTo(px+16,py+16); ctx.moveTo(px+8,py+16); ctx.lineTo(px+8,py+T); ctx.moveTo(px+24,py+16); ctx.lineTo(px+24,py+T); ctx.stroke(); }
+    else if(t==="?"){ const b=Math.sin(tFrame/10)*1; ctx.fillStyle="#ffc93c"; rr(px+1,py+1+b,T-2,T-2,6); ctx.fill(); ctx.strokeStyle="#c98a00"; ctx.lineWidth=2; ctx.stroke(); drawCarrot(px+16,py+16+b,.8); }
+    else if(t==="X"){ ctx.fillStyle="#b89a6a"; rr(px+1,py+1,T-2,T-2,6); ctx.fill(); }
+    else if(t==="="){ ctx.fillStyle="#9b6a3c"; rr(px,py,T+1,12,4); ctx.fill(); ctx.fillStyle="#c08b55"; ctx.fillRect(px,py,T+1,4); }
+    else if(t==="c"){ drawCarrot(px+16,py+16+Math.sin((tFrame+x*9)/12)*3); }
+    else if(t==="^"){ ctx.fillStyle="#cfd6e0"; for(let k=0;k<3;k++){ ctx.beginPath(); ctx.moveTo(px+k*11,py+T); ctx.lineTo(px+k*11+5.5,py+14); ctx.lineTo(px+k*11+11,py+T); ctx.fill(); } }
+  }
+  // vlajka
+  const fx=flagX-cam; if(fx>-60&&fx<VW+60){ ctx.fillStyle="#eee"; ctx.fillRect(fx+14,13*T-150,5,150); ctx.fillStyle="#ff5a5a"; ctx.beginPath(); ctx.moveTo(fx+19,13*T-150); ctx.lineTo(fx+62,13*T-135+Math.sin(tFrame/8)*3); ctx.lineTo(fx+19,13*T-118); ctx.fill(); drawCarrot(fx+34,13*T-136,.7); }
+}
+function drawEnt(e){ const x=e.x-cam, y=e.y;
+  if(e.k==="e"){ const l=Math.sin(tFrame/4)*2; ctx.fillStyle="#3b2a5c"; ctx.beginPath(); ctx.ellipse(x+14,y+14,14,11,0,0,7); ctx.fill(); ctx.fillStyle="#6a4fa0"; ctx.beginPath(); ctx.ellipse(x+14,y+12,11,7,0,Math.PI,0); ctx.fill(); ctx.strokeStyle="#222"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x+6,y+22); ctx.lineTo(x+4+l,y+26); ctx.moveTo(x+22,y+22); ctx.lineTo(x+24-l,y+26); ctx.stroke(); ctx.fillStyle="#fff"; const ex=e.vx<0?x+4:x+20; ctx.fillRect(ex,y+9,5,5); ctx.fillStyle="#000"; ctx.fillRect(ex+(e.vx<0?0:2),y+10,3,3); }
+  else if(e.k==="s"){ ctx.fillStyle="#d7b98a"; ctx.beginPath(); ctx.ellipse(x+14,y+20,15,5,0,0,7); ctx.fill(); ctx.fillStyle="#b5652a"; ctx.beginPath(); ctx.arc(x+(e.vx<0?17:11),y+12,11,0,7); ctx.fill(); ctx.strokeStyle="#7a3d14"; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(x+(e.vx<0?17:11),y+12,5,0,6); ctx.stroke(); ctx.strokeStyle="#d7b98a"; ctx.beginPath(); const hx=e.vx<0?x+2:x+26; ctx.moveTo(hx,y+18); ctx.lineTo(hx+(e.vx<0?-2:2),y+8); ctx.stroke(); }
+  else { const fl=Math.sin(tFrame/2)*4; ctx.fillStyle="rgba(255,255,255,.8)"; ctx.beginPath(); ctx.ellipse(x+10,y+2-fl/2,7,4+fl/3,-.5,0,7); ctx.ellipse(x+18,y+2-fl/2,7,4+fl/3,.5,0,7); ctx.fill(); ctx.fillStyle="#ffd23f"; ctx.beginPath(); ctx.ellipse(x+14,y+12,13,9,0,0,7); ctx.fill(); ctx.fillStyle="#222"; ctx.fillRect(x+9,y+4,3,16); ctx.fillRect(x+16,y+4,3,16); ctx.fillStyle="#000"; ctx.fillRect(e.vx<0?x+3:x+22,y+9,3,3); }
+}
+/* hrdina: morče na zadních s pláštěm */
+function drawHero(){
+  const x=P.x-cam, y=P.y, f=P.face, run=P.on&&Math.abs(P.vx)>.4; P.anim+=run?Math.abs(P.vx)*.06:0;
+  const blink=hurtT&&Math.floor(hurtT/4)%2; if(blink) return;
+  const im=!P.on?IMG.jump:run?(Math.floor(P.anim*2)%2?IMG.run1:IMG.run2):IMG.stand;
+  if(im){ ctx.save(); ctx.translate(x+P.w/2,y+P.h); if(f<0) ctx.scale(-1,1); const h=58, w=h*im.width/im.height; ctx.drawImage(im,-w/2,-h+2,w,h); ctx.restore(); return; }
+  ctx.save(); ctx.translate(x+P.w/2,y+P.h); ctx.scale(f,1);
+  const lg=run?Math.sin(P.anim*6)*6:0, air=!P.on;
+  // plášť
+  ctx.fillStyle="#e53935"; ctx.beginPath(); ctx.moveTo(-6,-36); ctx.quadraticCurveTo(-22-(run?6:0)+Math.sin(tFrame/5)*2,-22,-20-(run||air?8:0),-6); ctx.lineTo(-4,-10); ctx.closePath(); ctx.fill();
+  // nohy
+  ctx.fillStyle="#f2c9a6"; rr(-9+lg*.6,-9,8,9,3); ctx.fill(); rr(2-lg*.6,-9,8,9,3); ctx.fill();
+  // tělo
+  ctx.fillStyle="#c8823f"; ctx.beginPath(); ctx.ellipse(0,-22,13,16,0,0,7); ctx.fill();
+  ctx.fillStyle="#fff3e3"; ctx.beginPath(); ctx.ellipse(3,-19,8,11,0,0,7); ctx.fill();
+  // ruce
+  ctx.fillStyle="#f2c9a6"; ctx.beginPath(); ctx.ellipse(10,air?-34:-24+lg*.3,4,4,0,0,7); ctx.fill();
+  // hlava
+  ctx.fillStyle="#c8823f"; ctx.beginPath(); ctx.ellipse(3,-40,13,11,0,0,7); ctx.fill();
+  ctx.fillStyle="#fff3e3"; ctx.beginPath(); ctx.ellipse(10,-37,7,6,0,0,7); ctx.fill();
+  ctx.fillStyle="#9a5a26"; ctx.beginPath(); ctx.ellipse(-5,-49,5,4,-.5,0,7); ctx.fill(); ctx.beginPath(); ctx.ellipse(8,-50,4,3.5,.3,0,7); ctx.fill();
+  ctx.fillStyle="#1d1d1d"; ctx.beginPath(); ctx.arc(8,-42,2.6,0,7); ctx.fill(); ctx.fillStyle="#fff"; ctx.fillRect(8.5,-43.5,1.2,1.2);
+  ctx.fillStyle="#ff8fa3"; ctx.beginPath(); ctx.arc(16,-37,2,0,7); ctx.fill();
+  // maska hrdiny
+  ctx.fillStyle="#e53935"; ctx.fillRect(1,-45,14,3);
+  ctx.restore();
+}
+function heartsTxt(n){ let s=""; const full=Math.floor(n), part=n-full; for(let i=0;i<full;i++) s+="❤️"; if(part>=.05) s+="💗"; return s||"🤍"; }
+function drawHud(){
+  ctx.fillStyle="rgba(0,0,0,.28)"; rr(VW/2-150,8,300,40,20); ctx.fill();
+  ctx.fillStyle="#fff"; ctx.font="20px Titan, system-ui"; ctx.textAlign="center"; ctx.textBaseline="middle";
+  ctx.fillText(LEVELS[lvlI].n,VW/2-70,28); drawCarrot(VW/2+30,28,.9); ctx.textAlign="left"; ctx.fillText("× "+carrots,VW/2+44,29);
+  ctx.textAlign="right"; ctx.font="20px system-ui"; ctx.fillText(heartsTxt(G.lives)+" "+(Math.floor(G.lives*10)/10).toLocaleString("cs-CZ"),VW-14,28);
+}
+function draw(){
+  ctx.setTransform(S*DPR,0,0,S*DPR,0,0);
+  if(!W){ drawMenuBg(); return; }
+  const th=TH[LEVELS[lvlI].th]; drawBg(th); drawTiles(th);
+  ents.forEach(e=>{ if(e.dead===0||e.dead===undefined) drawEnt(e); });
+  if(P) drawHero();
+  parts.forEach(p=>{ p.x+=p.vx; p.y+=p.vy; p.vy+=.3; p.t--; if(p.carrot) drawCarrot(p.x-cam,p.y,.9); else { ctx.fillStyle=p.col; ctx.fillRect(p.x-cam,p.y,4,4); } }); parts=parts.filter(p=>p.t>0);
+  drawHud();
+}
+function drawMenuBg(){ lvlI=0; const th=TH.meadow; const g=ctx.createLinearGradient(0,0,0,VH); g.addColorStop(0,th.sky[0]); g.addColorStop(1,th.sky[1]); ctx.fillStyle=g; ctx.fillRect(0,0,VW,VH); ctx.fillStyle=th.hill; ctx.fillRect(0,VH-80,VW,80); }
+function loop(){ update(); draw(); requestAnimationFrame(loop); }
+
+/* ---------- obrazovky ---------- */
+const scr=document.getElementById("scr"), card=document.getElementById("card");
+function showScr(h){ card.innerHTML=h; scr.classList.remove("hidden"); }
+function hideScr(){ scr.classList.add("hidden"); }
+const backBtn='<button class="big" onclick="location.href=\'./\'">← Zpět do aplikace</button>';
+function lifeInfo(){ return '<p class="hearts">'+heartsTxt(G.lives)+'</p><p>Máš <b>'+(Math.floor(G.lives*10)/10).toLocaleString("cs-CZ")+'</b> '+(G.lives>=1&&G.lives<2?'život':G.lives>=2&&G.lives<5?'životy':'životů')+'. Každé spadnutí nebo zásah stojí 1 život.</p>'; }
+function showMenu(){ state="menu";
+  if(!unlocked){ showScr('<h1>🔒 Hra je zamčená</h1><p>'+HERO+' se stane hrdinou, až vyroste do <b>fáze '+UNLOCK_LVL+'</b>. Teď je ve fázi '+petLvl+'.</p><p>Uč se ve Výuce, sbírej XP – zbývá <b>'+Math.max(0,PET_XP[UNLOCK_LVL-1]-(PET.xp||0))+' XP</b>.</p><p>Životy do hry už teď sbíráš za testy.</p>'+backBtn); return; }
+  const lv=LEVELS.map((L,i)=>{ const open=i===0||G.done.includes(i-1); return '<button '+(open?'onclick="go('+i+')"':'disabled')+'>'+(open?'':'🔒 ')+(i+1)+'. '+L.n+'<small>'+(G.done.includes(i)?'✔ 🥕 '+(G.best[i]||0):open?'nový':'nejdřív předchozí')+'</small></button>'; }).join("");
+  showScr('<h1>🦸 '+HERO+' – hrdina</h1>'+lifeInfo()+(G.lives<1?'<p><b>Nemáš celý život.</b> Udělej test ve Výuce: 80 % ≈ ⅗ života, 100 % = celý život.</p>':'<div class="lv">'+lv+'</div><p style="font-size:15px">◀ ▶ běh · SKOK skáče (drž = výš). Skoč nepříteli na hlavu! Mrkve se ti přičtou do aplikace.</p>')+backBtn); }
+function go(i){ if(G.lives<1){ showMenu(); return; } startLevel(i); }
+function pause(){ if(state!=="play") return; state="pause"; showScr('<h1>Pauza</h1>'+lifeInfo()+'<p><button class="big g" onclick="state=\'play\';hideScr()">Pokračovat</button></p><p><button class="big" onclick="showMenu()">Vybrat úroveň</button></p>'+backBtn); }
+function showDied(){ state="dead"; showScr('<h1>Au!</h1>'+lifeInfo()+'<p><button class="big g" onclick="go('+lvlI+')">Zkusit znovu</button></p><p><button class="big" onclick="showMenu()">Menu</button></p>'); }
+function showOut(){ state="dead"; showScr('<h1>Došly životy</h1><p class="hearts">🤍</p><p>Nové životy získáš za testy ve Výuce: <b>80 %</b> ≈ ⅗ života, <b>100 %</b> = celý život.</p>'+backBtn); }
+function showWin(){ state="win"; const last=lvlI===LEVELS.length-1; showScr('<h1>🎉 Hotovo!</h1><p>'+HERO+' prošel úrovní <b>'+LEVELS[lvlI].n+'</b>.</p><p>Nasbíral jsi <b>'+carrots+' 🥕</b> – připíšou se do aplikace.</p>'+(last?'<p>To byla zatím poslední úroveň. Další svět přijde brzy!</p>':'<p><button class="big g" onclick="go('+(lvlI+1)+')">Další úroveň →</button></p>')+'<p><button class="big" onclick="showMenu()">Menu</button></p>'+backBtn); }
+window.go=go; window.showMenu=showMenu; window.hideScr=hideScr;
+showMenu(); loop();
+</script>
+</body>
+</html>
