@@ -27,6 +27,7 @@
 .lcols .btn{flex-direction:column;align-items:center;gap:.15rem;padding:.8rem}.lcols .btn small{font-size:.8rem;opacity:.75;font-family:inherit}
 .lcols .btn.done{background:rgba(79,201,138,.18);border-color:#4FC98A}
 .lq.wr.num h3{font-size:2.6rem;text-align:center;justify-content:center}.lq.wr.num .wr-form{justify-content:center}.lq.wr.num .wr-form input{flex:0 1 10rem;text-align:center;font-size:2.2rem}
+.chk .cov{width:30px;height:42px;object-fit:cover;border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.35);flex:none;margin-right:2px}
 </style>
 <title>Školní parťák</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1124,7 +1125,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="91"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="92"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -1252,7 +1253,14 @@ function migrate(c){
     c.holidays.sort((a,b)=>a.from<b.from?-1:1);
   }
   if((c.version||0)<14){ const h=(c.holidays||[]).find(h=>h.from==="2027-03-01"&&h.to==="2027-03-07"&&/jarn/i.test(h.name||"")); if(h){ h.from="2027-02-22"; h.to="2027-02-28"; } c.holidays.sort((a,b)=>a.from<b.from?-1:1); }
-  c.version=14;
+  if((c.version||0)<15&&/chris/i.test(c.child||"")){ /* Chrisova čeština: sešity a knížky podle fotek od rodiče (12/2026), s obrázky obalů */
+    const cj=(c.subjects||[]).find(x=>x.id==="cj");
+    if(cj){ const T=[[/^čítank/i,"Čítanka pro 3. ročník",""],[/^český jazyk 3$|učebnice/i,"Český jazyk 3 – učebnice","covers/cj-ucebnice.webp"],[/pracovní sešit češtiny|rózink/i,"Český jazyk 3 – pracovní sešit (s Rózinkou)","covers/cj-ps-rozinka.webp"],
+        [/^sešit češtiny a$/i,"Sešit češtiny A","covers/cj-sesit-a.webp"],[/^sešit češtiny b$/i,"Sešit češtiny B",""],[/^sešit češtiny d$/i,"Sešit češtiny D","covers/cj-sesit-d.webp"],
+        [/sešit.*vyjmenovan/i,"Sešit Vyjmenovaná slova (544)","covers/cj-sesit-vyjm.webp"],[/slova hrou/i,"Vyjmenovaná slova hrou – pracovní sešit","covers/cj-vyjm-hrou.webp"]];
+      const out=[]; T.forEach(([re,name,cov],k)=>{ let it=cj.items.find(i=>!out.includes(i)&&re.test((i.name||"").trim())); if(!it) it={id:"cj-x"+k,name}; it.name=name; if(cov) it.cover=cov; out.push(it); });
+      cj.items.filter(i=>!out.includes(i)&&!/velký sešit psaní/i.test(i.name||"")).forEach(i=>out.push(i)); cj.items=out; } }
+  c.version=15;
   return c;
 }
 
@@ -1487,7 +1495,7 @@ function boxHtml(on){ return '<span class="box'+(on?" on":"")+'">'+ic("i-check")
 function chk(iso,item,o){
   o=o||{}; const on=isChecked(iso,item.id);
   return '<button type="button" class="chk'+(o.cls?" "+o.cls:"")+'" role="checkbox" aria-checked="'+on+'" data-iso="'+iso+'" data-id="'+esc(item.id)+'">'+
-    (o.right?"":boxHtml(false))+(o.icon||"")+'<span class="lbl">'+esc(o.label||item.name)+'</span>'+(o.after||"")+(o.right?boxHtml(false):"")+'</button>';
+    (o.right?"":boxHtml(false))+(o.icon||"")+(item.cover?'<img class="cov" src="'+esc(item.cover)+'" alt="" loading="lazy">':"")+'<span class="lbl">'+esc(o.label||item.name)+'</span>'+(o.after||"")+(o.right?boxHtml(false):"")+'</button>';
 }
 function cnt(iso,list){ const d=countDone(iso,list); return '<span class="count'+(list.length&&d===list.length?" full":"")+'">'+d+' / '+list.length+'</span>'; }
 function nbIcon(color){ return ic("i-nb","it","color:"+(COLOR_HEX[color]||COLOR_HEX.blue)); }
