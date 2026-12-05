@@ -1,6 +1,6 @@
 /* Školní parťák – offline cache. Při změně souborů zvyš číslo verze. */
-const CACHE = "skolni-partak-v95";
-const FILES = ["./", "./index.html", "./hra.html", "./auth.js", "./look.js", "./fonts/Inter-latin.woff2", "./fonts/Inter-latinext.woff2", "./manifest.json", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./icon-192-maskable.png", "./icon-512-maskable.png", "./favicon.svg", "./favicon-32.png",
+const CACHE = "skolni-partak-v96";
+const FILES = ["./", "./index.html", "./hra.html", "./auth.js", "./look.js", "./qrcode.js", "./fonts/PlaywriteCZ-400.woff2", "./fonts/PlaywriteCZ-300.woff2", "./fonts/Inter-latin.woff2", "./fonts/Inter-latinext.woff2", "./manifest.json", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./icon-192-maskable.png", "./icon-512-maskable.png", "./favicon.svg", "./favicon-32.png",
   "./fonts/IBMPlexSans-Regular.woff2","./fonts/IBMPlexSans-Medium.woff2","./fonts/IBMPlexSans-SemiBold.woff2","./fonts/IBMPlexSans-Bold.woff2",
   "./fonts/IBMPlexMono-Medium.woff2","./fonts/IBMPlexMono-SemiBold.woff2","./fonts/TitanOne-latin.woff2","./fonts/TitanOne-latinext.woff2","./fonts/PlaywriteCZ-Regular.woff2",
   "./pet/pig/l1.webp","./pet/pig/l2.webp","./pet/pig/l3.webp","./pet/pig/l4.webp","./pet/pig/l5.webp","./pet/pig/l6.webp","./pet/pig/l7.webp","./pet/pig/l8.webp","./pet/hero/stand.webp","./pet/hero/run1.webp","./pet/hero/run2.webp","./pet/hero/jump.webp"];

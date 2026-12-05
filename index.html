@@ -1127,7 +1127,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="95"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="96"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -2404,6 +2404,128 @@ function weekCard(){
   return '<article data-tip="Opravný test týdne: od pátku do neděle z otázek, které ti během týdne nešly. Co zodpovíš správně, zmizí. Bonus 15 mincí." class="lcard wkfix"><div class="lc-top">'+ic("i-alert")+'<b>Opravný test týdne</b><span class="lc-src">'+W.length+' '+(W.length===1?"chyba":W.length<5?"chyby":"chyb")+' z tohoto týdne</span></div>'+
     '<p>Zopakuj si, co tento týden nešlo. Co teď zodpovíš správně, z opravného testu zmizí. Bonus 15 mincí.</p><div class="lc-foot"><span class="sp"></span><button type="button" class="btn small primary" data-lweek>'+ic("i-okc")+'Spustit opravný test</button></div></article>';
 }
+/* ---------- Psaní rukou: tiskové listy (v96) ---------- */
+const K_PSANI="skolni-partak.psani.v1";
+let PSANI=(function(){ try{ return JSON.parse(localStorage.getItem(K_PSANI)||"null")||{tasks:[]}; }catch(e){ return {tasks:[]}; } })();
+function savePsani(){ try{ localStorage.setItem(K_PSANI,JSON.stringify(PSANI)); }catch(e){} }
+const PS_COINS=10;
+function psWordOf(q){ let w=(q&&q.w)||""; w=String(w).trim(); if(!w||/\s/.test(w)||w.length<3||w.length>14||/[^a-zA-ZÀ-ž]/.test(w)) return ""; return w.charAt(0).toLowerCase()+w.slice(1); }
+function psSentenceOf(q){ if(!q||!q.w||!/_/.test(q.q||"")) return ""; const toks=q.q.split(" "), hit=toks.filter(t=>t.includes("_")); if(hit.length!==1) return "";
+  const t=hit[0], core=t.replace(/[.,!?;:„“"()]/g,""), pat=new RegExp("^"+core.replace(/[.*+?^${}()|[\]\\]/g,"\\$&").replace(/_/g,".")+"$","i"); if(!pat.test(q.w)) return "";
+  const s=q.q.replace(core,q.w).trim(); return s.length>=12&&s.length<=70&&!/[_:]/.test(s)&&!/^napiš/i.test(s)&&/[.!?]$/.test(s)?s:""; }
+function psCjLessons(){ return LESSONS.filter(l=>l.subject==="cj"&&!l.gen&&(l.quiz||[]).some(q=>q.w)); }
+function psMistakes(){ const out=[];
+  psCjLessons().forEach(l=>{ const r=LEARN[l.id]; if(!r) return; const idx=new Set(r.wrong||[]);
+    Object.entries(r.qs||{}).forEach(([k,v])=>{ if(v&&v[1]>v[0]&&!isNaN(+k)) idx.add(+k); });
+    idx.forEach(i=>{ const w=psWordOf(l.quiz[i]); if(w) out.push({w,src:l.title}); }); });
+  const seen=new Set(); return out.filter(x=>!seen.has(x.w.toLowerCase())&&seen.add(x.w.toLowerCase())); }
+function psLessonWords(l){ const seen=new Set(); return (l.quiz||[]).map(q=>psWordOf(q)).filter(w=>w&&!seen.has(w.toLowerCase())&&seen.add(w.toLowerCase())).map(w=>({w,src:l.title})); }
+function psLessonSentences(){ const out=[]; psCjLessons().forEach(l=>(l.quiz||[]).forEach(q=>{ const s=psSentenceOf(q); if(s) out.push(s); })); return [...new Set(out)]; }
+function psPick(a,n){ return shuf(a.slice()).slice(0,n); }
+function psNew(type,opt){ opt=opt||{}; const id="L"+Date.now().toString(36)+Math.floor(Math.random()*1e3).toString(36);
+  let t=null;
+  if(type==="chyby"){ const m=psMistakes(); if(!m.length) return null; t={type,title:"Moje chyby",words:psPick(m,5),sentWord:null}; }
+  else if(type==="slova"){ const l=lessonById(opt.lid)||psCjLessons()[0]; if(!l) return null; const w=psLessonWords(l); if(!w.length) return null; t={type,title:"Slova z učiva",sub:l.title,words:psPick(w,5).map(x=>({w:x.w}))}; }
+  else if(type==="diktat"){ const s=psLessonSentences(); if(s.length<3) return null; t={type,title:"Diktát",sents:psPick(s,5)}; }
+  if(!t) return null; if(t.words&&t.words.length) t.sentWord=t.words[0].w;
+  t.id=id; t.created=pragueToday(); t.done=null; PSANI.tasks.unshift(t); PSANI.tasks=PSANI.tasks.slice(0,30); savePsani(); return t; }
+function psSeed(){ if(PSANI.seeded) return; PSANI.seeded=pragueToday();
+  const L=psCjLessons(), bl=L.find(l=>l.id==="cj-vyjm-b-l-rozinka")||L[0];
+  if(psMistakes().length) psNew("chyby");
+  if(bl) psNew("slova",{lid:bl.id});
+  psNew("diktat");
+  savePsani(); }
+function psTask(id){ return PSANI.tasks.find(t=>t.id===id); }
+/* --- vzhled listu (schválená šablona „Moje chyby“) --- */
+const PS_CSS="@font-face{font-family:Psaci;src:url(fonts/PlaywriteCZ-400.woff2) format('woff2');font-weight:400}@font-face{font-family:Psaci;src:url(fonts/PlaywriteCZ-300.woff2) format('woff2');font-weight:300}"+
+"#psov{position:fixed;inset:0;z-index:8000;background:rgba(10,14,12,.72);overflow:auto;-webkit-overflow-scrolling:touch}"+
+"#psov .pz-ui{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:center;padding:.7rem;background:var(--surface);border-bottom:1px solid var(--line);font-family:var(--f-sans)}"+
+"#psov .pz-ui .btn{min-height:44px}#psov .pz-ui .sp{flex:1}"+
+"#psov .pz-wrap{padding:1rem;display:flex;justify-content:center}"+
+".pz-page{width:210mm;min-height:297mm;padding:12mm 14mm 10mm;display:flex;flex-direction:column;background:#fff;color:#12201B;font-family:Inter,system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.35);box-sizing:border-box}"+
+".pz-page *{box-sizing:border-box}"+
+".pz-top{display:flex;align-items:center;gap:4mm;border-bottom:.4mm solid #12201B;padding-bottom:3.5mm}"+
+".pz-top .lg{width:11mm;height:11mm}.pz-brand{font-size:3.4mm;font-weight:500;color:#5F6963}.pz-title{font-size:8mm;font-weight:800;letter-spacing:-.03em;line-height:1}"+
+".pz-sub{font-size:3.2mm;color:#5F6963;margin-top:1mm}"+
+".pz-meta{margin-left:auto;display:grid;grid-template-columns:auto 38mm;gap:1.6mm 3mm;font-size:3.3mm;align-items:end}.pz-meta b{font-weight:600;color:#5F6963}.pz-meta span{border-bottom:.25mm solid #9AA39E;font-family:Psaci;font-size:4.6mm;padding-left:1mm;line-height:1.3;min-height:6mm}"+
+".pz-qr{width:20mm;height:20mm;margin-left:4mm}.pz-qr svg{width:100%;height:100%;display:block}"+
+".pz-task{display:flex;gap:3mm;align-items:flex-start;margin:5mm 0 3mm;font-size:3.6mm;line-height:1.45}.pz-task .n{flex:none;width:6mm;height:6mm;border-radius:50%;background:#D4FF3A;border:.35mm solid #12201B;font-weight:800;font-size:3.2mm;display:grid;place-items:center}.pz-task p{margin:0}"+
+".pz-rows{flex:1;display:flex;flex-direction:column}"+
+".pz-row{position:relative;height:15.5mm}.pz-row .l{position:absolute;left:0;right:0}.pz-row .t{top:2.5mm;border-top:.2mm solid #D3D7D4}.pz-row .m{top:7mm;border-top:.25mm dashed #B9C0BB}.pz-row .b{top:11.5mm;border-top:.35mm solid #6F7A74}"+
+".pz-row .w{position:absolute;left:0;top:0;height:11.5mm;display:flex;align-items:flex-end;gap:10mm;font-family:Psaci;font-size:8.2mm;line-height:1;white-space:nowrap}.pz-row .w i{font-style:normal;transform:translateY(.55mm)}.pz-row .w .v{color:#12201B}.pz-row .w .g{color:#C4CAC6;font-weight:300}"+
+".pz-row .tag{position:absolute;right:0;top:-.5mm;font-size:2.6mm;color:#8A948E;background:#fff;padding:0 1mm}"+
+".pz-row .num{position:absolute;left:-6mm;top:6.5mm;font-size:3mm;font-weight:700;color:#8A948E}"+
+".pz-foot{display:flex;align-items:center;gap:6mm;border-top:.3mm solid #DDE1DE;padding-top:3.5mm;margin-top:2mm;font-size:3.3mm}.pz-smile{display:flex;gap:3.5mm}.pz-smile svg{width:9mm;height:9mm}.pz-foot .done{margin-left:auto;color:#4A5650}.pz-foot .done b{color:#12201B}"+
+"#psov .pz-dict{max-width:40rem;margin:1rem auto;background:var(--surface);color:var(--ink);border-radius:1rem;padding:1.2rem;font-family:var(--f-sans);text-align:center}"+
+"#psov .pz-dict .big{font-size:2.2rem;font-weight:800;margin:.4rem 0}"+
+"#psov .pz-dict ol{text-align:left;font-size:1.1rem;line-height:1.6}"+
+"@media print{@page{size:A4;margin:0}html,body{background:#fff!important}body>*:not(#psov){display:none!important}#psov{position:static!important;background:none!important;overflow:visible!important}#psov .pz-ui,#psov .pz-dict{display:none!important}#psov .pz-wrap{padding:0!important;display:block!important}.pz-page{box-shadow:none!important;width:210mm;height:297mm;min-height:0;break-after:page}}";
+(function(){ const st=document.createElement("style"); st.textContent=PS_CSS; document.head.appendChild(st); })();
+const PS_ROW='<div class="pz-row"><div class="l t"></div><div class="l m"></div><div class="l b"></div></div>';
+function psWordRow(x,n){ const g=n>=8?2:(x.w.length>9?1:2); return '<div class="pz-row"><div class="l t"></div><div class="l m"></div><div class="l b"></div><div class="w"><i class="v">'+esc(x.w)+'</i>'+('<i class="g">'+esc(x.w)+'</i>').repeat(g)+'</div>'+(x.src?'<span class="tag">'+esc(x.src)+'</span>':"")+'</div>'+PS_ROW; }
+function psSmiles(){ const f=m=>'<svg viewBox="0 0 24 24" fill="none" stroke="#12201B" stroke-width="1.4"><circle cx="12" cy="12" r="10"/><circle cx="8.5" cy="10" r=".9" fill="#12201B"/><circle cx="15.5" cy="10" r=".9" fill="#12201B"/><path d="'+m+'" stroke-linecap="round"/></svg>';
+  return f("M7.5 14.5c1.2 1.8 2.7 2.6 4.5 2.6s3.3-.8 4.5-2.6")+f("M8 15.5h8")+f("M7.5 17c1.2-1.8 2.7-2.6 4.5-2.6s3.3.8 4.5 2.6"); }
+function psQr(t){ const url=location.origin+location.pathname.replace(/[^/]*$/,"")+"?odevzdat="+t.id;
+  if(!window.qrcode) return ""; try{ const q=qrcode(0,"M"); q.addData(url); q.make(); const n=q.getModuleCount(); let p="";
+    for(let r=0;r<n;r++) for(let c=0;c<n;c++) if(q.isDark(r,c)) p+="M"+c+" "+r+"h1v1h-1z";
+    return '<svg viewBox="0 0 '+n+' '+n+'" shape-rendering="crispEdges" aria-hidden="true"><path d="'+p+'" fill="#12201B"/></svg>'; }catch(e){ return ""; } }
+function psDateCz(d){ const p=String(d||pragueToday()).split("-"); return (+p[2])+". "+(+p[1])+". "+p[0]; }
+function psPageHtml(t){
+  let body="";
+  if(t.type==="chyby"||t.type==="slova"){
+    const intro=t.type==="chyby"?'<b>Tato slova se ti v testu spletla.</b> Na prvním řádku slovo obtáhni, na druhém ho napiš sám dvakrát. Dávej pozor na <b>i / y</b>.':'<b>Slova z učiva.</b> Na prvním řádku slovo obtáhni, na druhém ho napiš sám dvakrát. Piš pomalu a pěkně.';
+    body='<div class="pz-task"><div class="n">1</div><p>'+intro+'</p></div><div class="pz-rows">'+t.words.map(x=>psWordRow(x,t.words.length)).join("")+
+      '<div class="pz-task" style="margin-top:3mm"><div class="n">2</div><p>Vymysli a napiš <b>jednu větu</b> se slovem <b>'+esc(t.sentWord||t.words[0].w)+'</b>.</p></div>'+PS_ROW+PS_ROW+PS_ROW+'</div>'; }
+  else if(t.type==="diktat"){
+    body='<div class="pz-task"><div class="n">1</div><p><b>Diktát.</b> Tablet ti přečte '+t.sents.length+' vět. Každou napiš psacím písmem na řádky pod číslem. Na konci si to s tabletem zkontroluj.</p></div><div class="pz-rows" style="padding-left:6mm">'+
+      t.sents.map((s,i)=>'<div class="pz-row"><div class="l t"></div><div class="l m"></div><div class="l b"></div><span class="num">'+(i+1)+'.</span></div>'+PS_ROW).join("")+'</div>'; }
+  return '<div class="pz-page"><div class="pz-top"><svg class="lg" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="23" fill="#12201B"/><path d="M71.5 42 A24 24 0 1 1 63 32" stroke="#D4FF3A" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M36 51 L47 62 L77 27" stroke="#D4FF3A" stroke-width="7.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'+
+    '<div><div class="pz-brand">portál školáka · psaní</div><div class="pz-title">'+esc(t.title)+'</div>'+(t.sub?'<div class="pz-sub">'+esc(t.sub)+'</div>':"")+'</div>'+
+    '<div class="pz-meta"><b>Jméno</b><span>'+esc(cfg.child||"")+'</span><b>Datum</b><span></span></div><div class="pz-qr">'+psQr(t)+'</div></div>'+body+
+    '<div class="pz-foot"><span>Jak se ti dařilo?</span><div class="pz-smile">'+psSmiles()+'</div><div class="done"><b>Hotovo?</b> Naskenuj QR kód tabletem<br>a v aplikaci dej „Mám napsáno“.</div></div></div>'; }
+function psLoadQr(cb){ if(window.qrcode) return cb(); const s=document.createElement("script"); s.src="qrcode.js"; s.onload=cb; s.onerror=cb; document.head.appendChild(s); }
+let psOv=null, psDict=null;
+function psOpen(id,dict){ const t=psTask(id); if(!t) return; psLoadQr(()=>{ psClose(); psOv=document.createElement("div"); psOv.id="psov"; psDict=dict&&t.sents?{i:-1,show:false}:null; psOv.dataset.id=id; psRender(); document.body.appendChild(psOv); }); }
+function psRender(){ if(!psOv) return; const t=psTask(psOv.dataset.id); if(!t) return psClose();
+  const ui='<div class="pz-ui"><button type="button" class="btn" data-psclose>'+ic("i-chev","flip")+'Zpět</button><span class="sp"></span>'+
+    (t.sents?'<button type="button" class="btn" data-psdict>'+ic("i-sound")+'Diktovat</button>':"")+
+    '<button type="button" class="btn primary" data-psprint>Vytisknout</button>'+
+    (t.done?'<span class="muted">Napsáno '+esc(fmtShort?fmtShort(t.done):t.done)+' ✓</span>':'<button type="button" class="btn" data-psdone="'+t.id+'">'+ic("i-okc")+'Mám napsáno (+'+PS_COINS+')</button>')+'</div>';
+  let dict="";
+  if(psDict){ const n=t.sents.length, i=psDict.i;
+    dict='<div class="pz-dict">'+(i<0?'<p>Připrav si vytištěný list a tužku. Tablet přečte každou větu dvakrát.</p><button type="button" class="btn primary big" data-psnext>Začít diktát</button>':
+      i<n?'<div class="muted">Věta</div><div class="big">'+(i+1)+' / '+n+'</div><div class="lc-foot" style="justify-content:center;gap:.5rem"><button type="button" class="btn" data-psagain>'+ic("i-sound")+'Ještě jednou</button><button type="button" class="btn primary" data-psnext>'+(i+1<n?'Další věta':'Konec – kontrola')+'</button></div>':
+      '<h3>Kontrola</h3><p>Porovnej, co máš napsáno:</p><ol>'+t.sents.map(s=>'<li>'+esc(s)+'</li>').join("")+'</ol>')+'</div>'; }
+  psOv.innerHTML=ui+dict+'<div class="pz-wrap">'+psPageHtml(t)+'</div>'; }
+function psClose(){ if(psOv){ psOv.remove(); psOv=null; psDict=null; try{ speechSynthesis.cancel(); }catch(e){} } }
+function psSayCur(){ const t=psOv&&psTask(psOv.dataset.id); if(!t||!psDict||psDict.i<0||psDict.i>=t.sents.length) return; const s=t.sents[psDict.i]; speak(s,"cs-CZ",0.8); setTimeout(()=>{ if(psDict&&psOv) speak(s,"cs-CZ",0.8); },Math.max(4000,s.length*170)); }
+function psDone(id){ const t=psTask(id); if(!t||t.done) return; t.done=pragueToday(); savePsani(); if(PET&&PET.name){ PET.coins=(PET.coins||0)+PS_COINS; savePet(); } toast("Výborně! Za psaní +"+PS_COINS+" mincí. ✍️"); }
+document.addEventListener("click",e=>{ const t=e.target.closest&&e.target.closest("[data-psopen],[data-psnew],[data-psclose],[data-psprint],[data-psdone],[data-psdict],[data-psnext],[data-psagain],[data-psdel]"); if(!t) return; e.stopPropagation();
+  if(t.dataset.psopen) return psOpen(t.dataset.psopen,t.hasAttribute("data-psdictopen"));
+  if(t.dataset.psnew){ const x=psNew(t.dataset.psnew,{lid:t.dataset.lid}); if(!x){ toast(t.dataset.psnew==="chyby"?"Zatím nemáš žádné chyby ve slovech – výborně!":"Na tenhle list tu zatím není dost učiva."); return; } render(); return psOpen(x.id); }
+  if(t.hasAttribute("data-psclose")) return psClose();
+  if(t.hasAttribute("data-psprint")) return setTimeout(()=>window.print(),50);
+  if(t.dataset.psdone){ psDone(t.dataset.psdone); psRender(); render(); return; }
+  if(t.hasAttribute("data-psdel")){ PSANI.tasks=PSANI.tasks.filter(x=>x.id!==t.dataset.psdel); savePsani(); render(); return; }
+  if(t.hasAttribute("data-psdict")){ psDict=psDict?null:{i:-1}; psRender(); return; }
+  if(t.hasAttribute("data-psnext")){ psDict.i++; psRender(); psSayCur(); return; }
+  if(t.hasAttribute("data-psagain")){ psSayCur(); return; }
+},true);
+function psaniCard(){ psSeed();
+  const open=PSANI.tasks.filter(t=>!t.done), done=PSANI.tasks.filter(t=>t.done).slice(0,3);
+  const row=t=>'<li class="pz-item'+(t.done?" ok":"")+'"><span><b>'+esc(t.title)+(t.sub?' <small>· '+esc(t.sub)+'</small>':"")+'</b><em>'+(t.done?'napsáno ✓':'úkol z '+esc(psDateCz(t.created)))+'</em></span>'+
+    '<button type="button" class="btn small'+(t.done?"":" primary")+'" data-psopen="'+t.id+'">'+(t.done?'Znovu':'Otevřít a vytisknout')+'</button></li>';
+  const L=psCjLessons();
+  return '<article class="lcard pscard" data-tip="Listy k vytištění. Píšeš tužkou na papír psacím písmem. Za každý napsaný list +'+PS_COINS+' mincí."><div class="lc-top">'+ic("i-pencil")+'<b>Psaní rukou</b><span class="lc-src">listy k vytištění · +'+PS_COINS+' mincí</span></div>'+
+    (open.length?'<p><b>Úkoly na psaní:</b></p><ul class="pz-list">'+open.map(row).join("")+'</ul>':'<p>Všechny listy máš napsané. Vyber si nový:</p>')+
+    (done.length?'<ul class="pz-list">'+done.map(row).join("")+'</ul>':"")+
+    '<div class="lc-foot" style="flex-wrap:wrap;gap:.4rem"><button type="button" class="btn small" data-psnew="chyby">+ Moje chyby</button>'+
+    (L.length?'<button type="button" class="btn small" data-psnew="slova" data-lid="'+L[Math.floor(Math.random()*L.length)].id+'">+ Slova z učiva</button>':"")+
+    '<button type="button" class="btn small" data-psnew="diktat">+ Diktát</button></div></article>'; }
+(function(){ const st=document.createElement("style"); st.textContent=".pscard{grid-column:1/-1}.pscard .lc-top svg{width:1.25rem;height:1.25rem;flex:none}.pz-list{list-style:none;margin:.3rem 0 .6rem;padding:0;display:flex;flex-direction:column;gap:.45rem}.pz-item{display:flex;align-items:center;gap:.6rem;justify-content:space-between;padding:.55rem .7rem;border:1px solid var(--line);border-radius:.8rem;background:var(--surface-2)}.pz-item span{display:flex;flex-direction:column}.pz-item em{font-style:normal;font-size:.8rem;color:var(--ink-3)}.pz-item.ok{opacity:.7}"; document.head.appendChild(st); })();
+/* QR z papíru: ?odevzdat=ID → otevře list s tlačítkem „Mám napsáno“ */
+(function(){ try{ const p=new URLSearchParams(location.search), id=p.get("odevzdat"); if(id){ history.replaceState(null,"",location.pathname); setTimeout(()=>{ if(psTask(id)) psOpen(id); else toast("Tenhle list v tomhle tabletu nenajdu."); },1200); } }catch(e){} })();
+
 function learnHtml(){
   if((learnMode==="study") && !lessonById(learnId)) learnMode="list";
   if(learnMode==="test" && !quiz) learnMode="list";
@@ -2434,7 +2556,7 @@ function learnHtml(){
     })(); }).join("");
     return detailCard("Výuka","i-learn",'<button type="button" class="btn small" data-lstats>'+ic("i-users")+'Přehled pro rodiče</button>',
       '<div class="quote">💬 '+esc(quoteOfDay())+'</div>'+(goal()?goalCard(true):"")+
-      (LESSONS.length?'<div class="lgrid">'+weekCard()+daily+doplCard()+bigCard+list+'</div>':'<p class="empty">Zatím tu není žádné učivo'+(CHILD_GRADE!==3?' pro '+CHILD_GRADE+'. třídu – brzy ho do knihovny přidáme':'')+'.</p>')+'<p class="tip">Nové učivo přidá táta: stačí poslat fotky stránek ze sešitu. Na hvězdičky, mince nebo tlačítka klepni nebo na nich podrž prst – appka ti vysvětlí, jak fungují.</p>');
+      (LESSONS.length?'<div class="lgrid">'+weekCard()+daily+doplCard()+psaniCard()+bigCard+list+'</div>':'<p class="empty">Zatím tu není žádné učivo'+(CHILD_GRADE!==3?' pro '+CHILD_GRADE+'. třídu – brzy ho do knihovny přidáme':'')+'.</p>')+'<p class="tip">Nové učivo přidá táta: stačí poslat fotky stránek ze sešitu. Na hvězdičky, mince nebo tlačítka klepni nebo na nich podrž prst – appka ti vysvětlí, jak fungují.</p>');
   }
   if(learnMode==="stats"){
     const today=pragueToday(), days=[]; for(let i=13;i>=0;i--) days.push(addDays(today,-i));
