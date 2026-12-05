@@ -1,0 +1,2576 @@
+{
+ "id": "cz-zv-1st",
+ "country": "CZ",
+ "system": "RVP ZV 2025 – 1. stupeň",
+ "version": "2026-12-05",
+ "about": "Naše osa učiva 1. stupně: témata po ročnících a orientačně po měsících školního roku (9–12, 1–6). Závazné jsou jen očekávané výsledky učení RVP pro konec 5. ročníku; pořadí a měsíce jsou orientační podle typických ŠVP a metodik a škola je může mít jinak. Pole 'les' = lekce v aplikaci, které téma pokrývají.",
+ "sources": [
+  {
+   "t": "RVP ZV 2025 – 1. stupeň (MŠMT/NPI)",
+   "url": "https://revize.rvp.cz/files/2025-09-24-rvp-zv-2025-1stupen.pdf"
+  },
+  {
+   "t": "RVP ZV online – Metodická podpora",
+   "url": "https://prohlednout.rvp.cz/zakladni-vzdelavani"
+  },
+  {
+   "t": "Předmětový modelový ŠVP – učební plán 1. stupeň",
+   "url": "https://revize.rvp.cz/files/2025-predmetovy-sup-1st.pdf"
+  },
+  {
+   "t": "Ukázkový ŠVP s učivem po ročnících (ZŠ Tyršova Plzeň)",
+   "url": "https://tyrsovazsams.plzen.eu/Files/zstyrsova/zs/SVPZS/ucebniosnovy.pdf"
+  },
+  {
+   "t": "Oskarova prvouka 3 – metodický průvodce, časový plán",
+   "url": "https://nns.cz/amos/wp-content/uploads/2021/08/Oskarova-prvouka-3-Metodicky-pruvodce-ukazka.pdf"
+  }
+ ],
+ "subjects": {
+  "cj": "Český jazyk",
+  "ma": "Matematika",
+  "pu": "Prvouka",
+  "pr": "Přírodověda",
+  "vl": "Vlastivěda",
+  "aj": "Anglický jazyk"
+ },
+ "rvp": {
+  "cj": {
+   "JJK-CJL-001-ZV5-001": "Mluvený projev přiměřený situaci",
+   "JJK-CJL-001-ZV5-002": "Slovní zásoba a její rozšiřování",
+   "JJK-CJL-001-ZV5-003": "Psaní textů s pravopisem a mluvnicí",
+   "JJK-CJL-001-ZV5-004": "Posoudí a reaguje na sdělení",
+   "JJK-CJL-001-ZV5-005": "Čtení s porozuměním",
+   "JJK-CJL-001-ZV5-006": "Rozpozná manipulaci v komunikaci",
+   "JJK-CJL-001-ZV5-007": "Experimentuje s jazyky",
+   "JJK-CJL-001-ZV5-008": "Zážitky z četby a poslechu",
+   "JJK-CJL-001-ZV5-009": "Tvořivá práce s literárním textem"
+  },
+  "ma": {
+   "MAT-MAT-001": "Čísla a operace (přirozená čísla, zlomky, desetinná a záporná čísla)",
+   "MAT-MAT-002": "Měření a jednotky (délka, obsah, objem)",
+   "MAT-MAT-003": "Geometrie v rovině a prostoru",
+   "MAT-MAT-004": "Data, náhoda, kombinatorika",
+   "MAT-MAT-005": "Vztahy, posloupnosti, rovnosti a nerovnosti"
+  },
+  "cjs": {
+   "CJS-CJS-001": "Místo, kde žijeme",
+   "CJS-CJS-002": "Lidé kolem nás",
+   "CJS-CJS-003": "Lidé a čas",
+   "CJS-CJS-004": "Rozmanitost přírody",
+   "CJS-CJS-005": "Člověk, jeho zdraví a bezpečí",
+   "CJS-CJS-006": "Svět financí"
+  },
+  "aj": {
+   "JJK-AJA-001": "Poslech a čtení s porozuměním",
+   "JJK-AJA-002": "Mluvení a psaní o naučených tématech",
+   "JJK-AJA-003": "Interakce: rozhovor, krátká zpráva"
+  }
+ },
+ "grades": {
+  "1": {
+   "cj": [
+    {
+     "id": "c1-priprava",
+     "t": "Příprava na čtení a psaní: uvolňovací cviky, sluchová analýza",
+     "mo": [
+      9
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ]
+    },
+    {
+     "id": "c1-pismena",
+     "t": "Písmena a hlásky (živá abeceda)",
+     "mo": [
+      9,
+      10,
+      11,
+      12,
+      1,
+      2
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-005"
+     ]
+    },
+    {
+     "id": "c1-slabiky",
+     "t": "Slabiky a slova, čtení slabik a slov",
+     "mo": [
+      11,
+      12,
+      1,
+      2,
+      3
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-005"
+     ]
+    },
+    {
+     "id": "c1-delka",
+     "t": "Dlouhé a krátké samohlásky",
+     "mo": [
+      1,
+      2,
+      3
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ]
+    },
+    {
+     "id": "c1-psaci",
+     "t": "Psací písmo: malá a velká písmena, spojování",
+     "mo": [
+      10,
+      11,
+      12,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ]
+    },
+    {
+     "id": "c1-veta",
+     "t": "Věta: začátek a konec, počet vět v textu",
+     "mo": [
+      3,
+      4,
+      5
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ]
+    },
+    {
+     "id": "c1-cteni",
+     "t": "Čtení s porozuměním, plnění pokynů",
+     "mo": [
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-005"
+     ]
+    },
+    {
+     "id": "c1-lit",
+     "t": "Říkanky, básničky, hádanky, pohádka",
+     "mo": [
+      9,
+      10,
+      11,
+      12,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-008",
+      "JJK-CJL-001-ZV5-009"
+     ]
+    }
+   ],
+   "ma": [
+    {
+     "id": "m1-do5",
+     "t": "Čísla 0–5, počítání předmětů",
+     "mo": [
+      9,
+      10
+     ],
+     "rvp": [
+      "MAT-MAT-001"
+     ]
+    },
+    {
+     "id": "m1-do10",
+     "t": "Čísla do 10, porovnávání (<, >, =)",
+     "mo": [
+      10,
+      11,
+      12
+     ],
+     "rvp": [
+      "MAT-MAT-001"
+     ]
+    },
+    {
+     "id": "m1-scod10",
+     "t": "Sčítání a odčítání do 10",
+     "mo": [
+      11,
+      12,
+      1,
+      2
+     ],
+     "rvp": [
+      "MAT-MAT-001"
+     ]
+    },
+    {
+     "id": "m1-do20",
+     "t": "Čísla do 20, číselná osa",
+     "mo": [
+      2,
+      3
+     ],
+     "rvp": [
+      "MAT-MAT-001"
+     ]
+    },
+    {
+     "id": "m1-scod20",
+     "t": "Sčítání a odčítání do 20 (bez i s přechodem přes 10)",
+     "mo": [
+      3,
+      4,
+      5,
+      6
+     ],
+     "rvp": [
+      "MAT-MAT-001"
+     ]
+    },
+    {
+     "id": "m1-ulohy",
+     "t": "Jednoduché slovní úlohy",
+     "mo": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "rvp": [
+      "MAT-MAT-005"
+     ]
+    },
+    {
+     "id": "m1-utvary",
+     "t": "Útvary: trojúhelník, čtverec, obdélník, kruh; krychle",
+     "mo": [
+      10,
+      4
+     ],
+     "rvp": [
+      "MAT-MAT-003"
+     ]
+    },
+    {
+     "id": "m1-cas",
+     "t": "Čas: celé a půl hodiny, dny v týdnu",
+     "mo": [
+      5
+     ],
+     "rvp": [
+      "MAT-MAT-002"
+     ]
+    },
+    {
+     "id": "m1-penize",
+     "t": "Mince do 20 Kč, jednoduché tabulky",
+     "mo": [
+      5,
+      6
+     ],
+     "rvp": [
+      "MAT-MAT-004"
+     ]
+    }
+   ],
+   "pu": [
+    {
+     "id": "p1-skola",
+     "t": "Škola a bezpečná cesta do školy",
+     "mo": [
+      9,
+      10
+     ],
+     "rvp": [
+      "CJS-CJS-001",
+      "CJS-CJS-005"
+     ]
+    },
+    {
+     "id": "p1-rodina",
+     "t": "Rodina a domov, slušné chování",
+     "mo": [
+      11
+     ],
+     "rvp": [
+      "CJS-CJS-002"
+     ]
+    },
+    {
+     "id": "p1-cas",
+     "t": "Čas: včera, dnes, zítra; denní režim",
+     "mo": [
+      12,
+      1
+     ],
+     "rvp": [
+      "CJS-CJS-003"
+     ]
+    },
+    {
+     "id": "p1-obdobi",
+     "t": "Příroda v ročních obdobích, potřeby rostlin a zvířat",
+     "mo": [
+      10,
+      1,
+      3,
+      4
+     ],
+     "rvp": [
+      "CJS-CJS-004"
+     ]
+    },
+    {
+     "id": "p1-hygiena",
+     "t": "Hygiena, péče o zuby, zdraví",
+     "mo": [
+      2
+     ],
+     "rvp": [
+      "CJS-CJS-005"
+     ]
+    },
+    {
+     "id": "p1-bezpeci",
+     "t": "Bezpečnost: doprava, tísňová čísla",
+     "mo": [
+      5,
+      6
+     ],
+     "rvp": [
+      "CJS-CJS-005"
+     ]
+    }
+   ],
+   "aj": [
+    {
+     "id": "a1-hello",
+     "t": "Hello! Pozdravy, jméno, věk",
+     "mo": [
+      9,
+      10
+     ],
+     "rvp": [
+      "JJK-AJA-001",
+      "JJK-AJA-002",
+      "JJK-AJA-003"
+     ]
+    },
+    {
+     "id": "a1-colours",
+     "t": "Colours – barvy",
+     "mo": [
+      10,
+      11
+     ],
+     "rvp": [
+      "JJK-AJA-001",
+      "JJK-AJA-002",
+      "JJK-AJA-003"
+     ]
+    },
+    {
+     "id": "a1-numbers",
+     "t": "Numbers 1–10",
+     "mo": [
+      11,
+      12
+     ],
+     "rvp": [
+      "JJK-AJA-001",
+      "JJK-AJA-002",
+      "JJK-AJA-003"
+     ]
+    },
+    {
+     "id": "a1-school",
+     "t": "School – věci ve škole (What is it? It is a pen.)",
+     "mo": [
+      1,
+      2
+     ],
+     "rvp": [
+      "JJK-AJA-001",
+      "JJK-AJA-002",
+      "JJK-AJA-003"
+     ]
+    },
+    {
+     "id": "a1-animals",
+     "t": "Animals – zvířata (Can you see…?)",
+     "mo": [
+      2,
+      3
+     ],
+     "rvp": [
+      "JJK-AJA-001",
+      "JJK-AJA-002",
+      "JJK-AJA-003"
+     ]
+    },
+    {
+     "id": "a1-toys",
+     "t": "Toys – hračky (I have got…)",
+     "mo": [
+      4,
+      5
+     ],
+     "rvp": [
+      "JJK-AJA-001",
+      "JJK-AJA-002",
+      "JJK-AJA-003"
+     ]
+    },
+    {
+     "id": "a1-clothes",
+     "t": "Clothes – oblečení (Do you like…?)",
+     "mo": [
+      5,
+      6
+     ],
+     "rvp": [
+      "JJK-AJA-001",
+      "JJK-AJA-002",
+      "JJK-AJA-003"
+     ]
+    }
+   ]
+  },
+  "2": {
+   "cj": [
+    {
+     "id": "c2-abeceda",
+     "t": "Abeceda a řazení slov",
+     "mo": [
+      9
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ]
+    },
+    {
+     "id": "c2-slabiky",
+     "t": "Slabika, slabikotvorné r a l, dělení slov",
+     "mo": [
+      9,
+      10
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ]
+    },
+    {
+     "id": "c2-hlasky",
+     "t": "Hlásky: samohlásky, souhlásky tvrdé, měkké, obojetné",
+     "mo": [
+      10,
+      11
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ]
+    },
+    {
+     "id": "c2-iy",
+     "t": "Psaní i/í, y/ý po tvrdých a měkkých souhláskách",
+     "mo": [
+      11,
+      12
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ]
+    },
+    {
+     "id": "c2-dete",
+     "t": "dě, tě, ně, bě, pě, vě, mě",
+     "mo": [
+      1,
+      2
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ]
+    },
+    {
+     "id": "c2-parove",
+     "t": "Párové souhlásky na konci a uvnitř slova",
+     "mo": [
+      2,
+      3
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ]
+    },
+    {
+     "id": "c2-velka",
+     "t": "Velká písmena: vlastní jména osob, zvířat, měst",
+     "mo": [
+      3,
+      4
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ]
+    },
+    {
+     "id": "c2-vyznam",
+     "t": "Význam slov: nadřazená, podřazená, souřadná, opačná",
+     "mo": [
+      4
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-002"
+     ]
+    },
+    {
+     "id": "c2-druhy",
+     "t": "Slovní druhy – úvod (podstatná jména, slovesa)",
+     "mo": [
+      5
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ]
+    },
+    {
+     "id": "c2-veta",
+     "t": "Věta, druhy vět, pořádek slov, spojování vět",
+     "mo": [
+      5,
+      6
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ]
+    },
+    {
+     "id": "c2-sloh",
+     "t": "Opis, přepis, diktát; popis; dopis a adresa",
+     "mo": [
+      9,
+      10,
+      11,
+      12,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-001",
+      "JJK-CJL-001-ZV5-003"
+     ]
+    },
+    {
+     "id": "c2-lit",
+     "t": "Čtení nahlas a potichu; rým, verš, sloka; loutkové divadlo",
+     "mo": [
+      9,
+      10,
+      11,
+      12,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-005",
+      "JJK-CJL-001-ZV5-008",
+      "JJK-CJL-001-ZV5-009"
+     ]
+    }
+   ],
+   "ma": [
+    {
+     "id": "m2-opak20",
+     "t": "Opakování: sčítání a odčítání do 20",
+     "mo": [
+      9
+     ],
+     "rvp": [
+      "MAT-MAT-001"
+     ]
+    },
+    {
+     "id": "m2-do100",
+     "t": "Čísla do 100, stovková tabulka, porovnávání",
+     "mo": [
+      10,
+      11
+     ],
+     "rvp": [
+      "MAT-MAT-001"
+     ]
+    },
+    {
+     "id": "m2-zaokr",
+     "t": "Zaokrouhlování na desítky",
+     "mo": [
+      11
+     ],
+     "rvp": [
+      "MAT-MAT-001"
+     ]
+    },
+    {
+     "id": "m2-scod100",
+     "t": "Sčítání a odčítání do 100 (bez i s přechodem)",
+     "mo": [
+      11,
+      12,
+      1,
+      2,
+      3
+     ],
+     "rvp": [
+      "MAT-MAT-001"
+     ]
+    },
+    {
+     "id": "m2-nasobeni",
+     "t": "Násobení jako opakované sčítání",
+     "mo": [
+      1
+     ],
+     "rvp": [
+      "MAT-MAT-001"
+     ]
+    },
+    {
+     "id": "m2-nasobilka",
+     "t": "Malá násobilka 2, 3, 4, 5 (10) a dělení",
+     "mo": [
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "rvp": [
+      "MAT-MAT-001"
+     ]
+    },
+    {
+     "id": "m2-ulohy",
+     "t": "Slovní úlohy: o n více/méně, n-krát více/méně",
+     "mo": [
+      12,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "rvp": [
+      "MAT-MAT-005"
+     ]
+    },
+    {
+     "id": "m2-geometrie",
+     "t": "Bod, čára, přímka, úsečka; měření v cm",
+     "mo": [
+      3,
+      4
+     ],
+     "rvp": [
+      "MAT-MAT-003",
+      "MAT-MAT-002"
+     ]
+    },
+    {
+     "id": "m2-cas",
+     "t": "Hodiny: čtvrt, půl, tři čtvrtě; digitální čas; jednotky času",
+     "mo": [
+      4,
+      5
+     ],
+     "rvp": [
+      "MAT-MAT-002"
+     ]
+    },
+    {
+     "id": "m2-penize",
+     "t": "Peníze v praxi; tabulky a grafy",
+     "mo": [
+      5,
+      6
+     ],
+     "rvp": [
+      "MAT-MAT-004"
+     ]
+    }
+   ],
+   "pu": [
+    {
+     "id": "p2-skola",
+     "t": "Škola a třída, pravidla, cesta do školy",
+     "mo": [
+      9
+     ],
+     "rvp": [
+      "CJS-CJS-001",
+      "CJS-CJS-002"
+     ]
+    },
+    {
+     "id": "p2-podzim",
+     "t": "Podzim: ovoce, zelenina, plody, stromy",
+     "mo": [
+      10
+     ],
+     "rvp": [
+      "CJS-CJS-004"
+     ]
+    },
+    {
+     "id": "p2-domov",
+     "t": "Domov, adresa, rodina, povolání",
+     "mo": [
+      11
+     ],
+     "rvp": [
+      "CJS-CJS-001",
+      "CJS-CJS-002"
+     ]
+    },
+    {
+     "id": "p2-cas",
+     "t": "Kalendář, narozeniny, měsíce, hodiny",
+     "mo": [
+      12
+     ],
+     "rvp": [
+      "CJS-CJS-003"
+     ]
+    },
+    {
+     "id": "p2-zima",
+     "t": "Zima, Vánoce a tradice, zvířata v zimě",
+     "mo": [
+      12,
+      1
+     ],
+     "rvp": [
+      "CJS-CJS-004",
+      "CJS-CJS-003"
+     ]
+    },
+    {
+     "id": "p2-telo",
+     "t": "Lidské tělo a smysly",
+     "mo": [
+      2
+     ],
+     "rvp": [
+      "CJS-CJS-005"
+     ]
+    },
+    {
+     "id": "p2-zdravi",
+     "t": "Zdraví, výživa, prevence nemocí",
+     "mo": [
+      3
+     ],
+     "rvp": [
+      "CJS-CJS-005"
+     ]
+    },
+    {
+     "id": "p2-jaro",
+     "t": "Jaro: rostliny, pokusy, co rostliny potřebují",
+     "mo": [
+      3,
+      4
+     ],
+     "rvp": [
+      "CJS-CJS-004"
+     ]
+    },
+    {
+     "id": "p2-zivly",
+     "t": "Voda, půda, vzduch – vlastnosti a znečištění",
+     "mo": [
+      4,
+      5
+     ],
+     "rvp": [
+      "CJS-CJS-004"
+     ]
+    },
+    {
+     "id": "p2-bezpeci",
+     "t": "Bezpečnost: doprava, požár, tísňové volání",
+     "mo": [
+      5,
+      6
+     ],
+     "rvp": [
+      "CJS-CJS-005"
+     ]
+    }
+   ],
+   "aj": [
+    {
+     "id": "a2-food",
+     "t": "Food – jídlo (I like… / I don't like…)",
+     "mo": [
+      9,
+      10
+     ],
+     "rvp": [
+      "JJK-AJA-001",
+      "JJK-AJA-002",
+      "JJK-AJA-003"
+     ]
+    },
+    {
+     "id": "a2-body",
+     "t": "My body – tělo (I have got a big nose.)",
+     "mo": [
+      11,
+      12
+     ],
+     "rvp": [
+      "JJK-AJA-001",
+      "JJK-AJA-002",
+      "JJK-AJA-003"
+     ]
+    },
+    {
+     "id": "a2-house",
+     "t": "House – dům a pokoje",
+     "mo": [
+      1,
+      2
+     ],
+     "rvp": [
+      "JJK-AJA-001",
+      "JJK-AJA-002",
+      "JJK-AJA-003"
+     ]
+    },
+    {
+     "id": "a2-clothes",
+     "t": "Clothes – oblečení (What are you wearing?)",
+     "mo": [
+      3,
+      4
+     ],
+     "rvp": [
+      "JJK-AJA-001",
+      "JJK-AJA-002",
+      "JJK-AJA-003"
+     ]
+    },
+    {
+     "id": "a2-activities",
+     "t": "Activities – co umím (Can you…?)",
+     "mo": [
+      5,
+      6
+     ],
+     "rvp": [
+      "JJK-AJA-001",
+      "JJK-AJA-002",
+      "JJK-AJA-003"
+     ]
+    }
+   ]
+  },
+  "3": {
+   "cj": [
+    {
+     "id": "c3-abeceda",
+     "t": "Abeceda a řazení slov",
+     "mo": [
+      9
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ],
+     "les": [
+      "k3-abeceda"
+     ]
+    },
+    {
+     "id": "c3-hlaskoslovi",
+     "t": "Hláskosloví: slabiky, přízvuk, souhlásky",
+     "mo": [
+      9,
+      10
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ],
+     "les": [
+      "cj-hlaskoslovi"
+     ]
+    },
+    {
+     "id": "c3-vyznam",
+     "t": "Nauka o slově: význam slov, slova příbuzná",
+     "mo": [
+      10
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-002"
+     ],
+     "les": [
+      "cj-nauka-o-slove"
+     ]
+    },
+    {
+     "id": "c3-vlastni",
+     "t": "Vlastní jména",
+     "mo": [
+      10
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ],
+     "les": [
+      "k3-vlastni-jmena"
+     ]
+    },
+    {
+     "id": "c3-vyjm-b",
+     "t": "Vyjmenovaná slova po B",
+     "mo": [
+      11
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ],
+     "les": [
+      "cj-vyjmenovana-b",
+      "cj-vyjm-b-sesit"
+     ]
+    },
+    {
+     "id": "c3-vyjm-l",
+     "t": "Vyjmenovaná slova po L",
+     "mo": [
+      11,
+      12
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ],
+     "les": [
+      "cj-vyjm-l",
+      "cj-vyjmenovana-l",
+      "cj-vyjm-b-l-rozinka"
+     ]
+    },
+    {
+     "id": "c3-vyjm-m",
+     "t": "Vyjmenovaná slova po M",
+     "mo": [
+      12
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ],
+     "les": [
+      "cj-vyjmenovana-m"
+     ]
+    },
+    {
+     "id": "c3-vyjm-p",
+     "t": "Vyjmenovaná slova po P",
+     "mo": [
+      12,
+      1
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ],
+     "les": [
+      "cj-vyjmenovana-p"
+     ]
+    },
+    {
+     "id": "c3-vyjm-s",
+     "t": "Vyjmenovaná slova po S",
+     "mo": [
+      1
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ],
+     "les": [
+      "cj-vyjmenovana-s"
+     ]
+    },
+    {
+     "id": "c3-vyjm-v",
+     "t": "Vyjmenovaná slova po V",
+     "mo": [
+      1,
+      2
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ],
+     "les": [
+      "cj-vyjmenovana-v"
+     ]
+    },
+    {
+     "id": "c3-vyjm-z",
+     "t": "Vyjmenovaná slova po Z",
+     "mo": [
+      2
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ],
+     "les": [
+      "cj-vyjmenovana-z"
+     ]
+    },
+    {
+     "id": "c3-vyjm-opak",
+     "t": "Opakování vyjmenovaných slov, diktáty",
+     "mo": [
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ],
+     "les": [
+      "cj-souhrnne-opakovani",
+      "cj-diktat-b-z-parove",
+      "cj-diktaty-opakovaci",
+      "cj-diktat-vyjmenovana",
+      "cj-psani-vyjmenovana",
+      "cj-diktat-vety"
+     ]
+    },
+    {
+     "id": "c3-druhy",
+     "t": "Slovní druhy",
+     "mo": [
+      1,
+      2
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ],
+     "les": [
+      "k3-slovni-druhy"
+     ]
+    },
+    {
+     "id": "c3-podst",
+     "t": "Podstatná jména: rod a číslo",
+     "mo": [
+      2,
+      3
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ],
+     "les": [
+      "k3-podstatna-jmena"
+     ]
+    },
+    {
+     "id": "c3-slovesa",
+     "t": "Slovesa: osoba, číslo, čas",
+     "mo": [
+      3,
+      4
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ],
+     "les": [
+      "k3-slovesa"
+     ]
+    },
+    {
+     "id": "c3-vety",
+     "t": "Věta a souvětí, druhy vět",
+     "mo": [
+      4,
+      5
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ],
+     "les": [
+      "k3-vety"
+     ]
+    },
+    {
+     "id": "c3-sloh",
+     "t": "Vypravování, popis, dopis; mluvený projev",
+     "mo": [
+      9,
+      10,
+      11,
+      12,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-001"
+     ]
+    },
+    {
+     "id": "c3-lit",
+     "t": "Čtení: pohádka, bajka, pověst, báseň",
+     "mo": [
+      5,
+      6
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-005",
+      "JJK-CJL-001-ZV5-008",
+      "JJK-CJL-001-ZV5-009"
+     ],
+     "les": [
+      "k3-literatura"
+     ]
+    }
+   ],
+   "ma": [
+    {
+     "id": "m3-opak",
+     "t": "Opakování: počítání do 100 zpaměti",
+     "mo": [
+      9
+     ],
+     "rvp": [
+      "MAT-MAT-001"
+     ],
+     "les": [
+      "ma-pocitani-zpameti"
+     ]
+    },
+    {
+     "id": "m3-nasobilka",
+     "t": "Malá násobilka a dělení 1–10 (sloupečky)",
+     "mo": [
+      9,
+      10,
+      11,
+      12,
+      1
+     ],
+     "rvp": [
+      "MAT-MAT-001"
+     ],
+     "les": [
+      "ma-sloupce-2-5",
+      "ma-sloupce-6",
+      "ma-sloupce-61-72"
+     ]
+    },
+    {
+     "id": "m3-do1000",
+     "t": "Čísla do 1000, řády, porovnávání",
+     "mo": [
+      10,
+      11
+     ],
+     "rvp": [
+      "MAT-MAT-001"
+     ],
+     "les": [
+      "k3-cisla-1000"
+     ]
+    },
+    {
+     "id": "m3-zaokr",
+     "t": "Zaokrouhlování na desítky a stovky",
+     "mo": [
+      11
+     ],
+     "rvp": [
+      "MAT-MAT-001"
+     ],
+     "les": [
+      "k3-zaokrouhlovani"
+     ]
+    },
+    {
+     "id": "m3-pisemne",
+     "t": "Písemné sčítání a odčítání",
+     "mo": [
+      12,
+      1
+     ],
+     "rvp": [
+      "MAT-MAT-001"
+     ],
+     "les": [
+      "k3-pisemne-scitani"
+     ]
+    },
+    {
+     "id": "m3-zbytek",
+     "t": "Dělení se zbytkem",
+     "mo": [
+      2
+     ],
+     "rvp": [
+      "MAT-MAT-001"
+     ],
+     "les": [
+      "k3-deleni-zbytek"
+     ]
+    },
+    {
+     "id": "m3-nasobeni-mimo",
+     "t": "Násobení mimo malou násobilku, násobení a dělení 10 a 100",
+     "mo": [
+      3
+     ],
+     "rvp": [
+      "MAT-MAT-001"
+     ],
+     "les": [
+      "k3-nasobeni-mimo"
+     ]
+    },
+    {
+     "id": "m3-jednotky",
+     "t": "Jednotky: délka (mm, cm, m, km), hmotnost, čas",
+     "mo": [
+      3,
+      4
+     ],
+     "rvp": [
+      "MAT-MAT-002"
+     ],
+     "les": [
+      "ma-jednotky"
+     ]
+    },
+    {
+     "id": "m3-ulohy",
+     "t": "Slovní úlohy (i dvoukrokové)",
+     "mo": [
+      4
+     ],
+     "rvp": [
+      "MAT-MAT-005"
+     ],
+     "les": [
+      "k3-slovni-ulohy"
+     ]
+    },
+    {
+     "id": "m3-penize",
+     "t": "Peníze",
+     "mo": [
+      5
+     ],
+     "rvp": [
+      "MAT-MAT-001",
+      "CJS-CJS-006"
+     ],
+     "les": [
+      "ma-penize"
+     ]
+    },
+    {
+     "id": "m3-geometrie",
+     "t": "Geometrie: čáry, útvary, kružnice, tělesa",
+     "mo": [
+      5
+     ],
+     "rvp": [
+      "MAT-MAT-003"
+     ],
+     "les": [
+      "k3-geometrie"
+     ]
+    },
+    {
+     "id": "m3-obvod",
+     "t": "Obvod útvarů",
+     "mo": [
+      6
+     ],
+     "rvp": [
+      "MAT-MAT-003",
+      "MAT-MAT-002"
+     ],
+     "les": [
+      "k3-obvod"
+     ]
+    },
+    {
+     "id": "m3-logika",
+     "t": "Logika a přemýšlení",
+     "mo": [
+      9,
+      10,
+      11,
+      12,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "rvp": [
+      "MAT-MAT-005",
+      "MAT-MAT-004"
+     ],
+     "les": [
+      "ma-logika"
+     ]
+    }
+   ],
+   "pu": [
+    {
+     "id": "p3-skola",
+     "t": "Škola a obec, kde žiju",
+     "mo": [
+      9
+     ],
+     "rvp": [
+      "CJS-CJS-001"
+     ]
+    },
+    {
+     "id": "p3-orientace",
+     "t": "Domov a okolí: orientace, plán a mapa, světové strany",
+     "mo": [
+      9,
+      10,
+      11
+     ],
+     "rvp": [
+      "CJS-CJS-001"
+     ],
+     "les": [
+      "k3-orientace"
+     ]
+    },
+    {
+     "id": "p3-vlast",
+     "t": "Náš svět: Česká republika, Praha, státní symboly",
+     "mo": [
+      11,
+      12
+     ],
+     "rvp": [
+      "CJS-CJS-001"
+     ],
+     "les": [
+      "pu-nase-vlast"
+     ]
+    },
+    {
+     "id": "p3-lide",
+     "t": "Lidé kolem nás: rodina, povolání, soužití",
+     "mo": [
+      12
+     ],
+     "rvp": [
+      "CJS-CJS-002"
+     ],
+     "les": [
+      "pu-lide-kolem-nas"
+     ]
+    },
+    {
+     "id": "p3-cas",
+     "t": "Čas: kalendář, hodiny",
+     "mo": [
+      12,
+      1
+     ],
+     "rvp": [
+      "CJS-CJS-003"
+     ],
+     "les": [
+      "pu-cas-kalendar",
+      "pu-hodiny"
+     ]
+    },
+    {
+     "id": "p3-neziva",
+     "t": "Žijeme na Zemi: neživá příroda (horniny, půda, voda, vzduch, skupenství)",
+     "mo": [
+      1
+     ],
+     "rvp": [
+      "CJS-CJS-004"
+     ],
+     "les": [
+      "pu-neziva-priroda"
+     ]
+    },
+    {
+     "id": "p3-rostliny",
+     "t": "Rostliny a houby",
+     "mo": [
+      2,
+      3
+     ],
+     "rvp": [
+      "CJS-CJS-004"
+     ],
+     "les": [
+      "pu-ziva-priroda"
+     ]
+    },
+    {
+     "id": "p3-zivocichove",
+     "t": "Živočichové",
+     "mo": [
+      3,
+      4
+     ],
+     "rvp": [
+      "CJS-CJS-004"
+     ],
+     "les": [
+      "pu-ziva-priroda"
+     ]
+    },
+    {
+     "id": "p3-minulost",
+     "t": "Jak se žilo dřív, pověsti",
+     "mo": [
+      3
+     ],
+     "rvp": [
+      "CJS-CJS-003"
+     ],
+     "les": [
+      "k3-minulost"
+     ]
+    },
+    {
+     "id": "p3-telo",
+     "t": "Člověk: lidské tělo",
+     "mo": [
+      4,
+      5
+     ],
+     "rvp": [
+      "CJS-CJS-005"
+     ],
+     "les": [
+      "k3-lidske-telo"
+     ]
+    },
+    {
+     "id": "p3-zdravi",
+     "t": "Žijeme zdravě: zdraví a první pomoc",
+     "mo": [
+      5,
+      6
+     ],
+     "rvp": [
+      "CJS-CJS-005"
+     ],
+     "les": [
+      "k3-zdravi"
+     ]
+    },
+    {
+     "id": "p3-doprava",
+     "t": "Bezpečně v dopravě",
+     "mo": [
+      6
+     ],
+     "rvp": [
+      "CJS-CJS-005"
+     ],
+     "les": [
+      "k3-doprava"
+     ]
+    }
+   ],
+   "aj": [
+    {
+     "id": "a3-hello",
+     "t": "Hello! Pozdravy a pokyny ve třídě",
+     "mo": [
+      9
+     ],
+     "rvp": [
+      "JJK-AJA-001",
+      "JJK-AJA-002",
+      "JJK-AJA-003"
+     ],
+     "les": [
+      "k3-aj-hello"
+     ]
+    },
+    {
+     "id": "a3-colours",
+     "t": "Colours – barvy",
+     "mo": [
+      10
+     ],
+     "rvp": [
+      "JJK-AJA-001",
+      "JJK-AJA-002",
+      "JJK-AJA-003"
+     ],
+     "les": [
+      "k3-aj-colours"
+     ]
+    },
+    {
+     "id": "a3-numbers",
+     "t": "Numbers 1–10 (How many…?)",
+     "mo": [
+      11
+     ],
+     "rvp": [
+      "JJK-AJA-001",
+      "JJK-AJA-002",
+      "JJK-AJA-003"
+     ],
+     "les": [
+      "k3-aj-numbers"
+     ]
+    },
+    {
+     "id": "a3-animals",
+     "t": "Animals – zvířata",
+     "mo": [
+      12
+     ],
+     "rvp": [
+      "JJK-AJA-001",
+      "JJK-AJA-002",
+      "JJK-AJA-003"
+     ],
+     "les": [
+      "k3-aj-animals"
+     ]
+    },
+    {
+     "id": "a3-school",
+     "t": "School things; I have got / I haven't got",
+     "mo": [
+      12,
+      1
+     ],
+     "rvp": [
+      "JJK-AJA-001",
+      "JJK-AJA-002",
+      "JJK-AJA-003"
+     ],
+     "les": [
+      "k3-aj-school",
+      "aj-have-got"
+     ]
+    },
+    {
+     "id": "a3-family",
+     "t": "My family (How many brothers have you got?)",
+     "mo": [
+      2
+     ],
+     "rvp": [
+      "JJK-AJA-001",
+      "JJK-AJA-002",
+      "JJK-AJA-003"
+     ],
+     "les": [
+      "k3-aj-family"
+     ]
+    },
+    {
+     "id": "a3-body",
+     "t": "My body – tělo",
+     "mo": [
+      3
+     ],
+     "rvp": [
+      "JJK-AJA-001",
+      "JJK-AJA-002",
+      "JJK-AJA-003"
+     ],
+     "les": [
+      "k3-aj-body"
+     ]
+    },
+    {
+     "id": "a3-food",
+     "t": "Food – jídlo",
+     "mo": [
+      4
+     ],
+     "rvp": [
+      "JJK-AJA-001",
+      "JJK-AJA-002",
+      "JJK-AJA-003"
+     ],
+     "les": [
+      "k3-aj-food"
+     ]
+    },
+    {
+     "id": "a3-toys",
+     "t": "Toys – hračky (Where is it? on / in / under)",
+     "mo": [
+      5,
+      6
+     ],
+     "rvp": [
+      "JJK-AJA-001",
+      "JJK-AJA-002",
+      "JJK-AJA-003"
+     ],
+     "les": [
+      "k3-aj-toys",
+      "aj-have-got"
+     ]
+    },
+    {
+     "id": "a3-slovicka",
+     "t": "Slovní zásoba průběžně (slovníček)",
+     "mo": [
+      9,
+      10,
+      11,
+      12,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "rvp": [
+      "JJK-AJA-001",
+      "JJK-AJA-002",
+      "JJK-AJA-003"
+     ],
+     "les": [
+      "aj-slovicka",
+      "aj-starter-slovnicek"
+     ]
+    }
+   ]
+  },
+  "4": {
+   "cj": [
+    {
+     "id": "c4-vyznam",
+     "t": "Význam slov: jednoznačná, mnohoznačná, synonyma, antonyma, homonyma",
+     "mo": [
+      9,
+      10
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-002"
+     ]
+    },
+    {
+     "id": "c4-stavba",
+     "t": "Stavba slova: kořen, předpona, přípona, koncovka; předpony a předložky",
+     "mo": [
+      10,
+      11
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ]
+    },
+    {
+     "id": "c4-druhy",
+     "t": "Slovní druhy (všech 10), ohebné a neohebné",
+     "mo": [
+      11,
+      12
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ]
+    },
+    {
+     "id": "c4-vzory",
+     "t": "Podstatná jména: pád, číslo, rod, vzory",
+     "mo": [
+      12,
+      1,
+      2,
+      3
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ]
+    },
+    {
+     "id": "c4-slovesa",
+     "t": "Slovesa: osoba, číslo, čas; zvratná slovesa",
+     "mo": [
+      3,
+      4
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ]
+    },
+    {
+     "id": "c4-vyjm",
+     "t": "Vyjmenovaná a příbuzná slova – opakování",
+     "mo": [
+      9,
+      10,
+      4
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ]
+    },
+    {
+     "id": "c4-veta",
+     "t": "Věta jednoduchá a souvětí; podmět a přísudek",
+     "mo": [
+      5,
+      6
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ]
+    },
+    {
+     "id": "c4-sloh",
+     "t": "Vypravování a osnova, popis, dopis, telefonický rozhovor",
+     "mo": [
+      9,
+      10,
+      11,
+      12,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-001",
+      "JJK-CJL-001-ZV5-004"
+     ]
+    },
+    {
+     "id": "c4-lit",
+     "t": "Čtenářský deník, knihovna, druhy dětských textů",
+     "mo": [
+      9,
+      10,
+      11,
+      12,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-005",
+      "JJK-CJL-001-ZV5-008",
+      "JJK-CJL-001-ZV5-009"
+     ]
+    }
+   ],
+   "ma": [
+    {
+     "id": "m4-do1mil",
+     "t": "Čísla do 1 000 000, zápis, rozklad, zaokrouhlování",
+     "mo": [
+      9,
+      10,
+      11
+     ],
+     "rvp": [
+      "MAT-MAT-001"
+     ]
+    },
+    {
+     "id": "m4-pisemne",
+     "t": "Písemné sčítání, odčítání a násobení (jedno- a dvojciferným činitelem)",
+     "mo": [
+      11,
+      12,
+      1,
+      2
+     ],
+     "rvp": [
+      "MAT-MAT-001"
+     ]
+    },
+    {
+     "id": "m4-deleni",
+     "t": "Písemné dělení jednociferným dělitelem",
+     "mo": [
+      2,
+      3
+     ],
+     "rvp": [
+      "MAT-MAT-001"
+     ]
+    },
+    {
+     "id": "m4-zlomky",
+     "t": "Zlomky jako části celku, jednoduché úlohy",
+     "mo": [
+      4,
+      5
+     ],
+     "rvp": [
+      "MAT-MAT-001"
+     ]
+    },
+    {
+     "id": "m4-jednotky",
+     "t": "Jednotky délky, hmotnosti, času; 24hodinový čas",
+     "mo": [
+      3,
+      4
+     ],
+     "rvp": [
+      "MAT-MAT-002"
+     ]
+    },
+    {
+     "id": "m4-data",
+     "t": "Data: tabulky a diagramy",
+     "mo": [
+      5
+     ],
+     "rvp": [
+      "MAT-MAT-004"
+     ]
+    },
+    {
+     "id": "m4-geometrie",
+     "t": "Polopřímka, kolmice, rovnoběžky, obvod, obsah ve čtvercové síti, souměrnost",
+     "mo": [
+      10,
+      12,
+      2,
+      5,
+      6
+     ],
+     "rvp": [
+      "MAT-MAT-003",
+      "MAT-MAT-002"
+     ]
+    },
+    {
+     "id": "m4-nestandard",
+     "t": "Nestandardní a logické úlohy",
+     "mo": [
+      9,
+      10,
+      11,
+      12,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "rvp": [
+      "MAT-MAT-005"
+     ]
+    }
+   ],
+   "pr": [
+    {
+     "id": "r4-voda-vzduch",
+     "t": "Voda a vzduch: vlastnosti, oběh vody",
+     "mo": [
+      9,
+      10
+     ],
+     "rvp": [
+      "CJS-CJS-004"
+     ]
+    },
+    {
+     "id": "r4-horniny",
+     "t": "Nerosty, horniny a půda",
+     "mo": [
+      10,
+      11
+     ],
+     "rvp": [
+      "CJS-CJS-004"
+     ]
+    },
+    {
+     "id": "r4-spolecenstva",
+     "t": "Společenstva: les, louka, voda, pole, okolí lidských obydlí",
+     "mo": [
+      11,
+      12,
+      1,
+      2,
+      3,
+      4
+     ],
+     "rvp": [
+      "CJS-CJS-004"
+     ]
+    },
+    {
+     "id": "r4-organismy",
+     "t": "Rostliny, houby a živočichové: stavba těla, výživa, význam",
+     "mo": [
+      3,
+      4,
+      5
+     ],
+     "rvp": [
+      "CJS-CJS-004"
+     ]
+    },
+    {
+     "id": "r4-bezpeci",
+     "t": "Osobní bezpečí, dopravní značky, nebezpečné látky",
+     "mo": [
+      5,
+      6
+     ],
+     "rvp": [
+      "CJS-CJS-005"
+     ]
+    }
+   ],
+   "vl": [
+    {
+     "id": "v4-mapy",
+     "t": "Mapy a plány: obsah, vysvětlivky, světové strany",
+     "mo": [
+      9,
+      10
+     ],
+     "rvp": [
+      "CJS-CJS-001"
+     ]
+    },
+    {
+     "id": "v4-cr",
+     "t": "Česká republika: krajina, kraje, Praha, státní zřízení a symboly",
+     "mo": [
+      10,
+      11,
+      12,
+      1
+     ],
+     "rvp": [
+      "CJS-CJS-001",
+      "CJS-CJS-002"
+     ]
+    },
+    {
+     "id": "v4-cas",
+     "t": "Orientace v čase: letopočet, století, kalendář, svátky",
+     "mo": [
+      1,
+      2
+     ],
+     "rvp": [
+      "CJS-CJS-003"
+     ]
+    },
+    {
+     "id": "v4-dejiny",
+     "t": "Dějiny: pravěk, Slované, Přemyslovci, Lucemburkové, husité; pověsti",
+     "mo": [
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "rvp": [
+      "CJS-CJS-003"
+     ]
+    },
+    {
+     "id": "v4-souziti",
+     "t": "Soužití lidí: pravidla, demokracie, chování, konflikty",
+     "mo": [
+      5,
+      6
+     ],
+     "rvp": [
+      "CJS-CJS-002"
+     ]
+    }
+   ],
+   "aj": [
+    {
+     "id": "a4-animals",
+     "t": "Animal friends; přítomný čas průběhový (What are they doing?)",
+     "mo": [
+      9,
+      10
+     ],
+     "rvp": [
+      "JJK-AJA-001",
+      "JJK-AJA-002",
+      "JJK-AJA-003"
+     ]
+    },
+    {
+     "id": "a4-family",
+     "t": "My family; přivlastňovací zájmena",
+     "mo": [
+      11
+     ],
+     "rvp": [
+      "JJK-AJA-001",
+      "JJK-AJA-002",
+      "JJK-AJA-003"
+     ]
+    },
+    {
+     "id": "a4-weather",
+     "t": "The weather; What's the weather like?",
+     "mo": [
+      12,
+      1
+     ],
+     "rvp": [
+      "JJK-AJA-001",
+      "JJK-AJA-002",
+      "JJK-AJA-003"
+     ]
+    },
+    {
+     "id": "a4-time",
+     "t": "Day by day; What time is it?; frekvenční příslovce",
+     "mo": [
+      2,
+      3
+     ],
+     "rvp": [
+      "JJK-AJA-001",
+      "JJK-AJA-002",
+      "JJK-AJA-003"
+     ]
+    },
+    {
+     "id": "a4-house",
+     "t": "Inside our house; předložky místa, Are there any…?",
+     "mo": [
+      4,
+      5
+     ],
+     "rvp": [
+      "JJK-AJA-001",
+      "JJK-AJA-002",
+      "JJK-AJA-003"
+     ]
+    },
+    {
+     "id": "a4-feelings",
+     "t": "Feelings and emotions",
+     "mo": [
+      6
+     ],
+     "rvp": [
+      "JJK-AJA-001",
+      "JJK-AJA-002",
+      "JJK-AJA-003"
+     ]
+    }
+   ]
+  },
+  "5": {
+   "cj": [
+    {
+     "id": "c5-stavba",
+     "t": "Stavba slova, předpony s-/z-/vz-, skupiny bě/pě/vě/mě",
+     "mo": [
+      9,
+      10
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ]
+    },
+    {
+     "id": "c5-podst",
+     "t": "Podstatná jména: vzory a pravopis koncovek",
+     "mo": [
+      10,
+      11
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ]
+    },
+    {
+     "id": "c5-pridavna",
+     "t": "Přídavná jména: druhy a vzory",
+     "mo": [
+      11,
+      12
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ]
+    },
+    {
+     "id": "c5-zajmena",
+     "t": "Zájmena a číslovky",
+     "mo": [
+      1
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ]
+    },
+    {
+     "id": "c5-slovesa",
+     "t": "Slovesa: způsob, tvary, slovesné třídy (úvod)",
+     "mo": [
+      2,
+      3
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ]
+    },
+    {
+     "id": "c5-shoda",
+     "t": "Skladba: podmět a přísudek, shoda přísudku s podmětem",
+     "mo": [
+      3,
+      4,
+      5
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ]
+    },
+    {
+     "id": "c5-souveti",
+     "t": "Věta jednoduchá a souvětí, přímá a nepřímá řeč",
+     "mo": [
+      5,
+      6
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-003"
+     ]
+    },
+    {
+     "id": "c5-sloh",
+     "t": "Osnova, vypravování, popis, inzerát, pozvánka; manipulace v reklamě",
+     "mo": [
+      9,
+      10,
+      11,
+      12,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-001",
+      "JJK-CJL-001-ZV5-004",
+      "JJK-CJL-001-ZV5-006"
+     ]
+    },
+    {
+     "id": "c5-lit",
+     "t": "Literární pojmy: bajka, pověst, přirovnání; tvořivá práce s textem",
+     "mo": [
+      9,
+      10,
+      11,
+      12,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "rvp": [
+      "JJK-CJL-001-ZV5-005",
+      "JJK-CJL-001-ZV5-008",
+      "JJK-CJL-001-ZV5-009"
+     ]
+    }
+   ],
+   "ma": [
+    {
+     "id": "m5-velka",
+     "t": "Čísla přes milion; zaokrouhlování, počítání zpaměti",
+     "mo": [
+      9,
+      10
+     ],
+     "rvp": [
+      "MAT-MAT-001"
+     ]
+    },
+    {
+     "id": "m5-deleni2",
+     "t": "Písemné násobení a dělení dvojciferným číslem",
+     "mo": [
+      10,
+      11,
+      12
+     ],
+     "rvp": [
+      "MAT-MAT-001"
+     ]
+    },
+    {
+     "id": "m5-zlomky",
+     "t": "Zlomky: čtení, zápis, porovnání, sčítání se stejným jmenovatelem",
+     "mo": [
+      1,
+      2
+     ],
+     "rvp": [
+      "MAT-MAT-001"
+     ]
+    },
+    {
+     "id": "m5-desetinna",
+     "t": "Desetinná čísla (desetiny, setiny)",
+     "mo": [
+      2,
+      3,
+      4
+     ],
+     "rvp": [
+      "MAT-MAT-001"
+     ]
+    },
+    {
+     "id": "m5-zaporna",
+     "t": "Záporná čísla na číselné ose",
+     "mo": [
+      4
+     ],
+     "rvp": [
+      "MAT-MAT-001"
+     ]
+    },
+    {
+     "id": "m5-jednotky",
+     "t": "Převody jednotek délky, hmotnosti, času",
+     "mo": [
+      3
+     ],
+     "rvp": [
+      "MAT-MAT-002"
+     ]
+    },
+    {
+     "id": "m5-geometrie",
+     "t": "Trojúhelník, tělesa, obvod a obsah, osová souměrnost",
+     "mo": [
+      10,
+      12,
+      2,
+      5,
+      6
+     ],
+     "rvp": [
+      "MAT-MAT-003",
+      "MAT-MAT-002"
+     ]
+    },
+    {
+     "id": "m5-data",
+     "t": "Data, tabulky, diagramy; náhoda",
+     "mo": [
+      5
+     ],
+     "rvp": [
+      "MAT-MAT-004"
+     ]
+    },
+    {
+     "id": "m5-penize",
+     "t": "Peníze, rozpočet, cizí měna",
+     "mo": [
+      6
+     ],
+     "rvp": [
+      "MAT-MAT-001",
+      "CJS-CJS-006"
+     ]
+    },
+    {
+     "id": "m5-nestandard",
+     "t": "Nestandardní úlohy, číselné řady",
+     "mo": [
+      9,
+      10,
+      11,
+      12,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "rvp": [
+      "MAT-MAT-005"
+     ]
+    }
+   ],
+   "pr": [
+    {
+     "id": "r5-vesmir",
+     "t": "Vesmír a Země: Sluneční soustava, den a noc, roční období",
+     "mo": [
+      9,
+      10
+     ],
+     "rvp": [
+      "CJS-CJS-004"
+     ]
+    },
+    {
+     "id": "r5-pasy",
+     "t": "Podmínky života na Zemi, podnebné pásy, podnebí a počasí",
+     "mo": [
+      10,
+      11
+     ],
+     "rvp": [
+      "CJS-CJS-004"
+     ]
+    },
+    {
+     "id": "r5-ochrana",
+     "t": "Ochrana přírody, odpady, živelné pohromy",
+     "mo": [
+      11,
+      12
+     ],
+     "rvp": [
+      "CJS-CJS-004",
+      "CJS-CJS-005"
+     ]
+    },
+    {
+     "id": "r5-sily",
+     "t": "Magnetická a gravitační síla, jednoduché stroje",
+     "mo": [
+      1
+     ],
+     "rvp": [
+      "CJS-CJS-004"
+     ]
+    },
+    {
+     "id": "r5-telo",
+     "t": "Lidské tělo: orgánové soustavy, vývoj člověka",
+     "mo": [
+      2,
+      3,
+      4
+     ],
+     "rvp": [
+      "CJS-CJS-005"
+     ]
+    },
+    {
+     "id": "r5-zdravi",
+     "t": "Zdravý životní styl, návykové látky, první pomoc, IZS",
+     "mo": [
+      4,
+      5,
+      6
+     ],
+     "rvp": [
+      "CJS-CJS-005"
+     ]
+    }
+   ],
+   "vl": [
+    {
+     "id": "v5-evropa",
+     "t": "Evropa a svět: kontinenty, sousední státy, EU, cestování",
+     "mo": [
+      9,
+      10,
+      11,
+      12
+     ],
+     "rvp": [
+      "CJS-CJS-001"
+     ]
+    },
+    {
+     "id": "v5-prava",
+     "t": "Práva dítěte, práva a povinnosti",
+     "mo": [
+      1
+     ],
+     "rvp": [
+      "CJS-CJS-002"
+     ]
+    },
+    {
+     "id": "v5-penize",
+     "t": "Vlastnictví, peníze, rozpočet",
+     "mo": [
+      1,
+      2
+     ],
+     "rvp": [
+      "CJS-CJS-006"
+     ]
+    },
+    {
+     "id": "v5-dejiny",
+     "t": "Dějiny od Habsburků po současnost: Komenský, obrození, války, totalita, demokracie",
+     "mo": [
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "rvp": [
+      "CJS-CJS-003"
+     ]
+    }
+   ],
+   "aj": [
+    {
+     "id": "a5-animals",
+     "t": "Amazing animals (A bird can/can't swim.)",
+     "mo": [
+      9,
+      10
+     ],
+     "rvp": [
+      "JJK-AJA-001",
+      "JJK-AJA-002",
+      "JJK-AJA-003"
+     ]
+    },
+    {
+     "id": "a5-work",
+     "t": "The world of work (What does your father do?)",
+     "mo": [
+      11,
+      12
+     ],
+     "rvp": [
+      "JJK-AJA-001",
+      "JJK-AJA-002",
+      "JJK-AJA-003"
+     ]
+    },
+    {
+     "id": "a5-food",
+     "t": "Let's eat: počitatelná a nepočitatelná, May I have some…?",
+     "mo": [
+      1,
+      2
+     ],
+     "rvp": [
+      "JJK-AJA-001",
+      "JJK-AJA-002",
+      "JJK-AJA-003"
+     ]
+    },
+    {
+     "id": "a5-numbers",
+     "t": "Big numbers; seasons and months",
+     "mo": [
+      3
+     ],
+     "rvp": [
+      "JJK-AJA-001",
+      "JJK-AJA-002",
+      "JJK-AJA-003"
+     ]
+    },
+    {
+     "id": "a5-routine",
+     "t": "Daily routine (before/after), Can you help me?",
+     "mo": [
+      4
+     ],
+     "rvp": [
+      "JJK-AJA-001",
+      "JJK-AJA-002",
+      "JJK-AJA-003"
+     ]
+    },
+    {
+     "id": "a5-place",
+     "t": "My place in the world; on the move (doprava)",
+     "mo": [
+      5,
+      6
+     ],
+     "rvp": [
+      "JJK-AJA-001",
+      "JJK-AJA-002",
+      "JJK-AJA-003"
+     ]
+    }
+   ]
+  }
+ }
+}
