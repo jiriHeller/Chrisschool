@@ -1,0 +1,74 @@
+<!doctype html><html lang="cs"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Psaci;src:url(../../fonts/PlaywriteCZ-400.woff2) format('woff2');font-weight:400}
+@font-face{font-family:Psaci;src:url(../../fonts/PlaywriteCZ-300.woff2) format('woff2');font-weight:300}
+@font-face{font-family:Inter;src:url(../../fonts/Inter-latin.woff2) format('woff2');font-weight:100 900}
+@font-face{font-family:Inter;src:url(../../fonts/Inter-latinext.woff2) format('woff2');font-weight:100 900;unicode-range:U+0100-024F}
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,sans-serif;color:#12201B}
+.page{width:210mm;height:297mm;padding:12mm 14mm 10mm;display:flex;flex-direction:column;background:#fff}
+.top{display:flex;align-items:center;gap:4mm;border-bottom:.4mm solid #12201B;padding-bottom:3.5mm}
+.top img.logo{width:11mm;height:11mm}
+.brand{font-size:3.4mm;font-weight:500;letter-spacing:-.02em;color:#5F6963}
+.title{font-size:8mm;font-weight:800;letter-spacing:-.03em;line-height:1}
+.meta{margin-left:auto;display:grid;grid-template-columns:auto 38mm;gap:1.6mm 3mm;font-size:3.3mm;align-items:end}
+.meta b{font-weight:600;color:#5F6963}
+.meta span{border-bottom:.25mm solid #9AA39E;font-family:Psaci;font-size:4.6mm;padding-left:1mm;line-height:1.3}
+.qr{width:20mm;height:20mm;margin-left:4mm}
+.task{display:flex;gap:3mm;align-items:flex-start;margin:5mm 0 3mm;font-size:3.6mm;line-height:1.45}
+.task .n{flex:none;width:6mm;height:6mm;border-radius:50%;background:#D4FF3A;border:.35mm solid #12201B;font-weight:800;font-size:3.2mm;display:grid;place-items:center}
+.task p{margin:0}
+.rows{flex:1;display:flex;flex-direction:column}
+.row{position:relative;height:15.5mm}
+.row .l{position:absolute;left:0;right:0}
+.row .t{top:2.5mm;border-top:.2mm solid #D3D7D4}
+.row .m{top:7mm;border-top:.25mm dashed #B9C0BB}
+.row .b{top:11.5mm;border-top:.35mm solid #6F7A74}
+.row .d{top:15.2mm;border-top:.2mm solid #E6E9E7}
+.row .w{position:absolute;left:0;top:0;height:11.5mm;display:flex;align-items:flex-end;gap:10mm;font-family:Psaci;font-weight:400;font-size:8.2mm;line-height:1;white-space:nowrap}
+.row .w i{font-style:normal;transform:translateY(0.55mm)}
+.row .w .v{color:#12201B}
+.row .w .g{color:#C4CAC6;font-weight:300}
+.row .tag{position:absolute;right:0;top:-.5mm;font-size:2.6mm;color:#8A948E;background:#fff;padding:0 1mm}
+.foot{display:flex;align-items:center;gap:6mm;border-top:.3mm solid #DDE1DE;padding-top:3.5mm;margin-top:2mm;font-size:3.3mm}
+.smile{display:flex;gap:3.5mm}
+.smile svg{width:9mm;height:9mm}
+.foot .done{margin-left:auto;display:flex;align-items:center;gap:2.5mm;color:#4A5650}
+.foot .done b{color:#12201B}
+</style></head><body>
+<div class="page">
+ <div class="top">
+  <img class="logo" src="../../favicon.svg" alt="">
+  <div><div class="brand">portál školáka · psaní</div><div class="title">Moje chyby</div></div>
+  <div class="meta"><b>Jméno</b><span>Chris</span><b>Datum</b><span>8. 12. 2026</span></div>
+  <img class="qr" src="qr.svg" data-todo="QR se generuje v aplikaci" alt="">
+ </div>
+ <div class="task"><div class="n">1</div><p><b>Tato slova se ti v testu spletla.</b> Na prvním řádku slovo obtáhni, na druhém ho napiš sám dvakrát. Dávej pozor na <b>y / ý</b> po obojetných souhláskách.</p></div>
+ <div class="rows">
+  <!-- word pairs -->
+  <div class="row"><div class="l t"></div><div class="l m"></div><div class="l b"></div><div class="w"><i class="v">mlýn</i><i class="g">mlýn</i><i class="g">mlýn</i></div><span class="tag">vyjmenovaná slova po L</span></div>
+  <div class="row"><div class="l t"></div><div class="l m"></div><div class="l b"></div></div>
+  <div class="row"><div class="l t"></div><div class="l m"></div><div class="l b"></div><div class="w"><i class="v">slyšet</i><i class="g">slyšet</i><i class="g">slyšet</i></div><span class="tag">vyjmenovaná slova po L</span></div>
+  <div class="row"><div class="l t"></div><div class="l m"></div><div class="l b"></div></div>
+  <div class="row"><div class="l t"></div><div class="l m"></div><div class="l b"></div><div class="w"><i class="v">bydlet</i><i class="g">bydlet</i><i class="g">bydlet</i></div><span class="tag">vyjmenovaná slova po B</span></div>
+  <div class="row"><div class="l t"></div><div class="l m"></div><div class="l b"></div></div>
+  <div class="row"><div class="l t"></div><div class="l m"></div><div class="l b"></div><div class="w"><i class="v">obyvatel</i><i class="g">obyvatel</i></div><span class="tag">vyjmenovaná slova po B</span></div>
+  <div class="row"><div class="l t"></div><div class="l m"></div><div class="l b"></div></div>
+  <div class="row"><div class="l t"></div><div class="l m"></div><div class="l b"></div><div class="w"><i class="v">plyšový</i><i class="g">plyšový</i></div><span class="tag">vyjmenovaná slova po L</span></div>
+  <div class="row"><div class="l t"></div><div class="l m"></div><div class="l b"></div></div>
+  <div class="task" style="margin-top:3mm"><div class="n">2</div><p>Vymysli a napiš <b>jednu větu</b> se slovem <b>mlýn</b>.</p></div>
+<div class="row"><div class="l t"></div><div class="l m"></div><div class="l b"></div></div>
+  <div class="row"><div class="l t"></div><div class="l m"></div><div class="l b"></div></div>
+  <div class="row"><div class="l t"></div><div class="l m"></div><div class="l b"></div></div>
+ </div>
+ <div class="foot">
+  <span>Jak se ti dařilo?</span>
+  <div class="smile">
+   <svg viewBox="0 0 24 24" fill="none" stroke="#12201B" stroke-width="1.4"><circle cx="12" cy="12" r="10"/><circle cx="8.5" cy="10" r=".9" fill="#12201B"/><circle cx="15.5" cy="10" r=".9" fill="#12201B"/><path d="M7.5 14.5c1.2 1.8 2.7 2.6 4.5 2.6s3.3-.8 4.5-2.6" stroke-linecap="round"/></svg>
+   <svg viewBox="0 0 24 24" fill="none" stroke="#12201B" stroke-width="1.4"><circle cx="12" cy="12" r="10"/><circle cx="8.5" cy="10" r=".9" fill="#12201B"/><circle cx="15.5" cy="10" r=".9" fill="#12201B"/><path d="M8 15.5h8" stroke-linecap="round"/></svg>
+   <svg viewBox="0 0 24 24" fill="none" stroke="#12201B" stroke-width="1.4"><circle cx="12" cy="12" r="10"/><circle cx="8.5" cy="10" r=".9" fill="#12201B"/><circle cx="15.5" cy="10" r=".9" fill="#12201B"/><path d="M7.5 17c1.2-1.8 2.7-2.6 4.5-2.6s3.3.8 4.5 2.6" stroke-linecap="round"/></svg>
+  </div>
+  <div class="done"><span><b>Hotovo?</b> Naskenuj QR kód tabletem,<br>vyfoť list a dostaneš mince pro morče.</span></div>
+ </div>
+</div></body></html>
