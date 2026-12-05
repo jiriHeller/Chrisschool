@@ -75,7 +75,7 @@ function toast(m){ const d=document.createElement("div"); d.className="toast"; d
 async function api(a,b){ const r=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({a,token},b||{}))}); let j={}; try{ j=await r.json(); }catch(e){} if(!r.ok){ const e=new Error(j.error||("Chyba "+r.status)); e.status=r.status; throw e; } return j; }
 
 function loginView(msg){
-  $app.innerHTML='<div class="login"><h1>Správa uživatelů</h1><p class="mut">Přihlas se účtem správce Školního parťáka.</p><form id="lf"><label>E-mail</label><input name="email" type="email" autocomplete="email" required><label>Heslo</label><input name="pass" type="password" autocomplete="current-password" required><div class="err">'+esc(msg||"")+'</div><button class="btn p" type="submit">Přihlásit</button></form></div>';
+  $app.innerHTML='<div class="login"><img src="favicon.svg" alt="" width="56" height="56" style="display:block;margin:0 auto .7rem;border-radius:13px"><h1>Správa uživatelů</h1><p class="mut">Přihlas se účtem správce Školního parťáka.</p><form id="lf"><label>E-mail</label><input name="email" type="email" autocomplete="email" required><label>Heslo</label><input name="pass" type="password" autocomplete="current-password" required><div class="err">'+esc(msg||"")+'</div><button class="btn p" type="submit">Přihlásit</button></form></div>';
   document.getElementById("lf").onsubmit=async e=>{ e.preventDefault(); const f=e.target.elements; try{ const j=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({a:"login",email:f.email.value,pass:f.pass.value})}).then(async r=>{ const x=await r.json(); if(!r.ok) throw new Error(x.error); return x; });
       if(!j.parent.admin) return loginView("Tento účet není správce."); token=j.token; sessionStorage.setItem("adm.token",token); load(); }catch(x){ loginView(x.message); } };
 }
@@ -85,7 +85,7 @@ async function load(){
 }
 function render(){
   const kids=FAM.reduce((s,f)=>s+f.kids.length,0), active=FAM.filter(f=>Date.now()-(f.seen||0)<7*864e5).length;
-  let h='<header><h1>🛠 Správa uživatelů</h1><a href="./">← Zpět do aplikace</a></header><main>'+
+  let h='<header><h1><img src="favicon.svg" alt="" width="30" height="30" style="vertical-align:-7px;margin-right:.45rem;border-radius:7px">Správa uživatelů</h1><a href="./">← Zpět do aplikace</a></header><main>'+
     '<div class="stats"><div class="stat"><b>'+FAM.length+'</b><span>rodin</span></div><div class="stat"><b>'+kids+'</b><span>dětí</span></div><div class="stat"><b>'+active+'</b><span>aktivních za 7 dní</span></div><div class="stat"><b>'+INV.filter(i=>i.used<i.max).length+'</b><span>nepoužitých pozvánek</span></div></div>'+
     '<div class="tabs"><button class="'+(tab==="fam"?"on":"")+'" data-tab="fam">Rodiny a děti</button><button class="'+(tab==="inv"?"on":"")+'" data-tab="inv">Pozvánky</button></div>';
   if(tab==="fam"){
