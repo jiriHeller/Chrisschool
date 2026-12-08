@@ -54,8 +54,9 @@ try {
 
   // ===== přesun dat z Upstash (jen do prázdné databáze) =====
   if ($a === 'import') {
-    if (set_card('parents') !== 0) send(403, ['error' => 'Databáze už obsahuje účty – import jde jen do prázdné.']);
-    if (limited('imp:' . $ip, 5, 3600)) send(429, ['error' => 'Příliš mnoho pokusů.']);
+    $over = set_card('parents') !== 0; // neprázdná databáze: jen správce, data se přepíšou (dorovnání po přesunu)
+    if ($over) { $adm = session_of($b['token'] ?? null); if (!$adm || empty($adm['admin'])) send(403, ['error' => 'Databáze už obsahuje účty – nahrát export může jen přihlášený správce.']); }
+    if (limited('imp:' . $ip, 10, 3600)) send(429, ['error' => 'Příliš mnoho pokusů.']);
     $keys = $b['dump']['keys'] ?? null; if (!is_array($keys) || !$keys) send(400, ['error' => 'Soubor neobsahuje data.']);
     $n = 0; $pdo = db(); $pdo->beginTransaction();
     try {
@@ -65,7 +66,7 @@ try {
         $ttl = isset($it['ttl']) && (int)$it['ttl'] > 0 ? (int)$it['ttl'] : null;
         if ($t === 'string') kv_set($k, (string)$it['v'], $ttl);
         elseif ($t === 'set') foreach ((array)$it['v'] as $m) set_add($k, (string)$m);
-        elseif ($t === 'list') foreach (array_reverse((array)$it['v']) as $v) { $d = json_decode((string)$v, true); if ($d !== null) list_push($k, $d, 50); }
+        elseif ($t === 'list') { if ($over) list_del($k); foreach (array_reverse((array)$it['v']) as $v) { $d = json_decode((string)$v, true); if ($d !== null) list_push($k, $d, 50); } }
         else continue;
         $n++;
       }
