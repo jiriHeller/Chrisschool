@@ -49,4 +49,5 @@ jobs:
             ./ "$SG_USER@$SG_HOST:${SG_PATH:-www/app.portalskolaka.cz/public_html}/"
       - name: Ověřit, že server odpovídá
         if: env.SG_HOST != ''
-        run: curl -fsS -X POST -H 'Content-Type: application/json' -d '{"a":"status"}' https://app.portalskolaka.cz/api/auth || echo "Server zatím neodpovídá (DNS nebo konfigurace)."
+        run: |
+          curl -fsS -X POST -H 'Content-Type: application/json' -d '{"a":"status"}' https://app.portalskolaka.cz/api/auth || echo "Server zatím neodpovídá (DNS nebo certifikát)."
