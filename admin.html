@@ -87,11 +87,13 @@ function render(){
   const kids=FAM.reduce((s,f)=>s+f.kids.length,0), active=FAM.filter(f=>Date.now()-(f.seen||0)<7*864e5).length;
   let h='<header><h1><img src="favicon.svg" alt="" width="30" height="30" style="vertical-align:-7px;margin-right:.45rem;border-radius:7px">Správa uživatelů</h1><a href="./">← Zpět do aplikace</a></header><main>'+
     '<div class="stats"><div class="stat"><b>'+FAM.length+'</b><span>rodin</span></div><div class="stat"><b>'+kids+'</b><span>dětí</span></div><div class="stat"><b>'+active+'</b><span>aktivních za 7 dní</span></div><div class="stat"><b>'+INV.filter(i=>i.used<i.max).length+'</b><span>nepoužitých pozvánek</span></div></div>'+
-    '<div class="tabs"><button class="'+(tab==="fam"?"on":"")+'" data-tab="fam">Rodiny a děti</button><button class="'+(tab==="inv"?"on":"")+'" data-tab="inv">Pozvánky</button></div>';
+    '<div class="tabs"><button class="'+(tab==="fam"?"on":"")+'" data-tab="fam">Rodiny a děti</button><button class="'+(tab==="inv"?"on":"")+'" data-tab="inv">Pozvánky</button><button class="'+(tab==="data"?"on":"")+'" data-tab="data">Záloha a přesun</button></div>';
   if(tab==="fam"){
     h+='<input type="search" id="q" placeholder="Hledat e-mail, jméno rodiče nebo dítěte…" value="'+esc(q)+'">';
     const L=FAM.filter(f=>!q||(f.email+" "+(f.name||"")+" "+f.kids.map(k=>k.name).join(" ")).toLowerCase().includes(q.toLowerCase()));
     h+=L.map(famHtml).join("")||'<p class="mut">Nic nenalezeno.</p>';
+  } else if(tab==="data"){
+    h+='<div class="box" style="padding:16px"><h3 style="margin-top:0">Záloha a přesun dat</h3><p class="mut">Stáhne všechna data aplikace (rodiny, děti, zálohy dětí, pozvánky, Rodič v telefonu) do jednoho souboru. Hodí se jako záloha a pro přesun na jiný server. Soubor obsahuje osobní data – ukládej ho jen u sebe.</p><button class="btn p" data-export="1">Stáhnout export dat</button></div>';
   } else {
     h+='<div class="row"><button class="btn p" data-newinv="1">+ Nová pozvánka (1 rodina)</button><button class="btn" data-newinv="5">+ Pozvánka pro 5 rodin</button></div>'+
       '<div class="box" style="margin-top:12px"><table><tr><th>Kód</th><th>Použito</th><th>Kdo</th><th>Vytvořeno</th><th></th></tr>'+INV.map(i=>'<tr><td><code>'+i.code+'</code><br><small class="mut">'+esc(location.origin+"/?pozvanka="+i.code)+'</small></td><td>'+i.used+' / '+i.max+'</td><td>'+esc((i.by||[]).join(", ")||"–")+'</td><td>'+dt(i.at)+'</td><td><button class="btn s" data-copy="'+i.code+'">Kopírovat odkaz</button>'+(i.used<i.max?'<button class="btn s d" data-invdel="'+i.code+'">Zrušit</button>':'')+'</td></tr>').join("")+'</table></div>';
@@ -124,7 +126,7 @@ function histHtml(f,k,H){
   const row=(x,cur)=>'<tr><td>'+dt(x.at)+'<br><small class="mut">'+esc(x.dev||"")+'</small></td><td>'+esc(x.pet||"–")+'<br><small class="mut">'+(x.xp||0)+' XP</small></td><td>'+(x.coins||0)+'</td><td>'+(x.items||0)+'</td><td>'+(x.tests||0)+'</td><td>'+(cur?'<small class="mut">aktuální</small>':'<button class="btn s p" data-restore="'+x.i+'" data-c="'+k.id+'" data-f="'+f.id+'">Obnovit</button>')+'</td></tr>';
   return '<table><tr><th>Kdy</th><th>Zvířátko</th><th>Mince</th><th>Věci</th><th>Testy</th><th></th></tr>'+(H.current?row(H.current,true):"")+H.hist.map(x=>row(x)).join("")+'</table><small class="mut">Záloha se dělá nejvýš jednou za 3 hodiny, drží se posledních 12.</small>';
 }
-document.addEventListener("click",async e=>{ const t=e.target.closest("[data-tab],[data-open],[data-hist],[data-restore],[data-setpw],[data-gen],[data-kill],[data-block],[data-del],[data-newinv],[data-invdel],[data-copy]"); if(!t) return; const d=t.dataset;
+document.addEventListener("click",async e=>{ const t=e.target.closest("[data-tab],[data-open],[data-hist],[data-restore],[data-setpw],[data-gen],[data-kill],[data-block],[data-del],[data-newinv],[data-invdel],[data-copy],[data-export]"); if(!t) return; const d=t.dataset;
   try{
     if(d.tab){ tab=d.tab; render(); return; }
     if(d.open){ openId=openId===d.open?null:d.open; render(); if(openId&&!(detail[openId]||{}).logins){ const id=openId; const j=await api("adm_logins",{pid:id}); detail[id]=Object.assign(detail[id]||{},{logins:j.logins}); render(); } return; }
@@ -137,10 +139,18 @@ document.addEventListener("click",async e=>{ const t=e.target.closest("[data-tab
     if(d.del){ const f=FAM.find(x=>x.id===d.del); if(prompt("Smazání je nevratné – smaže účet, děti i všechny jejich zálohy.\nPro potvrzení napiš e-mail rodiny:")!==f.email) return toast("Nesmazáno."); await api("adm_del",{pid:d.del}); toast("Rodina smazána."); openId=null; return load(); }
     if(d.newinv){ const j=await api("invite",{max:+d.newinv}); INV=j.invites; tab="inv"; render(); toast("Pozvánka vytvořena: "+INV[0].code); return; }
     if(d.invdel){ if(!confirm("Zrušit pozvánku "+d.invdel+"?")) return; await api("adm_invdel",{code:d.invdel}); const j=await api("invites"); INV=j.invites; render(); return; }
+    if(d.export){ const j=await api("adm_export"); const blob=new Blob([JSON.stringify(j)],{type:"application/json"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="partak-export-"+new Date().toISOString().slice(0,10)+".json"; document.body.appendChild(a); a.click(); a.remove(); toast("Export stažen ("+j.keys.length+" položek)."); return; }
     if(d.copy){ const link=location.origin+"/?pozvanka="+d.copy; if(navigator.share) navigator.share({title:"Pozvánka do Školního parťáka",text:"Pozvánkový kód: "+d.copy,url:link}).catch(()=>{}); else { await navigator.clipboard.writeText(link).catch(()=>{}); toast("Odkaz zkopírován."); } return; }
   }catch(x){ toast(x.message); if(x.status===401) loginView("Přihlášení vypršelo."); }
 });
-token?load():loginView();
+function importView(msg){
+  $app.innerHTML='<div class="login"><img src="favicon.svg" alt="" width="56" height="56" style="display:block;margin:0 auto .7rem;border-radius:13px"><h1>Nový server je prázdný</h1><p class="mut">Nahraj export dat ze starého serveru (Správa uživatelů → Záloha a přesun → Stáhnout export dat). Import jde jen do prázdné databáze.</p><input type="file" id="impf" accept="application/json,.json"><div class="err">'+esc(msg||"")+'</div><button class="btn p" id="impb">Nahrát data</button><p class="mut" style="margin-top:1rem"><a href="#" id="skipimp">Začít bez přesunu (první registrace bude správce)</a></p></div>';
+  document.getElementById("impb").onclick=async()=>{ const f=document.getElementById("impf").files[0]; if(!f) return importView("Vyber soubor s exportem.");
+    try{ const dump=JSON.parse(await f.text()); const r=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({a:"import",dump})}); const j=await r.json(); if(!r.ok) throw new Error(j.error||("Chyba "+r.status)); toast("Přeneseno "+j.keys+" položek, rodin: "+j.families+"."); loginView("Data jsou přenesená. Přihlas se svým dosavadním e-mailem a heslem."); }
+    catch(x){ importView(x.message||"Soubor se nepodařilo načíst."); } };
+  document.getElementById("skipimp").onclick=e=>{ e.preventDefault(); loginView(); };
+}
+(async()=>{ if(token) return load(); try{ const r=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({a:"status"})}); const j=await r.json(); if(r.ok&&j.bootstrap) return importView(); }catch(e){} loginView(); })();
 </script>
 </body>
 </html>

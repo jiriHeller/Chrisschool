@@ -180,6 +180,16 @@ module.exports = async (req, res) => {
         const h = (await lrange("cdh:" + b.cid, 12))[parseInt(b.i, 10)]; if (!h) return send(404, { error: "Záloha nenalezena." });
         const cur = await getJ("cd:" + b.cid); if (cur && cur.data) await lpush("cdh:" + b.cid, { at: Date.now(), dev: "před obnovou", data: cur.data }, 12);
         const at = Date.now(); await setJ("cd:" + b.cid, { at, dev: "správce", data: h.data }); c.dataAt = at; c.forceAt = at; await setJ("ch:" + b.cid, c); return send(200, { ok: true }); }
+      if (a === "adm_export") { // úplný export dat (přesun na jiný server / záloha) – bez přihlášení a počítadel
+        let cur = "0", keys = [], guard = 0;
+        do { const r = await redis(["SCAN", cur, "COUNT", "500"]); cur = String(r[0]); keys = keys.concat(r[1] || []); } while (cur !== "0" && ++guard < 200);
+        const out = [];
+        for (const k of keys) { if (/^(rl|ss|pss):/.test(k)) continue; const t = await redis(["TYPE", k]); let ttl = await redis(["TTL", k]); ttl = ttl > 0 ? ttl : null;
+          if (t === "string") out.push({ k, t, v: await redis(["GET", k]), ttl });
+          else if (t === "set") out.push({ k, t, v: (await redis(["SMEMBERS", k])) || [], ttl });
+          else if (t === "list") out.push({ k, t, v: (await redis(["LRANGE", k, "0", "-1"])) || [], ttl }); }
+        return send(200, { v: 1, at: Date.now(), from: "upstash", keys: out });
+      }
       if (a === "adm_invdel") { await redis(["DEL", "inv:" + clean(b.code, 20)]); await redis(["SREM", "invites", clean(b.code, 20)]); return send(200, { ok: true }); }
       return send(400, { error: "akce" });
     }

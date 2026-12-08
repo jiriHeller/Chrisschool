@@ -93,7 +93,7 @@ async function send(patch,okMsg){
 function draw(){
   const app=$("#app");
   if(err==="key"){ app.innerHTML='<header><h1><img src="favicon.svg" alt="" width="30" height="30" style="vertical-align:-7px;margin-right:.45rem;border-radius:7px">Školní parťák</h1></header><div class="err"><b>Chybí klíč.</b><br>Otevři odkaz, který ti poslal iPad (Nastavení → Rodič v telefonu → Poslat odkaz do telefonu).</div>'; return; }
-  if(err==="nostore"){ app.innerHTML='<header><h1><img src="favicon.svg" alt="" width="30" height="30" style="vertical-align:-7px;margin-right:.45rem;border-radius:7px">Školní parťák</h1></header><div class="err"><b>Na Vercelu chybí úložiště.</b><br>V projektu na vercel.com: Storage → Upstash (Redis) → připojit k projektu. Pak zkus znovu.</div>'; return; }
+  if(err==="nostore"){ app.innerHTML='<header><h1><img src="favicon.svg" alt="" width="30" height="30" style="vertical-align:-7px;margin-right:.45rem;border-radius:7px">Školní parťák</h1></header><div class="err"><b>Server teď nemá připojenou databázi.</b><br>Zkus to za chvíli znovu. Když to nepomůže, ozvi se správci aplikace.</div>'; return; }
   const S=D&&D.snap, P=(D&&D.patch)||{};
   if(!S){ app.innerHTML='<header><h1><img src="favicon.svg" alt="" width="30" height="30" style="vertical-align:-7px;margin-right:.45rem;border-radius:7px">Školní parťák</h1><button onclick="location.reload()">↻</button></header>'+(err?'<div class="err">Nepodařilo se načíst data'+(err==="offline"?" – jsi offline?":"")+'.</div>':'<div class="card"><h2>Čekám na první data</h2><p class="muted">iPad zatím nic neposlal. Otevři na iPadu Školního parťáka – data se pošlou do pár vteřin.</p></div>'); return; }
   const W=S.week||{}, F=S.fit||{}, name=S.child||"Dítě", boy=S.boy!==false;

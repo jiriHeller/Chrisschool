@@ -1,0 +1,52 @@
+# Nasazení na SiteGround (app.portalskolaka.cz) po každé změně ve větvi main.
+# Potřebné tajné proměnné (GitHub → Settings → Secrets and variables → Actions):
+#   SG_HOST  – hostitel SSH ze SiteGroundu (Site Tools → Devs → SSH Keys Manager → Pageview → Hostname)
+#   SG_USER  – uživatel SSH (tamtéž, Username)
+#   SG_KEY   – soukromý klíč (celý text včetně řádků BEGIN/END)
+#   SG_PASS  – heslo ke klíči (passphrase), pokud klíč nějaké má
+#   SG_PATH  – cílová složka, např. www/app.portalskolaka.cz/public_html
+# Dokud SG_HOST není vyplněný, krok nasazení se přeskočí (a Vercel běží dál jako dřív).
+name: Nasazení na SiteGround
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: siteground
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SG_HOST: ${{ secrets.SG_HOST }}
+    steps:
+      - name: Přeskočit, když SiteGround není nastavený
+        if: env.SG_HOST == ''
+        run: echo "SG_HOST není nastavený – nasazení na SiteGround přeskočeno."
+      - uses: actions/checkout@v4
+        if: env.SG_HOST != ''
+      - name: Připravit SSH klíč
+        if: env.SG_HOST != ''
+        env:
+          SG_KEY: ${{ secrets.SG_KEY }}
+          SG_PASS: ${{ secrets.SG_PASS }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SG_KEY" > ~/.ssh/sg && chmod 600 ~/.ssh/sg
+          if [ -n "$SG_PASS" ]; then ssh-keygen -p -P "$SG_PASS" -N "" -f ~/.ssh/sg >/dev/null; fi
+          ssh-keyscan -p 18765 -H "$SG_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+      - name: Nahrát soubory (rsync)
+        if: env.SG_HOST != ''
+        env:
+          SG_USER: ${{ secrets.SG_USER }}
+          SG_PATH: ${{ secrets.SG_PATH }}
+        run: |
+          rsync -rlptz --delete --delay-updates \
+            --exclude '.git/' --exclude '.github/' --exclude 'api/' --exclude 'src/' \
+            --exclude '.vercelignore' --exclude 'vercel.json' --exclude '*.md' \
+            --exclude 'partak-config.php' \
+            -e "ssh -i ~/.ssh/sg -p 18765 -o StrictHostKeyChecking=yes" \
+            ./ "$SG_USER@$SG_HOST:${SG_PATH:-www/app.portalskolaka.cz/public_html}/"
+      - name: Ověřit, že server odpovídá
+        if: env.SG_HOST != ''
+        run: curl -fsS -X POST -H 'Content-Type: application/json' -d '{"a":"status"}' https://app.portalskolaka.cz/api/auth || echo "Server zatím neodpovídá (DNS nebo konfigurace)."

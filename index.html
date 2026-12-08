@@ -1127,7 +1127,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="96"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="97"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -3475,7 +3475,7 @@ function parentMsgShow(){
 function syncSection(){
   const k=syncKey(), last=cfg.sync&&cfg.sync.last;
   let st="";
-  if(k) st=syncErr==="nostore"?'<p class="warnline">⚠️ Na Vercelu ještě není připojené úložiště (Upstash Redis). Bez něj se data nepošlou.</p>':
+  if(k) st=syncErr==="nostore"?'<p class="warnline">⚠️ Server teď nemá připojenou databázi, data se zatím nepošlou.</p>':
     syncErr==="offline"?'<p class="muted">iPad je teď offline – pošle se to, až bude internet.</p>':
     syncErr?'<p class="warnline">⚠️ Odeslání se nepovedlo. Zkusím to znovu.</p>':
     '<p class="muted">'+(last?'Naposledy odesláno: '+new Date(last).toLocaleString("cs-CZ",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}):'Zatím neodesláno.')+'</p>';

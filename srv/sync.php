@@ -1,0 +1,38 @@
+<?php
+// Školní parťák / Portál školáka – synchronizace pro rodiče (iPad dítěte ⇄ telefon rodiče).
+// PHP verze pro SiteGround (dřív api/sync.js na Vercelu). Klíč k = 32 hex znaků, zná ho jen iPad a odkaz rodiče.
+declare(strict_types=1);
+require __DIR__ . '/_lib.php';
+json_head();
+
+const TTL = 10368000; // data vyprší po 120 dnech bez aktualizace
+
+try { db(); } catch (Throwable $e) { send(503, ['error' => 'nostore']); }
+try {
+  $m = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+  $body = $m === 'POST' ? read_body(300000) : [];
+  $k = (string)($body['k'] ?? ($_GET['k'] ?? ''));
+  if (!preg_match('/^[a-f0-9]{32}$/', $k)) send(400, ['error' => 'key']);
+  $SK = 'pp:snap:' . $k; $PK = 'pp:patch:' . $k;
+  if ($m === 'GET') send(200, ['snap' => getJ($SK), 'patch' => getJ($PK)]);
+  if ($m !== 'POST') send(405, ['error' => 'method']);
+  if (!empty($body['snap']) && is_array($body['snap'])) { // iPad posílá stav, dostane zpět změny od rodiče
+    if (strlen(json_encode($body['snap'], JSON_UNESCAPED_UNICODE)) > 250000) send(413, ['error' => 'big']);
+    $body['snap']['srvAt'] = now_ms();
+    setJ($SK, $body['snap'], TTL);
+    send(200, ['ok' => true, 'patch' => getJ($PK)]);
+  }
+  if (!empty($body['patch']) && is_array($body['patch'])) { // rodič mění nastavení nebo posílá vzkaz
+    $P = getJ($PK) ?: []; $p = $body['patch']; $now = now_ms();
+    if (isset($p['fitEvery']) && in_array((int)$p['fitEvery'], [0, 2, 3, 4, 5], true) && is_numeric($p['fitEvery'])) $P['fitEvery'] = (int)$p['fitEvery'];
+    if (isset($p['msg']['t']) && is_string($p['msg']['t']) && trim($p['msg']['t']) !== '') $P['msg'] = ['t' => mb_substr(trim($p['msg']['t']), 0, 300), 'from' => mb_substr((string)($p['msg']['from'] ?? 'Táta'), 0, 30), 'ts' => $now];
+    if (isset($p['coins']) && is_numeric($p['coins']) && +$p['coins'] > 0 && +$p['coins'] <= 100) $P['gift'] = ['coins' => (int)round(+$p['coins']), 'ts' => $now, 'why' => mb_substr((string)($p['why'] ?? ''), 0, 80)];
+    $P['ts'] = $now;
+    setJ($PK, $P, TTL);
+    send(200, ['ok' => true, 'patch' => $P]);
+  }
+  send(400, ['error' => 'empty']);
+} catch (Throwable $e) {
+  error_log('partak sync: ' . $e->getMessage());
+  send(500, ['error' => 'server']);
+}

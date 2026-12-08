@@ -1,0 +1,37 @@
+# Portál školáka / Školní parťák – SiteGround (Apache)
+Options -Indexes
+DirectoryIndex index.html
+
+RewriteEngine On
+# vždy HTTPS
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !https
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+# API: /api/auth a /api/sync → PHP
+RewriteRule ^api/(auth|sync)/?$ srv/$1.php [L,QSA]
+# interní soubory nejsou veřejné
+RewriteRule ^srv/_lib\.php$ - [F,L]
+RewriteRule ^api/.+\.js$ - [F,L]
+RewriteRule ^(src|\.github)(/|$) - [F,L]
+RewriteRule (^|/)\.(?!well-known) - [F,L]
+
+AddType application/wasm .wasm
+AddType application/manifest+json .webmanifest
+AddType font/woff2 .woff2
+AddDefaultCharset utf-8
+AddCharset utf-8 .js .css .json .html
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+  Header always set Strict-Transport-Security "max-age=31536000"
+  # aplikace se musí aktualizovat hned po nasazení nové verze
+  <FilesMatch "^(index\.html|service-worker\.js|version\.json|manifest\.json|rodic\.html|admin\.html|hra\.html|look\.js|auth\.js|events\.json|lessons\.json)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <FilesMatch "\.(png|jpg|jpeg|webp|svg|woff2|wasm|tflite|binarypb|data)$">
+    Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+</IfModule>
