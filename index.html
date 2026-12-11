@@ -672,7 +672,7 @@ svg.flip{transform:rotate(180deg)}
 .trow{display:flex;align-items:center;gap:.55rem;padding:.5rem 0;border-bottom:1px solid var(--line-2);flex-wrap:wrap}
 .tdate{min-width:5.6rem;color:var(--ink-2);font-size:.92rem}
 .ttext{flex:1;min-width:10rem;font-weight:500}
-.tlist.past{opacity:.6}
+.tlist.past{opacity:.6} .tfilt{display:flex;flex-wrap:wrap;gap:.45rem;margin:0 0 1.1rem} .tfb{display:inline-flex;align-items:center;gap:.4rem;min-height:2.6rem;padding:.25rem .85rem .25rem .35rem;border-radius:999px;border:1.5px solid var(--line-2);background:var(--surface);color:var(--ink);font:inherit;font-weight:600;font-size:.95rem;cursor:pointer} .tfb:first-child{padding-left:.85rem} .tfb .n{font-family:var(--f-mono);font-size:.78rem;color:var(--ink-3)} .tfb[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--bg)} .tfb[aria-pressed="true"] .n{color:inherit;opacity:.75} .tfb:not(:has(.stag)){padding-left:.85rem}
 .okmini{font-family:var(--f-mono);font-size:.75rem;font-weight:600;color:var(--ok)}
 .tform .fl{display:flex;flex-direction:column;gap:.35rem;font-weight:600;font-size:.95rem;color:var(--ink-2);margin-top:.9rem}
 .tform input,.tform select{min-height:2.9rem;border-radius:.55rem;border:1px solid var(--line);background:var(--surface-2);padding:.2rem .7rem;color:var(--ink);font-weight:500}
@@ -1127,7 +1127,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="99"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="100"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -1542,8 +1542,19 @@ function hydratePhotos(){ document.querySelectorAll("img[data-photo]").forEach(a
 function openPhoto(id){ const ov=document.createElement("div"); ov.className="overlay photo-ov"; ov.innerHTML='<div class="photo-big"><img data-photo="'+esc(id)+'" alt="Fotka zadání"><button type="button" class="btn primary" data-pclose>Zavřít</button></div>'; ov.addEventListener("click",e=>{ e.stopPropagation(); if(e.target===ov||e.target.closest("[data-pclose]")) ov.remove(); }); document.body.appendChild(ov); hydratePhotos(); }
 /* domácí úkoly = záznamy typu „Úkol“ */
 function homeworkOpen(){ const t=pragueToday(); return (cfg.tasks||[]).filter(x=>x.kind==="ukol"&&!x.done&&x.date>=t).sort((a,b)=>a.date<b.date?-1:1); }
+var TASK_F; try{ TASK_F=localStorage.getItem("skolni-partak.taskf")||"all"; }catch(e){ TASK_F="all"; }
+function taskF(t){ const f=TASK_F||"all"; if(f==="all") return true; if(f==="_akce") return !!t.shared||!t.subj; return t.subj===f; }
+function taskFilterHtml(list){
+  const cnt={}, akce=[0]; list.forEach(t=>{ if(t.subj&&!t.shared) cnt[t.subj]=(cnt[t.subj]||0)+1; else akce[0]++; });
+  const ids=Object.keys(cnt).filter(id=>subj(id)).sort((a,b)=>(subj(a).name||"").localeCompare(subj(b).name||"","cs"));
+  if(TASK_F&&TASK_F!=="all"&&TASK_F!=="_akce"&&!cnt[TASK_F]) TASK_F="all";
+  if(TASK_F==="_akce"&&!akce[0]) TASK_F="all";
+  if(ids.length+(akce[0]?1:0)<2) return "";
+  const b=(f,label,n,tag)=>'<button type="button" class="tfb" data-taskf="'+esc(f)+'" aria-pressed="'+((TASK_F||"all")===f)+'">'+(tag||"")+'<span>'+esc(label)+'</span><span class="n">'+n+'</span></button>';
+  return '<div class="tfilt" role="group" aria-label="Filtr podle předmětu">'+b("all","Vše",list.length)+ids.map(id=>{ const S=subj(id); return b(id,S.name,cnt[id],stag(S)); }).join("")+(akce[0]?b("_akce","Akce a ostatní",akce[0]):"")+'</div>';
+}
 function homeworkHtml(){
-  const list=(cfg.tasks||[]).filter(x=>x.kind==="ukol"&&x.date>=addDays(pragueToday(),-1)).sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(a.date<b.date?-1:1));
+  const list=(cfg.tasks||[]).filter(x=>x.kind==="ukol"&&x.date>=addDays(pragueToday(),-1)&&taskF(x)).sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(a.date<b.date?-1:1));
   if(!list.length) return '<div class="hw-empty">Žádné domácí úkoly. Nový přidáš tlačítkem <b>Přidat</b> → <b>Úkol</b>, klidně jen vyfoť zadání.</div>';
   return '<div class="hw-list">'+list.map(t=>{ const s=t.subj&&subj(t.subj);
     return '<div class="hw'+(t.done?" done":"")+'">'+(t.photo?'<button type="button" class="hw-ph" data-photoopen="'+esc(t.id)+'" aria-label="Zobrazit fotku"><img data-photo="'+esc(t.id)+'" alt=""></button>':'<span class="hw-ph none">'+ic("i-pencil")+'</span>')+
@@ -4210,14 +4221,15 @@ function detailHtml(v,p){
   }
   if(v==="tasks"){
     const today=pragueToday(), list=(cfg.tasks||[]).concat(SHARED.map(e=>Object.assign({shared:true},e))).slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.from||"")<(b.from||"")?-1:1);
-    const up=list.filter(t=>t.date>=today), past=list.filter(t=>t.date<today);
+    const recent=list.filter(t=>t.date>=addDays(today,-30)), fhtml=taskFilterHtml(recent), flist=list.filter(taskF);
+    const up=flist.filter(t=>t.date>=today), past=flist.filter(t=>t.date<today);
     const row=t=>{ if(t.shared) return '<div class="trow shared"><span class="tdate mono">'+DAY_SHORT[dow(t.date)]+' '+fmtShort(t.date)+'</span><span class="ttag ev">'+(t.offsite?"Mimo školu":"Akce")+'</span>'+
         '<span class="ttext"><b>'+esc(t.title)+'</b>'+(t.from?' · '+esc(t.from)+(t.to?'–'+esc(t.to):""):"")+(t.place?' · '+esc(t.place):"")+(t.note?'<small>'+esc(t.note)+'</small>':"")+((t.items||[]).length?'<small>S sebou: '+t.items.map(esc).join(", ")+'</small>':"")+'</span><span class="okmini src">ze školy</span></div>';
       const s=t.subj&&subj(t.subj); return '<div class="trow"><span class="tdate mono">'+DAY_SHORT[dow(t.date)]+' '+fmtShort(t.date)+'</span>'+ttagHtml(t.kind)+(s?stag(s):"")+
       '<span class="ttext">'+(t.photo?'<button type="button" class="hw-mini" data-photoopen="'+esc(t.id)+'"><img data-photo="'+esc(t.id)+'" alt="Fotka"></button>':"")+esc(t.text)+'</span>'+(isChecked(t.date,"t-"+t.id)||t.done?'<span class="okmini">hotovo</span>':"")+'<button type="button" class="btn icon danger" data-deltask="'+esc(t.id)+'" aria-label="Smazat">✕</button></div>'; };
     return detailCard("Úkoly a akce","i-flag",'<button type="button" class="btn primary small" data-addtask="">'+ic("i-plus","","width:1rem;height:1rem")+'Přidat</button>',
-      '<p class="eyebrow">Domácí úkoly</p>'+homeworkHtml()+'<p class="eyebrow" style="margin-top:1.2rem">Všechny úkoly a akce</p>'+
-      (up.length?'<div class="tlist">'+up.map(row).join("")+'</div>':'<p class="empty">Žádné naplánované úkoly ani akce. Přidej je tlačítkem Přidat nebo + v kartě „potřebuji“.</p>')+
+      fhtml+'<p class="eyebrow">Domácí úkoly</p>'+homeworkHtml()+'<p class="eyebrow" style="margin-top:1.2rem">Všechny úkoly a akce</p>'+
+      (up.length?'<div class="tlist">'+up.map(row).join("")+'</div>':'<p class="empty">'+((TASK_F||"all")!=="all"?'V tomhle předmětu teď nic naplánovaného není.':'Žádné naplánované úkoly ani akce. Přidej je tlačítkem Přidat nebo + v kartě „potřebuji“.')+'</p>')+
       (past.length?'<p class="eyebrow" style="margin-top:1.2rem">Proběhlé</p><div class="tlist past">'+past.slice(-10).reverse().map(row).join("")+'</div>':"")+
       '<p class="tip">Úkol nebo věc se ukáže v daný den v kartě „potřebuji“ a večer předtím v přípravě na zítřek.</p>');
   }
@@ -4682,6 +4694,7 @@ document.addEventListener("click", async e=>{
   const pg0=t.closest("[data-packgo]"); if(pg0){ const d=pg0.dataset.packgo; modalIso=null; renderModal(); openPack(d); return; }
   const po=t.closest("[data-photoopen]"); if(po){ openPhoto(po.dataset.photoopen); return; }
   const hd=t.closest("[data-hwdone]"); if(hd){ const tk=cfg.tasks.find(x=>x.id===hd.dataset.hwdone); if(tk){ tk.done=!tk.done; if(tk.done&&!tk.rewarded){ tk.rewarded=true; if(PET.name){ earnCoins(5); PET.inv.hay=(PET.inv.hay||0)+2; savePet(); prog("hw"); } toast(PET.name?"Hotovo! "+PET.name+" dostal 5 mincí a 2 sena.":"Hotovo!"); } saveCfg(); render(); } return; }
+  const tfb=t.closest("[data-taskf]"); if(tfb){ TASK_F=tfb.dataset.taskf; try{ localStorage.setItem("skolni-partak.taskf",TASK_F); }catch(e){} render(); return; }
   const dt=t.closest("[data-deltask]"); if(dt){
     const tk=cfg.tasks.find(x=>x.id===dt.dataset.deltask);
     if(tk && await askConfirm("Smazat „"+tk.text+"“?","Smazat")){ cfg.tasks=cfg.tasks.filter(x=>x!==tk); if(tk.photo) photoDel(tk.id); saveCfg(); render(); toast("Smazáno."); }
