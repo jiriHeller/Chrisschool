@@ -28,6 +28,8 @@ try {
     if (isset($p['msg']['t']) && is_string($p['msg']['t']) && trim($p['msg']['t']) !== '') $P['msg'] = ['t' => mb_substr(trim($p['msg']['t']), 0, 300), 'from' => mb_substr((string)($p['msg']['from'] ?? 'Táta'), 0, 30), 'ts' => $now];
     if (isset($p['fitLevel']) && in_array((int)$p['fitLevel'], [1, 2, 3], true)) $P['fitLevel'] = (int)$p['fitLevel'];
     if (isset($p['fitHealth']) && in_array($p['fitHealth'], ['ok', 'sick3', 'sick7', 'gentle', 'limit'], true)) { $P['fitHealth'] = $p['fitHealth']; $P['fitHealthTs'] = $now; }
+    if (isset($p['kidPlans']) && in_array($p['kidPlans'], ['off', 'approve', 'free'], true)) { $P['kidPlans'] = $p['kidPlans']; $P['kidPlansTs'] = $now; }
+    if (isset($p['plan']) && is_array($p['plan']) && isset($p['plan']['id'], $p['plan']['d']) && in_array($p['plan']['d'], ['ok', 'no'], true) && preg_match('/^[A-Za-z0-9_-]{1,40}$/', (string)$p['plan']['id'])) { $pl = isset($P['plans']) && is_array($P['plans']) ? $P['plans'] : []; $pl[(string)$p['plan']['id']] = $p['plan']['d']; if (count($pl) > 60) $pl = array_slice($pl, -60, null, true); $P['plans'] = $pl; }
     if (isset($p['coins']) && is_numeric($p['coins']) && +$p['coins'] > 0 && +$p['coins'] <= 100) $P['gift'] = ['coins' => (int)round(+$p['coins']), 'ts' => $now, 'why' => mb_substr((string)($p['why'] ?? ''), 0, 80)];
     $P['ts'] = $now;
     setJ($PK, $P, TTL);

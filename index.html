@@ -1127,7 +1127,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="111"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="112"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -1316,7 +1316,9 @@ function holidayOf(iso){ const h=(cfg.holidays||[]).find(x=>x.from&&x.to&&iso>=x
 function isSchool(iso){ const w=dow(iso); return w>=1 && w<=5 && !holidayOf(iso); }
 function lessonIds(iso){ if(holidayOf(iso)||offsiteOf(iso)) return []; const o=cfg.overrides&&cfg.overrides[iso]; return o&&Array.isArray(o.lessons)?o.lessons:(cfg.schedule[dow(iso)]||[]); }
 function overrideOf(iso){ return cfg.overrides&&cfg.overrides[iso]||null; }
-const TASK_KIND={ukol:{label:"Úkol",icon:"i-pencil"},prinest:{label:"Přinést",icon:"i-bag"},akce:{label:"Akce",icon:"i-flag"}};
+const TASK_KIND={ukol:{label:"Úkol",icon:"i-pencil"},prinest:{label:"Přinést",icon:"i-bag"},akce:{label:"Akce",icon:"i-flag"},plan:{label:"Můj plán",icon:"i-star"}};
+function kidPlans(){ return cfg.kidPlans||"off"; }
+function planLabel(t){ return t.text+(t.time?" · "+t.time:"")+(t.who?" (s: "+t.who+")":"")+(t.pending?" – čeká na schválení rodiče":""); }
 /* sdílené akce z events.json (zapisuje rodič / Claude, načítá se z webu) */
 const K_EV="skolni-partak.events.v1";
 let SHARED=(function(){ try{ const v=JSON.parse(localStorage.getItem(K_EV)||"null"); return Array.isArray(v)?v:[]; }catch(e){ return []; } })();
@@ -1370,7 +1372,7 @@ function cuNote(iso){
 }
 function offsiteOf(iso){ const e=SHARED.find(x=>x&&x.date===iso&&x.offsite); return e&&!holidayOf(iso)?e:null; }
 function offLabel(e,short){ return (e.title||"Akce mimo školu")+(e.from?(short?" ":" · ")+e.from+(e.to?"–"+e.to:""):""); }
-function tasksFor(iso){ return (cfg.tasks||[]).filter(t=>t.date===iso).map(t=>({id:"t-"+t.id, tid:t.id, name:t.text, kind:t.kind, subj:t.subj})); }
+function tasksFor(iso){ return (cfg.tasks||[]).filter(t=>t.date===iso).map(t=>({id:"t-"+t.id, tid:t.id, name:t.kind==="plan"?planLabel(t):t.text, kind:t.kind, subj:t.subj})); }
 function nextSchoolDay(iso){ let d=addDays(iso,1); while(!isSchool(d)) d=addDays(d,1); return d; }
 function weekMonday(iso){ const w=dow(iso); if(w===0) return addDays(iso,1); if(w===6) return addDays(iso,2); return addDays(iso,1-w); }
 function weekDates(iso){ const m=weekMonday(iso); return [0,1,2,3,4].map(i=>addDays(m,i)); }
@@ -1567,19 +1569,20 @@ function openTaskSheet(preDate){
   const quick=[nsd, selected].filter((v,i,a)=>a.indexOf(v)===i);
   const ov=document.createElement("div"); ov.className="overlay"; ov.id="tasksheet";
   ov.innerHTML='<form class="sheet tform" id="task-form" style="max-width:38rem"><span class="eyebrow">Nový záznam</span><h2>Úkol nebo věc do školy</h2>'+
-    '<div class="segk" role="radiogroup" aria-label="Typ">'+Object.keys(TASK_KIND).map(k=>'<button type="button" role="radio" aria-checked="'+(k===kind)+'" data-kind="'+k+'">'+ic(TASK_KIND[k].icon)+TASK_KIND[k].label+'</button>').join("")+'</div>'+
+    '<div class="segk" role="radiogroup" aria-label="Typ">'+Object.keys(TASK_KIND).filter(k=>k!=="plan"||kidPlans()!=="off").map(k=>'<button type="button" role="radio" aria-checked="'+(k===kind)+'" data-kind="'+k+'">'+ic(TASK_KIND[k].icon)+TASK_KIND[k].label+'</button>').join("")+'</div>'+
     '<label class="fl">Co<input type="text" id="task-text" placeholder="např. Matematika str. 24 cv. 3, peníze na divadlo" autocomplete="off"></label>'+
     '<div class="fl">Na kdy<div class="qd">'+quick.map(d=>'<button type="button" class="btn small" data-qd="'+d+'" aria-pressed="'+(d===date)+'">'+(d===addDays(today,1)?"Zítra":cap(DAY_NAMES[dow(d)]))+' '+fmtShort(d)+'</button>').join("")+
       '<input type="date" id="task-date" value="'+date+'" aria-label="Datum"></div><span class="warnline" id="task-warn"></span></div>'+
+    '<div id="plan-extra" hidden><p class="muted" style="margin:.2rem 0 .5rem">Tvůj vlastní plán – třeba přinést něco kamarádovi, kino nebo hraní. '+(kidPlans()==="approve"?"Rodič ho nejdřív schválí v telefonu.":"Uvidí ho i rodič.")+'</p><div style="display:flex;gap:.6rem;flex-wrap:wrap"><label class="fl" style="flex:1;min-width:8rem">Kdy (nepovinné)<input type="time" id="plan-time"></label><label class="fl" style="flex:2;min-width:10rem">S kým (nepovinné)<input type="text" id="plan-who" maxlength="40" placeholder="např. Ondra" autocomplete="off"></label></div></div>'+
     '<div class="fl ph-row"><span>Fotka zadání (nepovinné)</span><label class="btn small ph-btn">'+ic("i-plus","","width:1rem;height:1rem")+'Vyfotit / vybrat<input type="file" id="task-photo" accept="image/*" capture="environment" hidden></label><img id="task-prev" class="ph-prev" alt="" hidden></div>'+
     '<label class="fl">Předmět (nepovinné)<select id="task-subj"><option value="">—</option>'+cfg.subjects.filter(x=>!x.unverified).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("")+'</select></label>'+
     '<div class="sheet-foot"><button type="button" class="btn" data-tcancel>Zrušit</button><button class="btn primary" id="task-save">Uložit</button></div></form>';
   const $=sel=>ov.querySelector(sel);
   const upd=()=>{ $("#task-date").value=date; ov.querySelectorAll("[data-qd]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.qd===date)));
-    const h=holidayOf(date); $("#task-warn").textContent = !date?"" : h ? "Pozor: v tento den je volno ("+h+")." : (dow(date)===0||dow(date)===6) ? "Pozor: v tento den se neučí." : ""; };
+    const h=holidayOf(date); $("#task-warn").textContent = (!date||kind==="plan")?"" : h ? "Pozor: v tento den je volno ("+h+")." : (dow(date)===0||dow(date)===6) ? "Pozor: v tento den se neučí." : ""; };
   ov.addEventListener("click",e=>{
     e.stopPropagation();
-    const k=e.target.closest("[data-kind]"); if(k){ kind=k.dataset.kind; ov.querySelectorAll("[data-kind]").forEach(b=>b.setAttribute("aria-checked",String(b===k))); return; }
+    const k=e.target.closest("[data-kind]"); if(k){ kind=k.dataset.kind; ov.querySelectorAll("[data-kind]").forEach(b=>b.setAttribute("aria-checked",String(b===k))); $("#plan-extra").hidden=kind!=="plan"; ov.querySelector(".ph-row").hidden=kind==="plan"; $("#task-subj").closest("label").hidden=kind==="plan"; upd(); return; }
     const q=e.target.closest("[data-qd]"); if(q){ date=q.dataset.qd; upd(); return; }
     if(e.target.closest("[data-tcancel]") || e.target===ov) ov.remove();
   });
@@ -1593,6 +1596,7 @@ function openTaskSheet(preDate){
     if(!text&&photoBlob) text="Domácí úkol"+(sj&&subj(sj)?" – "+subj(sj).name:"")+" (podle fotky)";
     if(!text){ $("#task-text").focus(); $("#task-warn").textContent="Napiš, co je potřeba, nebo přidej fotku."; return; }
     const nid=uid(); const rec={id:nid, date, kind, text, subj:sj};
+    if(kind==="plan"){ rec.subj=null; rec.time=$("#plan-time").value||""; rec.who=($("#plan-who").value||"").trim().slice(0,40); if(kidPlans()==="approve") rec.pending=true; setTimeout(()=>{ syncSoon(800); if(rec.pending) toast("Plán čeká, až ho rodič schválí v telefonu."); },600); }
     if(photoBlob){ try{ await photoPut(nid,photoBlob); rec.photo=true; }catch(err){ toast("Fotku se nepodařilo uložit."); } }
     cfg.tasks.push(rec); saveCfg();
     ov.remove(); render(); toast("Uloženo na "+DAY_ACC[dow(date)]+" "+fmtShort(date));
@@ -3410,6 +3414,9 @@ function fitHtml(){
   const gnote=hh==="gentle"?'<div class="fit-card fit-rest"><h4>🌿 Šetrný režim</h4><p>Cviky jsou klidnější a kratší – bez skákání a výpadů. Nastavil to rodič.</p></div>':'';
   return '<div class="ishop fitpane"><div class="ish-h"><h3>Sport</h3></div>'+gnote+gate+train+week+items+'</div>';
 }
+function planSection(){ const m=kidPlans();
+  return '<section class="setsec"><h3>🗓️ Vlastní plány dítěte</h3><p class="muted">Dítě si může samo zapsat do kalendáře, že má něco přinést kamarádovi, jde do kina nebo na hraní. Rodič to vidí i v telefonu.</p><div class="addrow">'+
+    [["off","Vypnuto"],["approve","Se schválením rodiče"],["free","Bez schválení"]].map(([v,l])=>'<button type="button" class="btn'+(m===v?" primary":"")+'" data-kplan="'+v+'">'+l+'</button>').join("")+'</div></section>'; }
 function fitCamMode(){ return cfg.fitCamMode||"offer"; }
 function fitSection(){
   const n=cfg.fitEvery==null?3:+cfg.fitEvery, cm=fitCamMode(), hh=fitHealth();
@@ -3475,7 +3482,7 @@ function syncSnap(){
   return {v:APP_VERSION, at:Date.now(), today:t, child:cfg.child||"", voc:cfg.voc||"", boy:cfg.gender!=="f",
     week:{mon:w.mon,sun:w.sun,days:w.days.size,tests:w.tests,avg:w.avg,daily:w.daily,sprint:w.sprint,hw:w.hw,streak:w.streak,goal:w.goal,
       lessons:Object.values(w.lessons).map(x=>({t:x.t,n:x.n,best:x.best})), wrong:Object.entries(w.wrongCount).map(([k,n])=>({t:k,n}))},
-    recent:recent.slice(0,25), daily, mood, hw,
+    recent:recent.slice(0,25), daily, mood, hw, kidPlans:kidPlans(), plans:(cfg.tasks||[]).filter(x=>x.kind==="plan"&&x.date>=t).sort((a,b)=>a.date<b.date?-1:1).slice(0,20).map(x=>({id:x.id,d:x.date,t:x.text,time:x.time||"",who:x.who||"",p:!!x.pending})),
     day:{d:t, tests:recent.filter(x=>x.d===t), pauses:((F.day||{})[t])||0, train:!!(F.train||{})[t], mood:MOOD[t]?{v:MOOD[t].v,n:MOODS[MOOD[t].v]&&MOODS[MOOD[t].v].n}:null},
     fit:{every:fitEvery(), cfgEvery:(cfg.fitEvery==null?3:+cfg.fitEvery), level:fitLevel(), health:fitHealth(), sickUntil:fitHealth()==="sick"?cfg.fitSickUntil||null:null, sickDays:cfg.fitSickDays||null, since:fitFresh(fitInit())?F.since||0:0, done:F.done||0, wk:(F.wk||{})[wkKey()]||{}, train:!!(F.train||{})[t], best:F.best||{}, names:Object.fromEntries(Object.entries(FIT_EX).map(([k,x])=>[k,[x.n,x.e,x.sec?"s":"×"]]))},
     pet:PET&&PET.name?{name:PET.name,lvl:petLevel(),stage:(PET_STAGES[petLevel()-1]||{}).name,coins:PET.coins||0,gold:PET.gold||0,stats:PET.stats}:null,
@@ -3487,6 +3494,9 @@ function syncApply(P){
   if(P.fitEvery!=null&&+P.fitEvery!==(cfg.fitEvery==null?3:+cfg.fitEvery)){ cfg.fitEvery=+P.fitEvery; changed=true; }
   if(P.fitLevel&&+P.fitLevel!==fitLevel()){ cfg.fitLevel=+P.fitLevel; changed=true; }
   if(P.fitHealth&&P.fitHealthTs&&P.fitHealthTs>(cfg.fitHealthTs||0)){ const v=P.fitHealth; cfg.fitHealthTs=P.fitHealthTs; if(v.startsWith("sick")){ const n=+v.slice(4); cfg.fitHealth="sick"; cfg.fitSickDays=n; cfg.fitSickUntil=addDays(pragueToday(),n-1); } else { cfg.fitHealth=v; delete cfg.fitSickUntil; delete cfg.fitSickDays; } changed=true; }
+  if(P.kidPlans&&P.kidPlansTs&&P.kidPlansTs>(cfg.kidPlansTs||0)){ cfg.kidPlansTs=P.kidPlansTs; cfg.kidPlans=P.kidPlans; changed=true; }
+  if(P.plans){ const no=[]; (cfg.tasks||[]).forEach(t=>{ const d=t.kind==="plan"&&P.plans[t.id]; if(d==="ok"&&t.pending){ delete t.pending; changed=true; } else if(d==="no"){ no.push(t); } });
+    if(no.length){ cfg.tasks=cfg.tasks.filter(t=>!no.includes(t)); changed=true; setTimeout(()=>toast("Rodič neschválil: "+no.map(t=>"„"+t.text+"“").join(", ")),900); } }
   if(P.msg&&P.msg.ts>((cfg.parentMsg&&cfg.parentMsg.ts)||0)){ cfg.parentMsg={t:P.msg.t,from:P.msg.from,ts:P.msg.ts,seen:false}; changed=true; }
   if(P.gift&&P.gift.ts>(cfg.giftAck||0)){ cfg.giftAck=P.gift.ts; if(PET&&PET.name){ PET.coins=(PET.coins||0)+P.gift.coins; savePet(); cfg.giftShow={coins:P.gift.coins,why:P.gift.why||"",ts:P.gift.ts}; } changed=true; }
   cfg.syncAck=P.ts; saveCfg();
@@ -4612,7 +4622,7 @@ function settingsHtml(){
    '<section class="s-sec"><h3>Obnovit výchozí nastavení</h3><p>Vrátí původní rozvrh, časy a seznamy pomůcek. Odškrtnuté věci zůstanou.</p>'+
     '<button type="button" class="btn danger" id="btn-reset">Obnovit výchozí</button></section>';
   return '<section class="card c-detail" id="c-detail"><div class="card-h"><button type="button" class="back" data-view="home" id="btn-back">'+ic("i-chev")+'Přehled</button>'+ic("i-sliders")+'<h2>Nastavení pro rodiče</h2></div>'+
-    '<div class="body" data-scroll="set">'+pinSection()+fitSection()+syncSection()+inner+'</div></section>';
+    '<div class="body" data-scroll="set">'+pinSection()+fitSection()+planSection()+syncSection()+inner+'</div></section>';
 }
 
 /* ---------- vykreslení ---------- */
@@ -4692,6 +4702,7 @@ document.addEventListener("click", async e=>{
   { const g=t.closest("[data-ltest],[data-lbig],[data-lweek],[data-ldaily]"); if(g&&fitNeeded()){ const ds=Object.assign({},g.dataset); openFit("gate",()=>{ if(fitNeeded()) return; const b=document.createElement("button"); b.hidden=true; Object.assign(b.dataset,ds); document.body.appendChild(b); b.click(); b.remove(); }); return; } }
   { const fg=t.closest("[data-fitgo]"); if(fg){ openFit(fg.dataset.fitgo); return; } }
   { const fe=t.closest("[data-fitev]"); if(fe){ cfg.fitEvery=+fe.dataset.fitev; saveCfg(); render(); return; } }
+  { const kp=t.closest("[data-kplan]"); if(kp){ cfg.kidPlans=kp.dataset.kplan; saveCfg(); render(); syncSoon(800); return; } }
   { const fl=t.closest("[data-fitlv]"); if(fl){ cfg.fitLevel=+fl.dataset.fitlv; saveCfg(); render(); return; } }
   { const fh=t.closest("[data-fith]"); if(fh){ const v=fh.dataset.fith; if(v.startsWith("sick")){ const n=+v.slice(4); cfg.fitHealth="sick"; cfg.fitSickDays=n; cfg.fitSickUntil=addDays(pragueToday(),n-1); } else { cfg.fitHealth=v; delete cfg.fitSickUntil; delete cfg.fitSickDays; } saveCfg(); render(); return; } }
   { const fm=t.closest("[data-fitcm]"); if(fm){ cfg.fitCamMode=fm.dataset.fitcm; saveCfg(); render(); return; } }
