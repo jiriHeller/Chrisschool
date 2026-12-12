@@ -1127,7 +1127,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="109"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="110"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -4835,6 +4835,15 @@ const CARDS=(function(){ const out=[];
   return out; })();
 const CARD_BY={}; CARDS.forEach((c,i)=>{ c.no=i+1; CARD_BY[c.id]=c; });
 function cardsOwned(){ PET.cards=PET.cards||{}; return PET.cards; }
+/* vývoj karet: Lv1 → Lv5 (4 vylepšení), pak Zlatá, pak Vzácná (extra) */
+const CARD_UP=[null,null,{c:40},{c:80},{c:150},{c:250}], CARD_GOLD={c:300,g:3}, CARD_X={g:5,fit:20};
+function cardStage(o){ o=o||{}; return o.x?7:o.g?6:(o.lv||1); }
+function cardStageName(o){ o=o||{}; return o.x?"Vzácná ✦ extra":o.g?"Zlatá":"Lv "+(o.lv||1); }
+function cardPower(c,o){ o=o||{}; const R=CARD_RAR[c.rar()]; return 20+R[4]*10+((o.lv||1)-1)*20+(o.g?60:0)+(o.x?120:0); }
+function cardNext(o){ o=o||{}; if(o.x) return null; if(o.g) return {k:"x",t:"Vzácná ✦ extra",g:CARD_X.g,fit:CARD_X.fit}; const lv=o.lv||1; if(lv<5) return {k:"lv",t:"Lv "+(lv+1),c:CARD_UP[lv+1].c}; return {k:"g",t:"Zlatá karta",c:CARD_GOLD.c,g:CARD_GOLD.g}; }
+function cardCanUp(n){ if(!n) return false; const fit=((PET.fit||{}).done||0); return (PET.coins||0)>=(n.c||0)&&(PET.gold||0)>=(n.g||0)&&fit>=(n.fit||0); }
+function cardNeedTxt(n){ const p=[]; if(n.c) p.push(n.c+" mincí"); if(n.g) p.push(n.g+" "+(n.g===1?"zlatá hvězda":n.g<5?"zlaté hvězdy":"zlatých hvězd")); if(n.fit) p.push(n.fit+" tréninků celkem"); return p.join(" + "); }
+function cardUpgrade(id){ const o=cardsOwned()[id], n=cardNext(o); if(!o||!cardCanUp(n)) return false; if(n.c) PET.coins-=n.c; if(n.g) PET.gold-=n.g; if(n.k==="lv") o.lv=(o.lv||1)+1; else if(n.k==="g") o.g=1; else o.x=1; savePet(); return n; }
 function cardCheck(){ if(!PET||!PET.name) return; const own=cardsOwned(); let fresh=[];
   CARDS.forEach(c=>{ if(!own[c.id]){ let ok=false; try{ ok=c.ok(); }catch(e){} if(ok){ own[c.id]={d:pragueToday()}; fresh.push(c); } } });
   if(fresh.length){ savePet(); if(PET.cardsInit) setTimeout(()=>toast("Nová karta do sbírky: "+fresh.map(c=>c.n).join(", ")+"!"),2000); }
@@ -4844,10 +4853,10 @@ function cardsHtml(){
   cardCheck(); const own=cardsOwned(), n=Object.keys(own).filter(id=>CARD_BY[id]).length;
   const sec=CARD_SERIES.map(([k,nm])=>{ const cs=CARDS.filter(c=>c.s===k), got=cs.filter(c=>own[c.id]).length;
     return '<div class="ish-sec"><h4>'+nm+' <span>'+got+' / '+cs.length+'</span></h4><div class="cgrid">'+cs.map(c=>{ const o=own[c.id], R=CARD_RAR[c.rar()];
-      return o?'<button type="button" class="ccard" style="--c1:'+R[1]+';--c2:'+R[2]+'" data-cardopen="'+c.id+'" data-tip="'+esc(R[0]+" karta. "+c.d())+'"><span class="cc-no">#'+String(c.no).padStart(2,"0")+'</span>'+(o.from?'<span class="cc-fr" title="Od kamaráda">🤝</span>':"")+'<div class="cc-art">'+cardArtHtml(c)+'</div><b>'+esc(c.n)+'</b><small>'+"◆".repeat(R[4])+'</small></button>'
+      return o?'<button type="button" class="ccard'+(o.x?" cx":o.g?" cg":" lv"+(o.lv||1))+'" style="--c1:'+R[1]+';--c2:'+R[2]+'" data-cardopen="'+c.id+'" data-tip="'+esc(R[0]+" karta, "+cardStageName(o)+". "+c.d())+'"><span class="cc-no">#'+String(c.no).padStart(2,"0")+'</span><span class="cc-pw">'+cardPower(c,o)+'</span>'+(o.from?'<span class="cc-fr" title="Od kamaráda">🤝</span>':"")+'<div class="cc-art">'+cardArtHtml(c)+'</div><b>'+esc(c.n)+'</b><small>'+(o.x?"✦ VZÁCNÁ ✦":o.g?"★ ZLATÁ ★":"●".repeat(o.lv||1)+"○".repeat(5-(o.lv||1)))+'</small></button>'
         :'<div class="ccard lock" data-tip="'+esc("Zatím zamčeno. "+c.d())+'"><span class="cc-no">#'+String(c.no).padStart(2,"0")+'</span><div class="cc-art"><span class="cc-em">❔</span></div><b>???</b><small>'+esc(c.d())+'</small></div>'; }).join("")+'</div></div>'; }).join("");
   return '<div class="ishop cards"><div class="ish-h"><h3>Sbírka karet <span class="cc-cnt">'+n+' / '+CARDS.length+'</span></h3><button type="button" class="btn small primary" data-cardcode data-tip="Kamarád ti poslal kód karty? Zadej ho tady a karta se ti přidá do sbírky.">🔑 Mám kód od kamaráda</button></div>'+
-    '<p class="ish-hint">Karty získáváš za úspěchy. Klepni na svou kartu: můžeš ji poslat jako obrázek, nebo kamarádovi dát její kód. Kamarád si ji pak přidá do sbírky ve svém Portálu školáka.</p>'+sec+'</div>';
+    '<p class="ish-hint">Karty získáváš za úspěchy. Každou kartu můžeš vylepšit: Lv 1 → Lv 5, pak <b>zlatá</b> a nakonec <b>vzácná ✦ extra</b>. Klepni na kartu: vylepšíš ji, pošleš jako obrázek, nebo dáš kamarádovi kód. Kamarád si ji pak přidá do sbírky ve svém Portálu školáka.</p>'+sec+'</div>';
 }
 /* kód karty: 4 znaky (číslo karty + náhoda) + kontrolní znak */
 const CC_ALPH="23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -4862,15 +4871,15 @@ function wrapLines(g,text,max){ const w=text.split(" "), out=[]; let line=""; w.
 function cardBlob(c){
   return new Promise(function(resolve,reject){
     const W=1080,H=1512,cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d");
-    const F='-apple-system,"SF Pro Rounded","Segoe UI",Roboto,sans-serif', R=CARD_RAR[c.rar()], o=cardsOwned()[c.id]||{}, ti=R[4]-1;
+    const F='-apple-system,"SF Pro Rounded","Segoe UI",Roboto,sans-serif', o=cardsOwned()[c.id]||{}, R0=CARD_RAR[c.rar()], R=o.x?["Vzácná ✦ extra","#FFB8F0","#6A3FD1","#F3ECFF",R0[4]]:o.g?["Zlatá","#FFE07A","#B07800","#FFF6D6",R0[4]]:R0, lv=o.lv||1, ti=o.x||o.g?4:Math.max(R0[4]-1,lv-1);
     function rr(x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }
     function txt(t,x,y,size,weight,color,align){ g.font=(weight||"700")+" "+size+"px "+F; g.fillStyle=color||"#2D1B3D"; g.textAlign=align||"left"; g.fillText(t,x,y); }
     g.save(); rr(0,0,W,H,60); g.clip();
-    const fr=g.createLinearGradient(0,0,W,H); fr.addColorStop(0,R[1]); fr.addColorStop(.5,R[2]); fr.addColorStop(1,R[1]); g.fillStyle=fr; g.fillRect(0,0,W,H);
-    const holo=["#FF8AD8","#FFE47A","#7CF5C4","#7CC4FF","#C59BFF"]; g.globalAlpha=ti===0?.12:.28; for(let k=-H;k<W+H;k+=70){ g.fillStyle=holo[((k/70+40)%5)|0]; g.beginPath(); g.moveTo(k,0); g.lineTo(k+34,0); g.lineTo(k+34-H*.6,H); g.lineTo(k-H*.6,H); g.closePath(); g.fill(); } g.globalAlpha=1;
+    const fr=g.createLinearGradient(0,0,W,H); if(o.x){ ["#FF8AD8","#FFE47A","#7CF5C4","#7CC4FF","#C59BFF","#FF8AD8"].forEach((cc,i,a)=>fr.addColorStop(i/(a.length-1),cc)); } else if(o.g){ fr.addColorStop(0,"#FFF1A8"); fr.addColorStop(.3,"#E3A500"); fr.addColorStop(.55,"#FFE07A"); fr.addColorStop(.8,"#B07800"); fr.addColorStop(1,"#FFF1A8"); } else { fr.addColorStop(0,R[1]); fr.addColorStop(.5,R[2]); fr.addColorStop(1,R[1]); } g.fillStyle=fr; g.fillRect(0,0,W,H);
+    const holo=["#FF8AD8","#FFE47A","#7CF5C4","#7CC4FF","#C59BFF"]; g.globalAlpha=o.x?.5:o.g?.22:[.1,.18,.26,.34,.42][Math.min(4,ti)]; for(let k=-H;k<W+H;k+=70){ g.fillStyle=holo[((k/70+40)%5)|0]; g.beginPath(); g.moveTo(k,0); g.lineTo(k+34,0); g.lineTo(k+34-H*.6,H); g.lineTo(k-H*.6,H); g.closePath(); g.fill(); } g.globalAlpha=1;
     const ip=g.createLinearGradient(0,40,0,H-40); ip.addColorStop(0,"#FFFFFF"); ip.addColorStop(1,R[3]); g.fillStyle=ip; rr(34,34,W-68,H-68,40); g.fill();
     const sname=(CARD_SERIES.find(x=>x[0]===c.s)||["",""])[1];
-    txt(sname.toUpperCase(),78,110,30,"800",R[2]); txt("#"+String(c.no).padStart(2,"0"),W-78,110,40,"900",R[2],"right");
+    txt(sname.toUpperCase()+" · "+cardStageName(o).toUpperCase(),78,110,30,"800",R[2]); txt("SÍLA "+cardPower(c,o),W-78,110,40,"900",R[2],"right");
     g.font="800 74px "+F; let nm=c.n; while(g.measureText(nm).width>920&&nm.length>3) nm=nm.slice(0,-2)+"…"; txt(nm,78,196,74,"800");
     const px=72,py=236,pw=936,ph=720; g.fillStyle=R[2]; rr(px-10,py-10,pw+20,ph+20,30); g.fill();
     const bgA=g.createRadialGradient(W/2,py+ph*.45,40,W/2,py+ph*.45,620); bgA.addColorStop(0,"#FFFFFF"); bgA.addColorStop(1,R[1]); g.save(); rr(px,py,pw,ph,22); g.clip(); g.fillStyle=bgA; g.fillRect(px,py,pw,ph);
@@ -4879,7 +4888,7 @@ function cardBlob(c){
       const sh=g.createLinearGradient(px,py,px+pw,py+ph); sh.addColorStop(.45,"rgba(255,255,255,0)"); sh.addColorStop(.5,"rgba(255,255,255,.3)"); sh.addColorStop(.55,"rgba(255,255,255,0)"); g.fillStyle=sh; g.fillRect(px,py,pw,ph);
       g.font="600 38px "+F; const lines=wrapLines(g,c.d(),900).slice(0,3); lines.forEach((l,i)=>txt(l,W/2,1040+i*52,38,"600","#4A3A60","center"));
       if(o.from) txt("🤝 Karta od kamaráda",W/2,1230,34,"800",R[2],"center"); else if(o.d) txt("Získáno "+(+o.d.slice(8,10))+". "+(+o.d.slice(5,7))+". "+o.d.slice(0,4),W/2,1230,32,"700","#7A6A8E","center");
-      txt("◆".repeat(R[4])+" "+R[0],78,1410,36,"900",R[2]); txt("č. "+String(c.no).padStart(2,"0")+" / "+CARDS.length,W-78,1410,30,"800","#7A6A8E","right");
+      txt(o.x?"✦ Vzácná extra":o.g?"★ Zlatá karta":"●".repeat(lv)+"○".repeat(5-lv)+"  Lv "+lv+" · "+R0[0],78,1410,36,"900",R[2]); txt("č. "+String(c.no).padStart(2,"0")+" / "+CARDS.length,W-78,1410,30,"800","#7A6A8E","right");
       txt("Portál školáka · sběratelská karta",W/2,1462,22,"700","#A090B4","center");
       g.restore(); cv.toBlob(b=>b?resolve(b):reject(new Error("blob")),"image/png"); };
     if(c.art.an){ const keep=PET.kind; PET.kind=c.art.an; let svg; const kw=pigNoWear; pigNoWear=true; pigInline=true; try{ svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="25 12 370 262" width="1360" height="963">'+(c.art.an==="pig"?pigSvg("happy",3,null,"cb",true):animalSvg(c.art.an,"happy",3,null,"cb"))+'</svg>'; } finally{ PET.kind=keep; pigNoWear=kw; pigInline=false; }
@@ -4887,6 +4896,11 @@ function cardBlob(c){
     else { g.textAlign="center"; g.font="380px "+F; g.fillText(c.art.em,W/2,py+ph/2+130); if(c.art.num){ g.fillStyle="#fff"; g.strokeStyle=R[2]; g.lineWidth=14; g.font="900 170px "+F; g.strokeText(String(c.art.num),W/2+230,py+ph-70); g.fillText(String(c.art.num),W/2+230,py+ph-70); } finish(); }
   });
 }
+function cardUpHtml(id){ const o=cardsOwned()[id]||{}, n=cardNext(o), st=cardStage(o);
+  const track='<div class="cup-track">'+["Lv1","Lv2","Lv3","Lv4","Lv5","Zlatá","Vzácná"].map((l,i)=>'<span class="'+(i<st?"on":"")+(i===5?" g":i===6?" x":"")+'">'+l+'</span>').join("")+'</div>';
+  if(!n) return '<div class="cup">'+track+'<p class="hint">Tahle karta je na nejvyšší úrovni. Paráda!</p></div>';
+  const ok=cardCanUp(n);
+  return '<div class="cup">'+track+'<p class="hint">Další stupeň: <b>'+n.t+'</b> – potřebuješ '+cardNeedTxt(n)+'.</p><button type="button" class="btn'+(ok?" primary":"")+' big" data-ccup'+(ok?"":" disabled")+'>'+(ok?"⬆️ Vylepšit na "+n.t:"🔒 Zatím nemáš dost")+'</button></div>'; }
 function openCard(id){
   const c=CARD_BY[id]; if(!c) return; const ov=document.createElement("div"); ov.className="overlay share-ov";
   ov.innerHTML='<div class="sheet"><h2>'+esc(c.n)+'</h2><p>Chystám kartu…</p></div>'; document.body.appendChild(ov);
@@ -4894,8 +4908,9 @@ function openCard(id){
   cardBlob(c).then(blob=>{ const url=URL.createObjectURL(blob), file=(()=>{ try{ return new File([blob],"karta-"+c.no+".png",{type:"image/png"}); }catch(e){ return null; } })();
     const canShare=!!(file&&navigator.canShare&&navigator.canShare({files:[file]}));
     ov.querySelector(".sheet").innerHTML='<h2>'+esc(c.n)+'</h2><div class="cardwrap"><img alt="Karta '+esc(c.n)+'" src="'+url+'"></div>'+
-      '<div class="row">'+(canShare?'<button type="button" class="btn primary big" data-shgo>📤 Poslat obrázek</button>':'<a class="btn primary big" download="karta-'+c.no+'.png" href="'+url+'">⬇️ Uložit obrázek</a>')+'<button type="button" class="btn primary big" data-ccgive>🤝 Kód pro kamaráda</button><button type="button" class="btn big" data-shclose>Zavřít</button></div><div class="cc-code"></div>';
+      '<div class="row">'+(canShare?'<button type="button" class="btn primary big" data-shgo>📤 Poslat obrázek</button>':'<a class="btn primary big" download="karta-'+c.no+'.png" href="'+url+'">⬇️ Uložit obrázek</a>')+'<button type="button" class="btn primary big" data-ccgive>🤝 Kód pro kamaráda</button><button type="button" class="btn big" data-shclose>Zavřít</button></div><div class="cc-code"></div>'+cardUpHtml(c.id);
     const go=ov.querySelector("[data-shgo]"); if(go) go.addEventListener("click",e=>{ e.stopPropagation(); navigator.share({files:[file],title:c.n,text:"Mám novou kartu do sbírky: "+c.n+"!"}).catch(()=>{}); });
+    const ub=ov.querySelector("[data-ccup]"); if(ub) ub.addEventListener("click",e=>{ e.stopPropagation(); const n=cardUpgrade(c.id); if(!n){ toast("Na vylepšení ještě nemáš dost."); return; } ov.remove(); toast(n.k==="x"?"✦ Máš VZÁCNOU kartu "+c.n+"!":n.k==="g"?"★ "+c.n+" je teď ZLATÁ karta!":c.n+" povýšila na "+n.t+"!"); render(); setTimeout(()=>openCard(c.id),400); });
     ov.querySelector("[data-ccgive]").addEventListener("click",e=>{ e.stopPropagation(); const code=cardCode(c.id);
       ov.querySelector(".cc-code").innerHTML='<div class="ccode">'+code+'</div><p class="hint">Řekni nebo pošli tenhle kód kamarádovi. Ve svém Portálu školáka otevře Karty → „Mám kód od kamaráda“ a karta se mu přidá. Ty ji máš dál.</p>'; });
   }).catch(()=>{ ov.querySelector(".sheet").innerHTML='<h2>Karta se nepovedla</h2><div class="row"><button type="button" class="btn" data-shclose>Zavřít</button></div>'; });
@@ -5120,6 +5135,21 @@ button[data-tip]{-webkit-touch-callout:none}
 .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:.55rem}
 .ccard{position:relative;display:flex;flex-direction:column;align-items:center;gap:.1rem;padding:.45rem .35rem .4rem;border-radius:.9rem;border:3px solid var(--c2,#999);background:linear-gradient(160deg,#fff 55%,var(--c1,#eee));color:#2D1B3D;font:inherit;text-align:center;min-height:150px;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.15)}
 .ccard b{font-size:.8rem;line-height:1.15}
+.ccard .cc-pw{position:absolute;top:.25rem;right:.4rem;font-size:.62rem;font-weight:900;color:var(--c2)}
+.ccard.lv3,.ccard.lv4{box-shadow:0 0 0 2px rgba(255,255,255,.6),0 3px 0 rgba(0,0,0,.15)}
+.ccard.lv5{box-shadow:0 0 0 3px #fff,0 0 12px var(--c1),0 3px 0 rgba(0,0,0,.15)}
+.ccard.cg{border-color:#C99300;background:linear-gradient(135deg,#FFF6D6 0%,#FFE07A 35%,#FFF6D6 50%,#E3A500 75%,#FFF1A8 100%);background-size:220% 220%;animation:cshine 4s ease-in-out infinite}
+.ccard.cg small,.ccard.cg .cc-no,.ccard.cg .cc-pw{color:#8A5A00}
+.ccard.cx{border-color:transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(135deg,#FF8AD8,#FFE47A,#7CF5C4,#7CC4FF,#C59BFF,#FF8AD8) border-box;background-size:100% 100%,300% 300%;animation:cshine 3s linear infinite;box-shadow:0 0 14px rgba(197,155,255,.8)}
+.ccard.cx small{color:#6A3FD1;font-weight:900}
+@keyframes cshine{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+@media (prefers-reduced-motion:reduce){.ccard.cg,.ccard.cx{animation:none}}
+.cup{margin-top:.6rem;text-align:center}
+.cup-track{display:flex;gap:.2rem;justify-content:center;flex-wrap:wrap;margin:.2rem 0 .4rem}
+.cup-track span{font-size:.72rem;font-weight:800;padding:.15rem .45rem;border-radius:99px;background:#EEE;color:#888}
+.cup-track span.on{background:#12201B;color:#D4FF3A}
+.cup-track span.g.on{background:#E3A500;color:#fff}
+.cup-track span.x.on{background:linear-gradient(90deg,#FF8AD8,#7CC4FF,#C59BFF);color:#fff}
 .ccard small{font-size:.7rem;color:var(--c2);letter-spacing:.05em}
 .ccard .cc-no{position:absolute;top:.25rem;left:.4rem;font-size:.65rem;font-weight:800;color:var(--c2)}
 .ccard .cc-fr{position:absolute;top:.15rem;right:.3rem;font-size:.8rem}
