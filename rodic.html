@@ -10,7 +10,6 @@
 <meta name="apple-mobile-web-app-title" content="Parťák – rodič">
 <meta name="theme-color" content="#12201B">
 <link rel="apple-touch-icon" href="rodic-icon-180.png?v=2">
-<link rel="manifest" href="manifest-rodic.json">
 <meta name="apple-mobile-web-app-title" content="Parťák rodič">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="icon" type="image/svg+xml" href="rodic-favicon.svg">
@@ -95,7 +94,7 @@ async function send(patch,okMsg){
 }
 function draw(){
   const app=$("#app");
-  if(err==="key"){ app.innerHTML='<header><h1><img src="rodic-favicon.svg" alt="" width="30" height="30" style="vertical-align:-7px;margin-right:.45rem;border-radius:7px">Školní parťák</h1></header><div class="err"><b>Chybí klíč.</b><br>Otevři odkaz, který ti poslal iPad (Nastavení → Rodič v telefonu → Poslat odkaz do telefonu).</div>'; return; }
+  if(err==="key"){ app.innerHTML='<header><h1><img src="rodic-favicon.svg" alt="" width="30" height="30" style="vertical-align:-7px;margin-right:.45rem;border-radius:7px">Školní parťák</h1></header><div class="err"><b>Chybí klíč.</b><br>Otevři odkaz, který ti poslal iPad (Nastavení → Rodič v telefonu → Poslat odkaz do telefonu). Nebo ho sem vlož:</div><div class="card"><input type="text" id="kin" placeholder="Vlož odkaz z iPadu" autocomplete="off" autocapitalize="off"><div class="row"><button class="btn p" id="kbtn" type="button">Připojit</button></div></div>'; const kb=document.getElementById("kbtn"); if(kb) kb.onclick=()=>{ const m=(document.getElementById("kin").value||"").match(/[a-f0-9]{32}/); if(!m){ toast("V odkazu chybí klíč."); return; } K=m[0]; try{ localStorage.setItem("pp.k",K); }catch(e){} location.hash="k="+K; location.reload(); }; return; }
   if(err==="nostore"){ app.innerHTML='<header><h1><img src="rodic-favicon.svg" alt="" width="30" height="30" style="vertical-align:-7px;margin-right:.45rem;border-radius:7px">Školní parťák</h1></header><div class="err"><b>Server teď nemá připojenou databázi.</b><br>Zkus to za chvíli znovu. Když to nepomůže, ozvi se správci aplikace.</div>'; return; }
   const S=D&&D.snap, P=(D&&D.patch)||{};
   if(!S){ app.innerHTML='<header><h1><img src="rodic-favicon.svg" alt="" width="30" height="30" style="vertical-align:-7px;margin-right:.45rem;border-radius:7px">Školní parťák</h1><button onclick="location.reload()">↻</button></header>'+(err?'<div class="err">Nepodařilo se načíst data'+(err==="offline"?" – jsi offline?":"")+'.</div>':'<div class="card"><h2>Čekám na první data</h2><p class="muted">iPad zatím nic neposlal. Otevři na iPadu Školního parťáka – data se pošlou do pár vteřin.</p></div>'); return; }
