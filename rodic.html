@@ -7,14 +7,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Parťák – rodič">
 <meta name="theme-color" content="#12201B">
 <link rel="apple-touch-icon" href="rodic-icon-180.png?v=2">
-<meta name="apple-mobile-web-app-title" content="Parťák rodič">
+<meta name="apple-mobile-web-app-title" content="Portál rodič">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="icon" type="image/svg+xml" href="rodic-favicon.svg">
 
-<title>Školní parťák – rodič</title>
+<title>Portál školáka – rodič</title>
 <style>
 @font-face{font-family:'Titan One';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/TitanOne-latinext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1E00-1E9F}
 @font-face{font-family:'Titan One';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/TitanOne-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
@@ -96,10 +95,10 @@ async function send(patch,okMsg){
 }
 function draw(){
   const app=$("#app");
-  if(err==="key"){ app.innerHTML='<header><h1><img src="rodic-favicon.svg" alt="" width="30" height="30" style="vertical-align:-7px;margin-right:.45rem;border-radius:7px">Školní parťák</h1></header><div class="err"><b>Chybí klíč.</b><br>Otevři odkaz, který ti poslal iPad (Nastavení → Rodič v telefonu → Poslat odkaz do telefonu). Nebo ho sem vlož:</div><div class="card"><input type="text" id="kin" placeholder="Vlož odkaz z iPadu" autocomplete="off" autocapitalize="off"><div class="row"><button class="btn p" id="kbtn" type="button">Připojit</button></div></div>'; const kb=document.getElementById("kbtn"); if(kb) kb.onclick=()=>{ const m=(document.getElementById("kin").value||"").match(/[a-f0-9]{32}/); if(!m){ toast("V odkazu chybí klíč."); return; } K=m[0]; try{ localStorage.setItem("pp.k",K); }catch(e){} location.hash="k="+K; location.reload(); }; return; }
-  if(err==="nostore"){ app.innerHTML='<header><h1><img src="rodic-favicon.svg" alt="" width="30" height="30" style="vertical-align:-7px;margin-right:.45rem;border-radius:7px">Školní parťák</h1></header><div class="err"><b>Server teď nemá připojenou databázi.</b><br>Zkus to za chvíli znovu. Když to nepomůže, ozvi se správci aplikace.</div>'; return; }
+  if(err==="key"){ app.innerHTML='<header><h1><img src="rodic-favicon.svg" alt="" width="30" height="30" style="vertical-align:-7px;margin-right:.45rem;border-radius:7px">Portál školáka</h1></header><div class="err"><b>Chybí klíč.</b><br>Otevři odkaz, který ti poslal iPad (Nastavení → Rodič v telefonu → Poslat odkaz do telefonu). Nebo ho sem vlož:</div><div class="card"><input type="text" id="kin" placeholder="Vlož odkaz z iPadu" autocomplete="off" autocapitalize="off"><div class="row"><button class="btn p" id="kbtn" type="button">Připojit</button></div></div>'; const kb=document.getElementById("kbtn"); if(kb) kb.onclick=()=>{ const m=(document.getElementById("kin").value||"").match(/[a-f0-9]{32}/); if(!m){ toast("V odkazu chybí klíč."); return; } K=m[0]; try{ localStorage.setItem("pp.k",K); }catch(e){} location.hash="k="+K; location.reload(); }; return; }
+  if(err==="nostore"){ app.innerHTML='<header><h1><img src="rodic-favicon.svg" alt="" width="30" height="30" style="vertical-align:-7px;margin-right:.45rem;border-radius:7px">Portál školáka</h1></header><div class="err"><b>Server teď nemá připojenou databázi.</b><br>Zkus to za chvíli znovu. Když to nepomůže, ozvi se správci aplikace.</div>'; return; }
   const S=D&&D.snap, P=(D&&D.patch)||{};
-  if(!S){ app.innerHTML='<header><h1><img src="rodic-favicon.svg" alt="" width="30" height="30" style="vertical-align:-7px;margin-right:.45rem;border-radius:7px">Školní parťák</h1><button onclick="location.reload()">↻</button></header>'+(err?'<div class="err">Nepodařilo se načíst data'+(err==="offline"?" – jsi offline?":"")+'.</div>':'<div class="card"><h2>Čekám na první data</h2><p class="muted">iPad zatím nic neposlal. Otevři na iPadu Školního parťáka – data se pošlou do pár vteřin.</p></div>'); return; }
+  if(!S){ app.innerHTML='<header><h1><img src="rodic-favicon.svg" alt="" width="30" height="30" style="vertical-align:-7px;margin-right:.45rem;border-radius:7px">Portál školáka</h1><button onclick="location.reload()">↻</button></header>'+(err?'<div class="err">Nepodařilo se načíst data'+(err==="offline"?" – jsi offline?":"")+'.</div>':'<div class="card"><h2>Čekám na první data</h2><p class="muted">iPad zatím nic neposlal. Otevři na iPadu Portál školáka – data se pošlou do pár vteřin.</p></div>'); return; }
   const W=S.week||{}, F=S.fit||{}, name=S.child||"Dítě", boy=S.boy!==false;
   const stale=Date.now()-(S.srvAt||S.at)>36*3600*1000;
   let h='<header><div><h1><img src="rodic-favicon.svg" alt="" width="30" height="30" style="vertical-align:-7px;margin-right:.45rem;border-radius:7px">'+esc(name)+'</h1><div class="sub">aktualizováno '+ago(S.srvAt||S.at)+'</div></div><button aria-label="Obnovit" id="rl">↻</button></header>';

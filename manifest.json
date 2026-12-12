@@ -1,6 +1,6 @@
 {
-  "name": "Školní parťák",
-  "short_name": "Parťák",
+  "name": "Portál školáka",
+  "short_name": "Portál školáka",
   "description": "Rozvrh a příprava věcí do školy pro 3. třídu",
   "lang": "cs",
   "start_url": "./index.html",

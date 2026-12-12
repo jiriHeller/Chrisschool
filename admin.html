@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>Správa uživatelů – Školní parťák</title>
+<title>Správa uživatelů – Portál školáka</title>
 <style>
 @font-face{font-family:Titan;font-display:swap;src:url(fonts/TitanOne-latinext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1E00-1E9F}
 @font-face{font-family:Titan;font-display:swap;src:url(fonts/TitanOne-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
@@ -75,7 +75,7 @@ function toast(m){ const d=document.createElement("div"); d.className="toast"; d
 async function api(a,b){ const r=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({a,token},b||{}))}); let j={}; try{ j=await r.json(); }catch(e){} if(!r.ok){ const e=new Error(j.error||("Chyba "+r.status)); e.status=r.status; throw e; } return j; }
 
 function loginView(msg){
-  $app.innerHTML='<div class="login"><img src="favicon.svg" alt="" width="56" height="56" style="display:block;margin:0 auto .7rem;border-radius:13px"><h1>Správa uživatelů</h1><p class="mut">Přihlas se účtem správce Školního parťáka.</p><form id="lf"><label>E-mail</label><input name="email" type="email" autocomplete="email" required><label>Heslo</label><input name="pass" type="password" autocomplete="current-password" required><div class="err">'+esc(msg||"")+'</div><button class="btn p" type="submit">Přihlásit</button></form></div>';
+  $app.innerHTML='<div class="login"><img src="favicon.svg" alt="" width="56" height="56" style="display:block;margin:0 auto .7rem;border-radius:13px"><h1>Správa uživatelů</h1><p class="mut">Přihlas se účtem správce Portálu školáka.</p><form id="lf"><label>E-mail</label><input name="email" type="email" autocomplete="email" required><label>Heslo</label><input name="pass" type="password" autocomplete="current-password" required><div class="err">'+esc(msg||"")+'</div><button class="btn p" type="submit">Přihlásit</button></form></div>';
   document.getElementById("lf").onsubmit=async e=>{ e.preventDefault(); const f=e.target.elements; try{ const j=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({a:"login",email:f.email.value,pass:f.pass.value})}).then(async r=>{ const x=await r.json(); if(!r.ok) throw new Error(x.error); return x; });
       if(!j.parent.admin) return loginView("Tento účet není správce."); token=j.token; sessionStorage.setItem("adm.token",token); load(); }catch(x){ loginView(x.message); } };
 }
@@ -141,7 +141,7 @@ document.addEventListener("click",async e=>{ const t=e.target.closest("[data-tab
     if(d.invdel){ if(!confirm("Zrušit pozvánku "+d.invdel+"?")) return; await api("adm_invdel",{code:d.invdel}); const j=await api("invites"); INV=j.invites; render(); return; }
     if(d.import){ const f=document.getElementById("impf2").files[0]; if(!f) return toast("Vyber soubor s exportem."); if(!confirm("Data z exportu přepíšou účty a zálohy dětí na tomto serveru. Pokračovat?")) return; const dump=JSON.parse(await f.text()); const j=await api("import",{dump}); toast("Nahráno "+j.keys+" položek."); return load(); }
     if(d.export){ const j=await api("adm_export"); const blob=new Blob([JSON.stringify(j)],{type:"application/json"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="partak-export-"+new Date().toISOString().slice(0,10)+".json"; document.body.appendChild(a); a.click(); a.remove(); toast("Export stažen ("+j.keys.length+" položek)."); return; }
-    if(d.copy){ const link=location.origin+"/?pozvanka="+d.copy; if(navigator.share) navigator.share({title:"Pozvánka do Školního parťáka",text:"Pozvánkový kód: "+d.copy,url:link}).catch(()=>{}); else { await navigator.clipboard.writeText(link).catch(()=>{}); toast("Odkaz zkopírován."); } return; }
+    if(d.copy){ const link=location.origin+"/?pozvanka="+d.copy; if(navigator.share) navigator.share({title:"Pozvánka do Portálu školáka",text:"Pozvánkový kód: "+d.copy,url:link}).catch(()=>{}); else { await navigator.clipboard.writeText(link).catch(()=>{}); toast("Odkaz zkopírován."); } return; }
   }catch(x){ toast(x.message); if(x.status===401) loginView("Přihlášení vypršelo."); }
 });
 function importView(msg){
