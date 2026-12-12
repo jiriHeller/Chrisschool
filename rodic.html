@@ -113,7 +113,7 @@ function draw(){
     let d='<div class="card today"><h2>📌 Dnes <span class="muted" style="font-weight:600;text-transform:none;letter-spacing:0">'+wd(todayPrague())+' '+dshort(todayPrague())+'</span></h2>';
     if(!fresh) d+='<p class="muted">Dnes iPad zatím nic neposlal. Jakmile '+(boy?"Chris":"dítě")+' otevře aplikaci s internetem, objeví se tu, co dnes dělal'+(boy?"":"a")+'.</p>';
     else {
-      d+='<div class="kv"><div><b>'+T.length+'</b><span>'+(T.length===1?"test":T.length>=2&&T.length<=4?"testy":"testů")+' dnes</span></div><div><b class="pct '+pc(avg)+'">'+(avg==null?"–":avg+" %")+'</b><span>průměr</span></div><div><b>'+(Dy.pauses||0)+(Dy.train?" + ✓":"")+'</b><span>'+(Dy.train?"pauzy + trénink":"pohybové pauzy")+'</span></div></div>';
+      d+='<div class="kv"><div><b>'+T.length+'</b><span>'+(T.length===1?"test":T.length>=2&&T.length<=4?"testy":"testů")+' dnes</span></div><div><b class="pct '+pc(avg)+'">'+(avg==null?"–":avg+" %")+'</b><span>průměr</span></div><div><b>'+(Dy.pauses||0)+(Dy.train?" + ✓":"")+'</b><span>'+(Dy.train?"tréninky + trénink dne":"tréninky")+'</span></div></div>';
       d+=T.length?'<ul class="l">'+T.map(x=>'<li><span>'+esc(x.t)+(x.n?' <em>'+x.n+' otázek</em>':'')+'</span><span class="pct '+(x.pct!=null?pc(x.pct):"")+'">'+(x.pct!=null?x.pct+" %":(x.ok||0)+" správně")+'</span></li>').join("")+'</ul>':'<p class="muted">Dnes zatím žádný test.</p>';
       const bits=[]; if(dl) bits.push('Test dne '+(dl.ok)+'/'+dl.n); else bits.push('Test dne zatím ne'); if(Dy.mood&&Dy.mood.v) bits.push('nálada '+face(Dy.mood.v)+' '+esc(Dy.mood.n||""));
       d+='<p class="muted">'+bits.join(' · ')+'</p>';
@@ -139,9 +139,9 @@ function draw(){
   h+='<div class="card"><h2>📝 Poslední testy</h2>'+((S.recent||[]).length?'<ul class="l">'+S.recent.slice(0,12).map(x=>'<li><span>'+esc(x.t)+' <em>'+dshort(x.d)+'</em></span><span class="pct '+pc(x.pct)+'">'+x.pct+' %</span></li>').join("")+'</ul>':'<p class="muted">Zatím žádné testy.</p>')+'</div>';
   // sport
   const nm=F.names||{}, wk=F.wk||{};
-  h+='<div class="card"><h2>🏃 Sport</h2><div class="kv"><div><b>'+(F.done||0)+'</b><span>pauz celkem</span></div><div><b>'+(F.every?(F.since||0)+"/"+F.every:"vyp.")+'</b><span>testů od pauzy</span></div><div><b>'+(F.train?"✓":"–")+'</b><span>trénink dnes</span></div></div>'+
+  h+='<div class="card"><h2>🏃 Sport</h2><div class="kv"><div><b>'+(F.done||0)+'</b><span>pauz celkem</span></div><div><b>'+(F.every?(F.since||0)+"/"+F.every:"vyp.")+'</b><span>testů od tréninku</span></div><div><b>'+(F.train?"✓":"–")+'</b><span>trénink dnes</span></div></div>'+
     (Object.keys(wk).length?'<h3>Tento týden</h3><div class="chips">'+Object.entries(wk).map(([k,v])=>'<span>'+((nm[k]||[])[1]||"")+' <b>'+v+((nm[k]||[])[2]||"×")+'</b> '+esc(((nm[k]||[])[0]||k).toLowerCase())+'</span>').join("")+'</div>':'<p class="muted">Tento týden zatím bez cvičení.</p>')+
-    '<h3>Pohybová pauza po</h3><div class="seg">'+[[0,"Vypnuto"],[2,"2 testech"],[3,"3 testech"],[4,"4 testech"],[5,"5 testech"]].map(([v,l])=>{ const cur=P.fitEvery!=null&&P.ts>(S.ack?S.ack.patch:0)?P.fitEvery:F.every; return '<button class="btn'+(cur===v?" on":"")+'" data-fit="'+v+'">'+l+'</button>'; }).join("")+'</div>'+
+    '<h3>Trénink po</h3><div class="seg">'+[[0,"Vypnuto"],[2,"2 testech"],[3,"3 testech"],[4,"4 testech"],[5,"5 testech"]].map(([v,l])=>{ const cur=P.fitEvery!=null&&P.ts>(S.ack?S.ack.patch:0)?P.fitEvery:F.every; return '<button class="btn'+(cur===v?" on":"")+'" data-fit="'+v+'">'+l+'</button>'; }).join("")+'</div>'+
     (P.fitEvery!=null&&S.ack&&P.ts>S.ack.patch?'<p class="muted">Změna čeká, až se iPad připojí.</p>':'')+'</div>';
   // nálady
   const MO=S.mood||[], face=v=>["","😢","🙁","😐","🙂","😄"][v]||"·";
