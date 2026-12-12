@@ -1,9 +1,9 @@
 /* Portál školáka – offline cache. Při změně souborů zvyš číslo verze. */
-const CACHE = "skolni-partak-v110";
+const CACHE = "skolni-partak-v111";
 const FILES = ["./", "./index.html", "./hra.html", "./auth.js", "./look.js", "./qrcode.js", "./fonts/PlaywriteCZ-400.woff2", "./fonts/PlaywriteCZ-300.woff2", "./fonts/Inter-latin.woff2", "./fonts/Inter-latinext.woff2", "./manifest.json", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./icon-192-maskable.png", "./icon-512-maskable.png", "./favicon.svg", "./favicon-32.png",
   "./fonts/IBMPlexSans-Regular.woff2","./fonts/IBMPlexSans-Medium.woff2","./fonts/IBMPlexSans-SemiBold.woff2","./fonts/IBMPlexSans-Bold.woff2",
   "./fonts/IBMPlexMono-Medium.woff2","./fonts/IBMPlexMono-SemiBold.woff2","./fonts/TitanOne-latin.woff2","./fonts/TitanOne-latinext.woff2","./fonts/PlaywriteCZ-Regular.woff2",
-  "./pet/pig/l1.webp","./pet/pig/l2.webp","./pet/pig/l3.webp","./pet/pig/l4.webp","./pet/pig/l5.webp","./pet/pig/l6.webp","./pet/pig/l7.webp","./pet/pig/l8.webp","./pet/hero/stand.webp","./pet/hero/run1.webp","./pet/hero/run2.webp","./pet/hero/jump.webp"];
+  "./pet/pig/l1.webp","./pet/pig/l2.webp","./pet/pig/l3.webp","./pet/pig/l4.webp","./pet/pig/l5.webp","./pet/pig/l6.webp","./pet/pig/l7.webp","./pet/pig/l8.webp","./pet/hero/stand.webp","./pet/hero/run1.webp","./pet/hero/run2.webp","./pet/hero/jump.webp","./pet/cat/l1.webp","./pet/cat/l2.webp","./pet/cat/l3.webp","./pet/cat/l4.webp","./pet/cat/l5.webp","./pet/cat/l6.webp","./pet/cat/l7.webp","./pet/cat/l8.webp","./pet/cat/sad.webp","./pet/cat/eat.webp","./pet/cat/treat.webp","./pet/cat/love.webp","./pet/cat/dance.webp","./pet/cat/happy.webp","./pet/cat/squat.webp","./pet/cat/push.webp","./pet/cat/jump.webp","./pet/cat/hold.webp","./pet/cat/flamingo.webp","./pet/cat/weights.webp","./pet/cat/card.webp","./pet/cat/card-gold.webp","./pet/cat/card-rare.webp","./pet/hero/cat/stand.webp","./pet/hero/cat/run1.webp","./pet/hero/cat/run2.webp","./pet/hero/cat/jump.webp"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

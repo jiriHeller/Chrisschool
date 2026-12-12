@@ -1127,7 +1127,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="110"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="111"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -2906,7 +2906,18 @@ function animalArt(K,p){
     head:'<path d="M66 128l-6-52 48 26z" fill="'+c+'" '+AOL+'/><path d="M144 102l48-28-4 54z" fill="'+c+'" '+AOL+'/><path d="M72 116l-2-26 22 14zM160 100l22-14-2 26z" fill="#F48FA8"/>'+A_HEAD(c)+A_BLUSH,
     nose:'<ellipse cx="112" cy="204" rx="24" ry="16" fill="#F78BA2" '+AOL+'/><g fill="#B4566E"><ellipse cx="104" cy="204" rx="4" ry="6"/><ellipse cx="120" cy="204" rx="4" ry="6"/></g>', mouth:'<path d="M100 226q12 8 24 0" fill="none" stroke="#5A2A1A" stroke-width="2.4" stroke-linecap="round"/>' }; }
 }
+/* zvířátka z obrázků (Nano Banana): fáze růstu, nálady, sport, karty */
+const ANIM_BMP={cat:{dir:"pet/cat/",mood:{sad:"sad",sleep:"l1"},anim:{eat:"eat",treat:"treat",love:"love",dance:"dance",disco:"dance",happy:"happy",squat:"squat",push:"push",jump:"jump",hold:"hold"},card:{b:"card",g:"card-gold",x:"card-rare"}}};
+const ANIM_DATA={};
+function animBmpSrc(K,n){ const k=K+"/"+n; return pigInline&&ANIM_DATA[k]?ANIM_DATA[k]:ANIM_BMP[K].dir+n+".webp"; }
+function animBmpPreload(K){ const A=ANIM_BMP[K]; if(!A||A.loaded) return; A.loaded=1; const names=[1,2,3,4,5,6,7,8].map(i=>"l"+i).concat(Object.values(A.anim),Object.values(A.card)); [...new Set(names)].forEach(n=>{ try{ fetch(A.dir+n+".webp").then(r=>r.ok?r.blob():null).then(b=>{ if(!b) return; const img=new Image(), u=URL.createObjectURL(b); img.onload=()=>{ A.sz=A.sz||{}; A.sz[n]=[img.naturalWidth,img.naturalHeight]; }; img.src=u; const fr=new FileReader(); fr.onload=()=>{ ANIM_DATA[K+"/"+n]=fr.result; }; fr.readAsDataURL(b); }).catch(()=>{}); }catch(e){} }); }
+function animalBmpSvg(K,mood,lvl,anim){ const A=ANIM_BMP[K]; animBmpPreload(K); lvl=Math.min(8,Math.max(1,lvl||1));
+  const n=(anim&&A.anim[anim])||(mood==="sleep"||mood==="sad"?A.mood[mood]:"")||"l"+lvl, sz=(A.sz&&A.sz[n])||[600,700];
+  const sc=Math.min(300/sz[0],235/sz[1]), iw=sz[0]*sc, ih=sz[1]*sc, ix=195-iw/2, iy=272-ih;
+  return '<g class="pig an-'+K+' an-bmp'+(anim?" a-"+anim:"")+'"><g class="pig-body"><image href="'+animBmpSrc(K,n)+'" x="'+ix.toFixed(1)+'" y="'+iy.toFixed(1)+'" width="'+iw.toFixed(1)+'" height="'+ih.toFixed(1)+'"/></g>'+
+    (mood==="sleep"?'<g class="zzz" font-family="var(--f-game)" fill="#7C8CF8"><text x="250" y="100" font-size="22">z</text><text x="268" y="80" font-size="28">z</text><text x="290" y="56" font-size="34">Z</text></g>':"")+'</g>'; }
 function animalSvg(K,mood,lvl,anim,pfx){
+  if(ANIM_BMP[K]&&!pigVector) return animalBmpSvg(K,mood,lvl,anim);
   pfx=pfx||"an"; const P=k=>PIGP[k].replace(/§/g,pfx), A=animalArt(K,pfx);
   const sleep=mood==="sleep", sad=mood==="sad", pt=A.pawsT?"translate("+A.pawsT.tx+" "+A.pawsT.ty+") scale("+A.pawsT.s+")":"";
   const backW='<g transform="'+A.backT+'">'+wearSvg("back")+'</g>';
@@ -2924,13 +2935,23 @@ function animalSvg(K,mood,lvl,anim,pfx){
 }
 
 function animalPreview(K){ const keep=pigNoWear; pigNoWear=true; let out; try{ out='<svg viewBox="25 12 370 262" class="anprev" aria-hidden="true">'+(K==="pig"?pigSvg("happy",3,null,"pv"+K,true):animalSvg(K,"happy",3,null,"pv"+K))+'</svg>'; } finally{ pigNoWear=keep; } return out; }
+/* každé zvířátko roste samo za sebe; neaktivní čekají v PET.zoo i s hrou */
+const PET_OWN=["name","xp","stats","born","lvlUp","giftLvl","petAt","last","eq","cage","xpv2"], K_GAME_SAVE="skolni-partak.game.v1";
+function zooLevel(x){ let l=1; PET_LEVELS.forEach((v,i)=>{ if((x||0)>=v) l=i+1; }); return l; }
+function petSwitch(k){ const cur=petKind(); if(k===cur) return false; const z=PET.zoo=PET.zoo||{}, snap={};
+  PET_OWN.forEach(f=>{ if(PET[f]!==undefined) snap[f]=JSON.parse(JSON.stringify(PET[f])); });
+  try{ snap.game=JSON.parse(localStorage.getItem(K_GAME_SAVE)||"null"); }catch(e){} z[cur]=snap;
+  const nx=z[k]; PET_OWN.forEach(f=>{ delete PET[f]; });
+  if(nx){ PET_OWN.forEach(f=>{ if(nx[f]!==undefined) PET[f]=nx[f]; }); try{ if(nx.game) localStorage.setItem(K_GAME_SAVE,JSON.stringify(nx.game)); else localStorage.removeItem(K_GAME_SAVE); }catch(e){} delete z[k]; }
+  else { Object.assign(PET,{name:"",stats:{food:80,water:80,joy:80},last:Date.now(),xp:0,petAt:0,born:Date.now(),giftLvl:1,lvlUp:0,eq:{},cage:{},xpv2:1}); try{ localStorage.removeItem(K_GAME_SAVE); }catch(e){} }
+  PET.kind=k; savePet(); return true; }
 function openAnimalPick(adopt){
   const cur=petKind(), ov=document.createElement("div"); ov.className="overlay anpick-ov";
-  ov.innerHTML='<div class="sheet anpick"><h2>'+(adopt?"Vyber si zvířátko":"Změnit zvířátko")+'</h2><p class="ish-hint">'+(adopt?"Které zvířátko chceš mít? Starat se budeš o všechna stejně.":"Úroveň, zkušenosti, mince, hvězdy i všechny věci zůstanou. Jen se přenesou na nové zvířátko.")+'</p>'+
-    '<div class="angrid">'+ANIMAL_ORDER.map(k=>'<button type="button" class="ancard'+(k===cur&&!adopt?" on":"")+'" data-anpick="'+k+'">'+animalPreview(k)+'<b>'+ANIMALS[k].e+' '+ANIMALS[k].nm+'</b></button>').join("")+'</div>'+
+  ov.innerHTML='<div class="sheet anpick"><h2>'+(adopt?"Vyber si zvířátko":"Moje zvířátka")+'</h2><p class="ish-hint">'+(adopt?"Které zvířátko chceš mít? Starat se budeš o všechna stejně.":"Každé zvířátko roste samo za sebe. Nové začíná jako miminko a musíš ho vykrmit. Ostatní na tebe počkají přesně tam, kde skončila – i se svou hrou. Mince, hvězdy, věci a karty máš společné.")+'</p>'+
+    '<div class="angrid">'+ANIMAL_ORDER.map(k=>{ const z=(PET.zoo||{})[k], here=k===cur&&!adopt; const st=adopt?"":here?"teď · fáze "+petLevel():z?(z.name?esc(z.name)+" · ":"")+"fáze "+zooLevel(z.xp):"nové"; return '<button type="button" class="ancard'+(here?" on":"")+'" data-anpick="'+k+'">'+animalPreview(k)+'<b>'+ANIMALS[k].e+' '+ANIMALS[k].nm+'</b>'+(st?'<small class="an-st">'+st+'</small>':'')+'</button>'; }).join("")+'</div>'+
     '<div class="pk-foot" style="justify-content:center"><button type="button" class="btn" data-anclose>'+(adopt?"Zpět":"Nechat "+an("a"))+'</button></div></div>';
   ov.addEventListener("click",e=>{ e.stopPropagation(); const b=e.target.closest("[data-anpick]");
-    if(b){ PET.kind=b.dataset.anpick; savePet(); ov.remove(); render(); if(!adopt) toast("Teď máš "+an("a")+"! Všechno ti zůstalo."); return; }
+    if(b){ const k=b.dataset.anpick; if(adopt){ PET.kind=k; savePet(); ov.remove(); render(); return; } const had=!!(PET.zoo||{})[k]; if(petSwitch(k)){ ov.remove(); render(); toast(had?"Vítej zpátky, "+(PET.name||ANIMALS[k].nm)+"!":"Nové "+ANIMALS[k].nm.toLowerCase()+" je tady! Dej mu jméno a vykrm ho."); } else ov.remove(); return; }
     if(e.target===ov||e.target.closest("[data-anclose]")) ov.remove(); });
   document.body.appendChild(ov);
 }
@@ -3057,7 +3078,7 @@ function petHtml(){
     (petTab==="sport"?fitHtml():petTab==="shop"?shopHtml():petTab==="ward"?wardrobeHtml():petTab==="ach"?achieveHtml():petTab==="cards"?cardsHtml():(statBar("food","Sytost","#F0A030",s.food)+statBar("water","Pití","#3FA9F5",s.water)+statBar("joy","Radost","#FF5C8A",s.joy)+lvlBar+
     '<h4>Zásoby</h4><div class="pitems">'+items+'</div>'+
     '<button type="button" class="btn big pet-love" data-tip="Pohlazení: +6 radosti a +1 zkušenost. Jde to jednou za 3 minuty a ne, když '+an("n")+' spí." data-ppet'+(canPet?"":" disabled")+'>'+ic("i-heart")+(asleep?'Spinká – za '+(napInfo(Date.now()).wakeIn||1)+' min se probudí':canPet?'Pohladit':'Pohladit můžeš za chvilku')+'</button>'+
-    '<button type="button" class="btn small pet-switch" data-anopen data-tip="Vyber si jiné zvířátko. Úroveň, mince, hvězdy i všechny věci zůstanou.">🔄 Změnit zvířátko</button>'+
+    '<button type="button" class="btn small pet-switch" data-anopen data-tip="Vyber si jiné zvířátko. Každé roste samo za sebe, ostatní ti počkají i se svou hrou.">🔄 Moje zvířátka</button>'+
     '<button type="button" class="btn pet-share" data-pshare data-tip="Udělá sběratelskou kartu tvého zvířátka s úspěchy. Můžeš ji poslat kamarádům. Čím vyšší úroveň, tím vzácnější karta: Běžná → Vzácná → Epická → Legendární.">🃏 Sběratelská karta</button>'+
     '<div class="pet-earn"><b>Jak získat jídlo a mince:</b><ul><li>správná odpověď = '+itemSvg("hay")+' seno + 2 '+coinSvg(false)+'</li><li>dokončený test = 2× '+itemSvg("water")+' voda + 5 '+coinSvg(false)+'</li><li>test na 90 % a víc = '+itemSvg("treat")+' jahoda</li><li>test na 100 % = 1 '+coinSvg(true)+' zlatá hvězda (za každé téma jednou denně)</li><li>Test dne = '+itemSvg("carrot")+' mrkev + 2× voda + 10 '+coinSvg(false)+'</li><li><b>Velký test</b> = 3 '+coinSvg(false)+' za odpověď, +30 '+coinSvg(false)+' a za 90 % 2 '+coinSvg(true)+'</li></ul>'+
     '<button type="button" class="btn small primary" data-view="learn">'+ic("i-learn")+'Jít do Výuky</button></div>'))+'</div></div>');
@@ -4891,7 +4912,9 @@ function cardBlob(c){
       txt(o.x?"✦ Vzácná extra":o.g?"★ Zlatá karta":"●".repeat(lv)+"○".repeat(5-lv)+"  Lv "+lv+" · "+R0[0],78,1410,36,"900",R[2]); txt("č. "+String(c.no).padStart(2,"0")+" / "+CARDS.length,W-78,1410,30,"800","#7A6A8E","right");
       txt("Portál školáka · sběratelská karta",W/2,1462,22,"700","#A090B4","center");
       g.restore(); cv.toBlob(b=>b?resolve(b):reject(new Error("blob")),"image/png"); };
-    if(c.art.an){ const keep=PET.kind; PET.kind=c.art.an; let svg; const kw=pigNoWear; pigNoWear=true; pigInline=true; try{ svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="25 12 370 262" width="1360" height="963">'+(c.art.an==="pig"?pigSvg("happy",3,null,"cb",true):animalSvg(c.art.an,"happy",3,null,"cb"))+'</svg>'; } finally{ PET.kind=keep; pigNoWear=kw; pigInline=false; }
+    if(c.art.an&&ANIM_BMP[c.art.an]){ const A=ANIM_BMP[c.art.an], n=o.x?A.card.x:o.g?A.card.g:A.card.b, img=new Image();
+      img.onload=()=>{ const sc=Math.min((pw-40)/img.naturalWidth,(ph-30)/img.naturalHeight), w=img.naturalWidth*sc, h=img.naturalHeight*sc; g.drawImage(img,px+(pw-w)/2,py+ph-h-10,w,h); finish(); }; img.onerror=()=>reject(new Error("img")); img.src=A.dir+n+".webp"; }
+    else if(c.art.an){ const keep=PET.kind; PET.kind=c.art.an; let svg; const kw=pigNoWear; pigNoWear=true; pigInline=true; try{ svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="25 12 370 262" width="1360" height="963">'+(c.art.an==="pig"?pigSvg("happy",3,null,"cb",true):animalSvg(c.art.an,"happy",3,null,"cb"))+'</svg>'; } finally{ PET.kind=keep; pigNoWear=kw; pigInline=false; }
       const img=new Image(); img.onload=()=>{ g.drawImage(img,px+20,py+40,pw-40,(pw-40)*240/340); finish(); }; img.onerror=()=>reject(new Error("svg")); img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg); }
     else { g.textAlign="center"; g.font="380px "+F; g.fillText(c.art.em,W/2,py+ph/2+130); if(c.art.num){ g.fillStyle="#fff"; g.strokeStyle=R[2]; g.lineWidth=14; g.font="900 170px "+F; g.strokeText(String(c.art.num),W/2+230,py+ph-70); g.fillText(String(c.art.num),W/2+230,py+ph-70); } finish(); }
   });
@@ -5145,6 +5168,8 @@ button[data-tip]{-webkit-touch-callout:none}
 @keyframes cshine{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
 @media (prefers-reduced-motion:reduce){.ccard.cg,.ccard.cx{animation:none}}
 .cup{margin-top:.6rem;text-align:center}
+.ancard .an-st{display:block;font-size:.7rem;font-weight:700;color:#7A6A8E;margin-top:.1rem}
+.ancard.on .an-st{color:#0E5C46}
 .cup-track{display:flex;gap:.2rem;justify-content:center;flex-wrap:wrap;margin:.2rem 0 .4rem}
 .cup-track span{font-size:.72rem;font-weight:800;padding:.15rem .45rem;border-radius:99px;background:#EEE;color:#888}
 .cup-track span.on{background:#12201B;color:#D4FF3A}

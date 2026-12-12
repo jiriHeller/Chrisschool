@@ -86,7 +86,7 @@ document.getElementById("bm").addEventListener("click",()=>{ G.music=G.music?0:1
 document.getElementById("bm").style.opacity=G.music?1:.45;
 
 /* ================= OBRÁZKY HRDINY (volitelné) ================= */
-const IMG={}; ["stand","run1","run2","jump"].forEach(n=>{ const i=new Image(); i.onload=()=>{ IMG[n]=i; }; i.src="pet/hero/"+n+".webp"; });
+const IMG={}; ["stand","run1","run2","jump"].forEach(n=>{ const i=new Image(); i.onload=()=>{ IMG[n]=i; }; const kd=(PET.kind&&PET.kind!=="pig"&&["cat"].includes(PET.kind))?PET.kind+"/":""; i.onerror=()=>{ if(kd){ i.onerror=null; i.src="pet/hero/"+n+".webp"; } }; i.src="pet/hero/"+kd+n+".webp"; });
 
 /* ================= PLÁTNO ================= */
 const cv=document.getElementById("c"), ctx=cv.getContext("2d");
