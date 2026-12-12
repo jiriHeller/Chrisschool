@@ -1127,7 +1127,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="106"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="107"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -3382,7 +3382,7 @@ function fitHtml(){
     fitItems().map(it=>{ const ok=F.done>=it.fit, own=PET.owned.includes(it.id); return '<div class="fit-it'+(ok?" ok":"")+'">'+thumb(it)+'<b>'+esc(it.name)+'</b><span>'+(own?"✓ máš":ok?"odemčeno":F.done+" / "+it.fit)+'</span><i style="width:'+Math.min(100,Math.round(100*F.done/it.fit))+'%"></i></div>'; }).join("")+'</div></div>';
   const hh=fitHealth();
   if(hh==="sick"||hh==="limit"){
-    const rest='<div class="fit-card fit-rest"><h4>'+(hh==="sick"?"🤒 Pohyb má volno":"💚 Pohyb je vypnutý")+'</h4><p>'+(hh==="sick"?"Rodič nastavil volno od cvičení"+(cfg.fitSickUntil?" do "+fmtShort(cfg.fitSickUntil):"")+". Hlavně se uzdrav! Testy jdou dělat bez pohybové pauzy a odměny za učení dostáváš dál.":"Rodič vypnul pohybové pauzy a trénink. Testy jdou dělat bez cvičení a odměny za učení dostáváš dál.")+'</p></div>';
+    const rest='<div class="fit-card fit-rest"><h4>'+(hh==="sick"?"🤒 Pohyb má volno":"💚 Pohyb je vypnutý")+'</h4><p>'+(hh==="sick"?"Rodič nastavil volno od cvičení"+(cfg.fitSickUntil?" do "+fmtShort(cfg.fitSickUntil)+" včetně":"")+". Hlavně se uzdrav! Testy jdou dělat bez pohybové pauzy a odměny za učení dostáváš dál.":"Rodič vypnul pohybové pauzy a trénink. Testy jdou dělat bez cvičení a odměny za učení dostáváš dál.")+'</p></div>';
     return '<div class="ishop fitpane"><div class="ish-h"><h3>Sport</h3></div>'+rest+week+items+'</div>';
   }
   const gnote=hh==="gentle"?'<div class="fit-card fit-rest"><h4>🌿 Šetrný režim</h4><p>Cviky jsou klidnější a kratší – bez skákání a výpadů. Nastavil to rodič.</p></div>':'';
@@ -3393,7 +3393,7 @@ function fitSection(){
   const n=cfg.fitEvery==null?3:+cfg.fitEvery, cm=fitCamMode(), hh=fitHealth();
   const hs='<p class="muted" style="margin-top:.8rem"><b>Zdraví a pohyb</b> – když je dítě nemocné, po nemoci nebo má pohybové omezení, vypněte nebo zmírněte cvičení. Testy, odměny i hra běží dál bez cvičení.</p><div class="addrow">'+
     [["ok","Běžný pohyb"],["sick3","Nemoc – volno 3 dny"],["sick7","Nemoc – volno týden"],["gentle","Šetrný režim"],["limit","Pohybové omezení (vypnuto)"]].map(([v,l])=>{ const on=v==="ok"?hh==="ok":v.startsWith("sick")?(hh==="sick"&&cfg.fitSickDays===+v.slice(4)):hh===v; return '<button type="button" class="btn'+(on?" primary":"")+'" data-fith="'+v+'">'+l+'</button>'; }).join("")+'</div>'+
-    (hh==="sick"&&cfg.fitSickUntil?'<p class="muted">Volno od cvičení do '+fmtShort(cfg.fitSickUntil)+'. Pak se pohyb sám zapne.</p>':hh==="gentle"?'<p class="muted">Šetrný režim: bez skákání a výpadů, kratší cviky.</p>':hh==="limit"?'<p class="muted">Pohybové pauzy i trénink jsou vypnuté, dokud je zase nezapnete.</p>':'');
+    (hh==="sick"&&cfg.fitSickUntil?'<p class="muted">Volno od cvičení do '+fmtShort(cfg.fitSickUntil)+' včetně. Pak se pohyb sám zapne.</p>':hh==="gentle"?'<p class="muted">Šetrný režim: bez skákání a výpadů, kratší cviky.</p>':hh==="limit"?'<p class="muted">Pohybové pauzy i trénink jsou vypnuté, dokud je zase nezapnete.</p>':'');
   return '<section class="setsec"><h3>🏃 Pohybová pauza</h3><p class="muted">Po kolika testech v řadě musí přijít krátké cvičení (dřepy, kliky…). Když mezi testy uběhne 45 minut, počítá se znovu od nuly.</p><div class="addrow">'+
     [[0,"Vypnuto"],[2,"Po 2"],[3,"Po 3"],[4,"Po 4"],[5,"Po 5"]].map(([v,l])=>'<button type="button" class="btn'+(n===v?" primary":"")+'" data-fitev="'+v+'">'+l+'</button>').join("")+'</div>'+
     '<p class="muted" style="margin-top:.8rem"><b>Kamera</b> – iPad sleduje cvičení a počítá jen správně udělané cviky. Video se nikam neposílá.</p><div class="addrow">'+
