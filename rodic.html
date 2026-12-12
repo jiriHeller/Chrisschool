@@ -61,6 +61,7 @@ textarea{min-height:5rem;resize:vertical}
 .err{background:#FFF1F0;color:#9A2A2A;border-radius:14px;padding:1rem;margin:.8rem 0}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 1rem);transform:translateX(-50%);background:#12201B;color:#D4FF3A;padding:.6rem 1rem;border-radius:999px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
+.card.today{border:2px solid var(--acc);box-shadow:0 0 0 3px rgba(212,255,58,.25)}
 .bar{height:8px;background:#E4E8E5;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:#0E5C46}
 footer{color:rgba(255,255,255,.7);font-size:.8rem;text-align:center;margin-top:1.2rem}
 </style>
@@ -81,6 +82,7 @@ function ago(ts){ if(!ts) return "nikdy"; const m=Math.round((Date.now()-ts)/600
 const dshort=d=>{ const x=new Date(d+"T12:00:00"); return x.getDate()+". "+(x.getMonth()+1)+"."; };
 const wd=d=>["Ne","Po","Út","St","Čt","Pá","So"][new Date(d+"T12:00:00").getDay()];
 const pc=p=>p==null?"":p>=90?"g":p>=70?"m":"b";
+const todayPrague=()=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Prague"}).format(new Date());
 async function load(){
   if(!K){ err="key"; draw(); return; }
   busy=true;
@@ -102,6 +104,22 @@ function draw(){
   const stale=Date.now()-(S.srvAt||S.at)>36*3600*1000;
   let h='<header><div><h1><img src="rodic-favicon.svg" alt="" width="30" height="30" style="vertical-align:-7px;margin-right:.45rem;border-radius:7px">'+esc(name)+'</h1><div class="sub">aktualizováno '+ago(S.srvAt||S.at)+'</div></div><button aria-label="Obnovit" id="rl">↻</button></header>';
   if(stale) h+='<div class="err" style="background:#FFF8E1;color:#6B4A00">iPad dlouho neposlal nová data. Možná je vypnutý nebo bez internetu.</div>';
+  // dnes
+  {
+    const Dy=S.day||{d:S.today,tests:(S.recent||[]).filter(x=>x.d===S.today)};
+    const fresh=Dy.d===todayPrague();
+    const T=fresh?(Dy.tests||[]):[], withPct=T.filter(x=>x.pct!=null), avg=withPct.length?Math.round(withPct.reduce((a,x)=>a+x.pct,0)/withPct.length):null;
+    const dl=(S.daily||[]).find(x=>x.d===Dy.d&&x.n);
+    const face=v=>["","😢","🙁","😐","🙂","😄"][v]||"";
+    let d='<div class="card today"><h2>📌 Dnes <span class="muted" style="font-weight:600;text-transform:none;letter-spacing:0">'+wd(todayPrague())+' '+dshort(todayPrague())+'</span></h2>';
+    if(!fresh) d+='<p class="muted">Dnes iPad zatím nic neposlal. Jakmile '+(boy?"Chris":"dítě")+' otevře aplikaci s internetem, objeví se tu, co dnes dělal'+(boy?"":"a")+'.</p>';
+    else {
+      d+='<div class="kv"><div><b>'+T.length+'</b><span>'+(T.length===1?"test":T.length>=2&&T.length<=4?"testy":"testů")+' dnes</span></div><div><b class="pct '+pc(avg)+'">'+(avg==null?"–":avg+" %")+'</b><span>průměr</span></div><div><b>'+(Dy.pauses||0)+(Dy.train?" + ✓":"")+'</b><span>'+(Dy.train?"pauzy + trénink":"pohybové pauzy")+'</span></div></div>';
+      d+=T.length?'<ul class="l">'+T.map(x=>'<li><span>'+esc(x.t)+(x.n?' <em>'+x.n+' otázek</em>':'')+'</span><span class="pct '+(x.pct!=null?pc(x.pct):"")+'">'+(x.pct!=null?x.pct+" %":(x.ok||0)+" správně")+'</span></li>').join("")+'</ul>':'<p class="muted">Dnes zatím žádný test.</p>';
+      const bits=[]; if(dl) bits.push('Test dne '+(dl.ok)+'/'+dl.n); else bits.push('Test dne zatím ne'); if(Dy.mood&&Dy.mood.v) bits.push('nálada '+face(Dy.mood.v)+' '+esc(Dy.mood.n||""));
+      d+='<p class="muted">'+bits.join(' · ')+'</p>';
+    }
+    h+=d+'</div>'; }
   // vzkaz
   const M=P.msg, seen=M&&S.ack&&S.ack.msgSeen>=M.ts, got=M&&S.ack&&S.ack.patch>=M.ts;
   h+='<div class="card"><h2>💌 Vzkaz pro '+esc(S.voc||name)+'</h2><textarea id="msg" maxlength="300" placeholder="Např. Jsem na tebe pyšný! Večer jdeme na kolo."></textarea>'+

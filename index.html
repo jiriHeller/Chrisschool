@@ -1127,7 +1127,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="103"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="104"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -3190,7 +3190,7 @@ function openFit(kind,onDone){
     const before=PET.name?petLevel():0, d=pragueToday(); let coins, treat=false;
     if(kind==="train"){ if(F.train[d]) coins=3; else { F.train[d]=1; coins=15; treat=true; } Object.keys(F.train).filter(k=>k<addDays(d,-40)).forEach(k=>delete F.train[k]); }
     else coins=5;
-    F.since=0; F.done++; F.last=Date.now();
+    F.since=0; F.done++; F.last=Date.now(); F.day=F.day||{}; F.day[d]=(F.day[d]||0)+1; Object.keys(F.day).filter(k=>k<addDays(d,-40)).forEach(k=>delete F.day[k]);
     const unl=fitItems().filter(x=>x.fit===F.done);
     let parts=[];
     if(PET.name){ PET.coins=(PET.coins||0)+coins; if(treat) PET.inv.treat=(PET.inv.treat||0)+1; PET.stats.joy=Math.min(100,(PET.stats.joy||0)+15);
@@ -3432,6 +3432,8 @@ function syncSnap(){
   LESSONS.forEach(l=>{ ((LEARN[l.id]||{}).hist||[]).forEach(h=>recent.push({d:h.d,t:l.title,pct:h.pct,n:h.n})); });
   Object.entries(LEARN._daily||{}).forEach(([d,x])=>{ if(x.done) recent.push({d,t:"Test dne",pct:Math.round(100*x.ok/Math.max(1,x.n)),n:x.n}); });
   (LEARN._big||[]).forEach(b=>recent.push({d:b.d,t:b.mode==="big"?"Velký test":"Velký test z "+(SUBJ_LABEL[b.subj]||b.subj),pct:b.pct,n:b.n}));
+  ((LEARN._sprint||{}).hist||[]).forEach(h=>recent.push({d:h.d,t:"Násobilkový sprint",ok:h.ok,bad:h.bad||0}));
+  ((LEARN._dopl||{}).hist||[]).forEach(h=>recent.push({d:h.d,t:"Doplň i / y",pct:Math.round(100*h.ok/Math.max(1,h.n)),n:h.n}));
   recent.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
   const days14=[...Array(14)].map((_,i)=>addDays(t,-13+i));
   const mood=days14.map(d=>{ const m=MOOD[d]; return m?{d,v:m.v,n:MOODS[m.v]&&MOODS[m.v].n,f:m.f||[],t:m.t||[]}:{d}; });
@@ -3441,6 +3443,7 @@ function syncSnap(){
     week:{mon:w.mon,sun:w.sun,days:w.days.size,tests:w.tests,avg:w.avg,daily:w.daily,sprint:w.sprint,hw:w.hw,streak:w.streak,goal:w.goal,
       lessons:Object.values(w.lessons).map(x=>({t:x.t,n:x.n,best:x.best})), wrong:Object.entries(w.wrongCount).map(([k,n])=>({t:k,n}))},
     recent:recent.slice(0,25), daily, mood, hw,
+    day:{d:t, tests:recent.filter(x=>x.d===t), pauses:((F.day||{})[t])||0, train:!!(F.train||{})[t], mood:MOOD[t]?{v:MOOD[t].v,n:MOODS[MOOD[t].v]&&MOODS[MOOD[t].v].n}:null},
     fit:{every:fitEvery(), since:fitFresh(fitInit())?F.since||0:0, done:F.done||0, wk:(F.wk||{})[wkKey()]||{}, train:!!(F.train||{})[t], best:F.best||{}, names:Object.fromEntries(Object.entries(FIT_EX).map(([k,x])=>[k,[x.n,x.e,x.sec?"s":"×"]]))},
     pet:PET&&PET.name?{name:PET.name,lvl:petLevel(),stage:(PET_STAGES[petLevel()-1]||{}).name,coins:PET.coins||0,gold:PET.gold||0,stats:PET.stats}:null,
     ack:{patch:cfg.syncAck||0, msgSeen:cfg.parentMsg&&cfg.parentMsg.seen?cfg.parentMsg.ts:0}};
