@@ -139,10 +139,13 @@ function draw(){
   h+='<div class="card"><h2>📝 Poslední testy</h2>'+((S.recent||[]).length?'<ul class="l">'+S.recent.slice(0,12).map(x=>'<li><span>'+esc(x.t)+' <em>'+dshort(x.d)+'</em></span><span class="pct '+pc(x.pct)+'">'+x.pct+' %</span></li>').join("")+'</ul>':'<p class="muted">Zatím žádné testy.</p>')+'</div>';
   // sport
   const nm=F.names||{}, wk=F.wk||{};
-  h+='<div class="card"><h2>🏃 Sport</h2><div class="kv"><div><b>'+(F.done||0)+'</b><span>pauz celkem</span></div><div><b>'+(F.every?(F.since||0)+"/"+F.every:"vyp.")+'</b><span>testů od tréninku</span></div><div><b>'+(F.train?"✓":"–")+'</b><span>trénink dnes</span></div></div>'+
+  h+='<div class="card"><h2>🏃 Sport</h2><div class="kv"><div><b>'+(F.done||0)+'</b><span>tréninků celkem</span></div><div><b>'+(F.every?(F.since||0)+"/"+F.every:"vyp.")+'</b><span>testů od tréninku</span></div><div><b>'+(F.train?"✓":"–")+'</b><span>trénink dnes</span></div></div>'+
     (Object.keys(wk).length?'<h3>Tento týden</h3><div class="chips">'+Object.entries(wk).map(([k,v])=>'<span>'+((nm[k]||[])[1]||"")+' <b>'+v+((nm[k]||[])[2]||"×")+'</b> '+esc(((nm[k]||[])[0]||k).toLowerCase())+'</span>').join("")+'</div>':'<p class="muted">Tento týden zatím bez cvičení.</p>')+
-    '<h3>Trénink po</h3><div class="seg">'+[[0,"Vypnuto"],[2,"2 testech"],[3,"3 testech"],[4,"4 testech"],[5,"5 testech"]].map(([v,l])=>{ const cur=P.fitEvery!=null&&P.ts>(S.ack?S.ack.patch:0)?P.fitEvery:F.every; return '<button class="btn'+(cur===v?" on":"")+'" data-fit="'+v+'">'+l+'</button>'; }).join("")+'</div>'+
-    (P.fitEvery!=null&&S.ack&&P.ts>S.ack.patch?'<p class="muted">Změna čeká, až se iPad připojí.</p>':'')+'</div>';
+    '<h3>Trénink po</h3><div class="seg">'+[[0,"Vypnuto"],[2,"2 testech"],[3,"3 testech"],[4,"4 testech"],[5,"5 testech"]].map(([v,l])=>{ const cur=P.fitEvery!=null&&P.ts>(S.ack?S.ack.patch:0)?P.fitEvery:(F.cfgEvery!=null?F.cfgEvery:F.every); return '<button class="btn'+(cur===v?" on":"")+'" data-fit="'+v+'">'+l+'</button>'; }).join("")+'</div>'+
+    '<h3>Obtížnost</h3><div class="seg">'+[[1,"Lehká"],[2,"Střední"],[3,"Náročná"]].map(([v,l])=>{ const cur=P.fitLevel!=null&&P.ts>(S.ack?S.ack.patch:0)?P.fitLevel:(F.level||2); return '<button class="btn'+(cur===v?" on":"")+'" data-fitlv="'+v+'">'+l+'</button>'; }).join("")+'</div>'+
+    '<h3>Zdraví a pohyb</h3><div class="seg wrap">'+[["ok","Běžný pohyb"],["sick3","Nemoc – volno 3 dny"],["sick7","Nemoc – volno týden"],["gentle","Šetrný režim"],["limit","Pohybové omezení"]].map(([v,l])=>{ const pend=P.fitHealth&&P.ts>(S.ack?S.ack.patch:0); const cur=pend?P.fitHealth:(F.health==="sick"?"sick"+(F.sickDays||3):(F.health||"ok")); return '<button class="btn'+(cur===v?" on":"")+'" data-fith="'+v+'">'+l+'</button>'; }).join("")+'</div>'+
+    (F.health==="sick"&&F.sickUntil?'<p class="muted">Volno od cvičení do '+dshort(F.sickUntil)+' včetně, pak se trénink sám zapne.</p>':F.health==="limit"?'<p class="muted">Trénink je vypnutý. Testy, odměny i hra běží dál.</p>':F.health==="gentle"?'<p class="muted">Šetrný režim: kratší a klidnější cviky bez skákání.</p>':'')+
+    (S.ack&&P.ts>S.ack.patch&&(P.fitEvery!=null||P.fitLevel!=null||P.fitHealth)?'<p class="muted">Změna čeká, až se iPad připojí.</p>':'')+'</div>';
   // nálady
   const MO=S.mood||[], face=v=>["","😢","🙁","😐","🙂","😄"][v]||"·";
   h+='<div class="card"><h2>🙂 Nálady – 14 dní</h2><div class="strip mood">'+MO.map(x=>'<div title="'+dshort(x.d)+(x.n?": "+x.n:"")+'">'+(x.v?face(x.v):'<span style="color:#ccc">·</span>')+'</div>').join("")+'</div><div class="lbl">'+MO.map(x=>'<span>'+wd(x.d)+'</span>').join("")+'</div>'+
@@ -160,6 +163,8 @@ document.addEventListener("click",e=>{
   if(t.closest("#rl")){ load(); return; }
   if(t.closest("#sendmsg")){ const m=$("#msg").value.trim(), f=$("#from").value.trim()||"Táta"; if(!m){ toast("Napiš vzkaz."); return; } try{ localStorage.setItem("pp.from",f); }catch(err){} send({msg:{t:m,from:f}},"Vzkaz odeslán."); return; }
   const c=t.closest("[data-coins]"); if(c){ const n=+c.dataset.coins; if(!confirm("Poslat "+n+" mincí?")) return; send({coins:n,why:($("#why")||{}).value||""},"+"+n+" mincí odesláno."); return; }
+  const fl=t.closest("[data-fitlv]"); if(fl){ send({fitLevel:+fl.dataset.fitlv},"Uloženo – iPad si to stáhne při příštím připojení."); return; }
+  const fh=t.closest("[data-fith]"); if(fh){ send({fitHealth:fh.dataset.fith},"Uloženo – iPad si to stáhne při příštím připojení."); return; }
   const f=t.closest("[data-fit]"); if(f){ send({fitEvery:+f.dataset.fit},"Uloženo – iPad si to stáhne při příštím připojení."); return; }
 });
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") load(); });

@@ -1127,7 +1127,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="108"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="109"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -3456,14 +3456,16 @@ function syncSnap(){
       lessons:Object.values(w.lessons).map(x=>({t:x.t,n:x.n,best:x.best})), wrong:Object.entries(w.wrongCount).map(([k,n])=>({t:k,n}))},
     recent:recent.slice(0,25), daily, mood, hw,
     day:{d:t, tests:recent.filter(x=>x.d===t), pauses:((F.day||{})[t])||0, train:!!(F.train||{})[t], mood:MOOD[t]?{v:MOOD[t].v,n:MOODS[MOOD[t].v]&&MOODS[MOOD[t].v].n}:null},
-    fit:{every:fitEvery(), since:fitFresh(fitInit())?F.since||0:0, done:F.done||0, wk:(F.wk||{})[wkKey()]||{}, train:!!(F.train||{})[t], best:F.best||{}, names:Object.fromEntries(Object.entries(FIT_EX).map(([k,x])=>[k,[x.n,x.e,x.sec?"s":"×"]]))},
+    fit:{every:fitEvery(), cfgEvery:(cfg.fitEvery==null?3:+cfg.fitEvery), level:fitLevel(), health:fitHealth(), sickUntil:fitHealth()==="sick"?cfg.fitSickUntil||null:null, sickDays:cfg.fitSickDays||null, since:fitFresh(fitInit())?F.since||0:0, done:F.done||0, wk:(F.wk||{})[wkKey()]||{}, train:!!(F.train||{})[t], best:F.best||{}, names:Object.fromEntries(Object.entries(FIT_EX).map(([k,x])=>[k,[x.n,x.e,x.sec?"s":"×"]]))},
     pet:PET&&PET.name?{name:PET.name,lvl:petLevel(),stage:(PET_STAGES[petLevel()-1]||{}).name,coins:PET.coins||0,gold:PET.gold||0,stats:PET.stats}:null,
     ack:{patch:cfg.syncAck||0, msgSeen:cfg.parentMsg&&cfg.parentMsg.seen?cfg.parentMsg.ts:0}};
 }
 function syncApply(P){
   if(!P||!P.ts||P.ts<=(cfg.syncAck||0)) return false;
   let changed=false;
-  if(P.fitEvery!=null&&+P.fitEvery!==fitEvery()){ cfg.fitEvery=+P.fitEvery; changed=true; }
+  if(P.fitEvery!=null&&+P.fitEvery!==(cfg.fitEvery==null?3:+cfg.fitEvery)){ cfg.fitEvery=+P.fitEvery; changed=true; }
+  if(P.fitLevel&&+P.fitLevel!==fitLevel()){ cfg.fitLevel=+P.fitLevel; changed=true; }
+  if(P.fitHealth&&P.fitHealthTs&&P.fitHealthTs>(cfg.fitHealthTs||0)){ const v=P.fitHealth; cfg.fitHealthTs=P.fitHealthTs; if(v.startsWith("sick")){ const n=+v.slice(4); cfg.fitHealth="sick"; cfg.fitSickDays=n; cfg.fitSickUntil=addDays(pragueToday(),n-1); } else { cfg.fitHealth=v; delete cfg.fitSickUntil; delete cfg.fitSickDays; } changed=true; }
   if(P.msg&&P.msg.ts>((cfg.parentMsg&&cfg.parentMsg.ts)||0)){ cfg.parentMsg={t:P.msg.t,from:P.msg.from,ts:P.msg.ts,seen:false}; changed=true; }
   if(P.gift&&P.gift.ts>(cfg.giftAck||0)){ cfg.giftAck=P.gift.ts; if(PET&&PET.name){ PET.coins=(PET.coins||0)+P.gift.coins; savePet(); cfg.giftShow={coins:P.gift.coins,why:P.gift.why||"",ts:P.gift.ts}; } changed=true; }
   cfg.syncAck=P.ts; saveCfg();
@@ -3476,7 +3478,7 @@ async function syncNow(){
     const r=await fetch("/api/sync",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({k,snap:syncSnap()})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok){ syncErr=j.error==="nostore"?"nostore":"err"; }
-    else { syncErr=null; cfg.sync.last=Date.now(); saveCfg(); if(syncApply(j.patch)){ render(); setTimeout(parentMsgShow,300); } }
+    else { syncErr=null; cfg.sync.last=Date.now(); saveCfg(); if(syncApply(j.patch)){ render(); setTimeout(parentMsgShow,300); setTimeout(()=>syncSoon(1200),50); } }
   }catch(e){ syncErr="offline"; }
   syncBusy=false;
 }
