@@ -1127,7 +1127,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="105"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="106"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -3084,17 +3084,19 @@ const FIT_EX={
  flamingo:{n:"Plameňák",e:"🦩",sec:20,step:4,max:40,quiet:true,anim:"hold",swap:true,how:"Stůj na jedné noze a ruce dej v bok. V půlce ti řeknu, ať vyměníš nohu."}
 };
 function fitInit(){ const F=PET.fit=PET.fit||{}; F.since=F.since||0; F.done=F.done||0; F.cnt=F.cnt||{}; F.tot=F.tot||{}; F.wk=F.wk||{}; F.best=F.best||{}; F.train=F.train||{}; return F; }
-function fitEvery(){ return cfg.fitEvery==null?3:+cfg.fitEvery; }
+function fitHealth(){ const h=cfg.fitHealth||"ok"; if(h==="sick"&&cfg.fitSickUntil&&pragueToday()>cfg.fitSickUntil) return "ok"; return h; }
+function fitOff(){ const h=fitHealth(); return h==="sick"||h==="limit"; }
+function fitEvery(){ if(fitOff()) return 0; return cfg.fitEvery==null?3:+cfg.fitEvery; }
 function fitFresh(F){ return !!F.lastTest&&Date.now()-F.lastTest<=45*60000; }
 function fitNeeded(){ const n=fitEvery(); if(!n) return false; const F=fitInit(); return fitFresh(F)&&F.since>=n; }
 function fitAfterTest(){ const F=fitInit(); if(!fitFresh(F)) F.since=0; F.since++; F.lastTest=Date.now(); savePet(); }
-function fitAmt(id){ const x=FIT_EX[id], c=fitInit().cnt[id]||0; return x.sec?Math.min(x.max,x.sec+2*Math.floor(c/x.step)):Math.min(x.max,x.base+Math.floor(c/x.step)); }
+function fitAmt(id){ const x=FIT_EX[id], c=fitInit().cnt[id]||0; const a=x.sec?Math.min(x.max,x.sec+2*Math.floor(c/x.step)):Math.min(x.max,x.base+Math.floor(c/x.step)); return fitHealth()==="gentle"?Math.max(x.sec?10:3,Math.round(a*0.6)):a; }
 function fitAmtTxt(id,a){ const x=FIT_EX[id]; return x.sec?a+" s":x.pair?(a*2)+"× ("+a+" na každou nohu)":a+"×"; }
 function fitLate(){ return pragueHM(Date.now())>=20*60; }
 function fitTesty(n){ return n===1?"test":n>=2&&n<=4?"testy":"testů"; }
 function fitPlan(kind){
   const F=fitInit(), late=fitLate(), k=F.done||0, r=rng("fit-"+k+"-"+pragueToday());
-  const extra=shuf(["jack","lunge","sit","plank","flamingo"].filter(x=>!late||FIT_EX[x].quiet),r);
+  const gentle=fitHealth()==="gentle"; const extra=shuf(["jack","lunge","sit","plank","flamingo"].filter(x=>(!late&&!gentle)||FIT_EX[x].quiet).filter(x=>!gentle||x!=="lunge"),r);
   if(kind==="train") return ["squat","push"].concat(extra.slice(0,2));
   const first=k%2?"push":"squat";
   return [first, r()<0.35?(first==="squat"?"push":"squat"):extra[0]];
@@ -3378,15 +3380,24 @@ function fitHtml(){
     '<p class="muted">Pohybových pauz celkem: <b>'+F.done+'</b>'+(ids.some(id=>F.best[id])?' · Rekordy: '+ids.filter(id=>F.best[id]).map(id=>FIT_EX[id].n+' '+F.best[id]+un(id)).join(", "):'')+'</p></div>';
   const items='<div class="fit-card"><h4>🏅 Sportovní věci pro '+an("a")+'</h4><p class="muted">Odemykají se počtem pohybových pauz. Pak si je koupíš v Obchodě (záložka Sport).</p><div class="fit-unl">'+
     fitItems().map(it=>{ const ok=F.done>=it.fit, own=PET.owned.includes(it.id); return '<div class="fit-it'+(ok?" ok":"")+'">'+thumb(it)+'<b>'+esc(it.name)+'</b><span>'+(own?"✓ máš":ok?"odemčeno":F.done+" / "+it.fit)+'</span><i style="width:'+Math.min(100,Math.round(100*F.done/it.fit))+'%"></i></div>'; }).join("")+'</div></div>';
-  return '<div class="ishop fitpane"><div class="ish-h"><h3>Sport</h3></div>'+gate+train+week+items+'</div>';
+  const hh=fitHealth();
+  if(hh==="sick"||hh==="limit"){
+    const rest='<div class="fit-card fit-rest"><h4>'+(hh==="sick"?"🤒 Pohyb má volno":"💚 Pohyb je vypnutý")+'</h4><p>'+(hh==="sick"?"Rodič nastavil volno od cvičení"+(cfg.fitSickUntil?" do "+fmtShort(cfg.fitSickUntil):"")+". Hlavně se uzdrav! Testy jdou dělat bez pohybové pauzy a odměny za učení dostáváš dál.":"Rodič vypnul pohybové pauzy a trénink. Testy jdou dělat bez cvičení a odměny za učení dostáváš dál.")+'</p></div>';
+    return '<div class="ishop fitpane"><div class="ish-h"><h3>Sport</h3></div>'+rest+week+items+'</div>';
+  }
+  const gnote=hh==="gentle"?'<div class="fit-card fit-rest"><h4>🌿 Šetrný režim</h4><p>Cviky jsou klidnější a kratší – bez skákání a výpadů. Nastavil to rodič.</p></div>':'';
+  return '<div class="ishop fitpane"><div class="ish-h"><h3>Sport</h3></div>'+gnote+gate+train+week+items+'</div>';
 }
 function fitCamMode(){ return cfg.fitCamMode||"offer"; }
 function fitSection(){
-  const n=fitEvery(), cm=fitCamMode();
+  const n=cfg.fitEvery==null?3:+cfg.fitEvery, cm=fitCamMode(), hh=fitHealth();
+  const hs='<p class="muted" style="margin-top:.8rem"><b>Zdraví a pohyb</b> – když je dítě nemocné, po nemoci nebo má pohybové omezení, vypněte nebo zmírněte cvičení. Testy, odměny i hra běží dál bez cvičení.</p><div class="addrow">'+
+    [["ok","Běžný pohyb"],["sick3","Nemoc – volno 3 dny"],["sick7","Nemoc – volno týden"],["gentle","Šetrný režim"],["limit","Pohybové omezení (vypnuto)"]].map(([v,l])=>{ const on=v==="ok"?hh==="ok":v.startsWith("sick")?(hh==="sick"&&cfg.fitSickDays===+v.slice(4)):hh===v; return '<button type="button" class="btn'+(on?" primary":"")+'" data-fith="'+v+'">'+l+'</button>'; }).join("")+'</div>'+
+    (hh==="sick"&&cfg.fitSickUntil?'<p class="muted">Volno od cvičení do '+fmtShort(cfg.fitSickUntil)+'. Pak se pohyb sám zapne.</p>':hh==="gentle"?'<p class="muted">Šetrný režim: bez skákání a výpadů, kratší cviky.</p>':hh==="limit"?'<p class="muted">Pohybové pauzy i trénink jsou vypnuté, dokud je zase nezapnete.</p>':'');
   return '<section class="setsec"><h3>🏃 Pohybová pauza</h3><p class="muted">Po kolika testech v řadě musí přijít krátké cvičení (dřepy, kliky…). Když mezi testy uběhne 45 minut, počítá se znovu od nuly.</p><div class="addrow">'+
     [[0,"Vypnuto"],[2,"Po 2"],[3,"Po 3"],[4,"Po 4"],[5,"Po 5"]].map(([v,l])=>'<button type="button" class="btn'+(n===v?" primary":"")+'" data-fitev="'+v+'">'+l+'</button>').join("")+'</div>'+
     '<p class="muted" style="margin-top:.8rem"><b>Kamera</b> – iPad sleduje cvičení a počítá jen správně udělané cviky. Video se nikam neposílá.</p><div class="addrow">'+
-    [["off","Vypnutá"],["offer","Nabízet"],["must","Povinná u pauzy"]].map(([v,l])=>'<button type="button" class="btn'+(cm===v?" primary":"")+'" data-fitcm="'+v+'">'+l+'</button>').join("")+'<button type="button" class="btn small" data-fitcamset>Průvodce nastavením kamery</button></div></section>';
+    [["off","Vypnutá"],["offer","Nabízet"],["must","Povinná u pauzy"]].map(([v,l])=>'<button type="button" class="btn'+(cm===v?" primary":"")+'" data-fitcm="'+v+'">'+l+'</button>').join("")+'<button type="button" class="btn small" data-fitcamset>Průvodce nastavením kamery</button></div>'+hs+'</section>';
 }
 
 
@@ -4657,6 +4668,7 @@ document.addEventListener("click", async e=>{
   { const g=t.closest("[data-ltest],[data-lbig],[data-lweek],[data-ldaily]"); if(g&&fitNeeded()){ const ds=Object.assign({},g.dataset); openFit("gate",()=>{ if(fitNeeded()) return; const b=document.createElement("button"); b.hidden=true; Object.assign(b.dataset,ds); document.body.appendChild(b); b.click(); b.remove(); }); return; } }
   { const fg=t.closest("[data-fitgo]"); if(fg){ openFit(fg.dataset.fitgo); return; } }
   { const fe=t.closest("[data-fitev]"); if(fe){ cfg.fitEvery=+fe.dataset.fitev; saveCfg(); render(); return; } }
+  { const fh=t.closest("[data-fith]"); if(fh){ const v=fh.dataset.fith; if(v.startsWith("sick")){ const n=+v.slice(4); cfg.fitHealth="sick"; cfg.fitSickDays=n; cfg.fitSickUntil=addDays(pragueToday(),n-1); } else { cfg.fitHealth=v; delete cfg.fitSickUntil; delete cfg.fitSickDays; } saveCfg(); render(); return; } }
   { const fm=t.closest("[data-fitcm]"); if(fm){ cfg.fitCamMode=fm.dataset.fitcm; saveCfg(); render(); return; } }
   if(t.closest("[data-fitcamset]")){ openCamGuide(null); return; }
   const lt=t.closest("[data-ltest]"); if(lt){ if(lessonById(lt.dataset.ltest)){ startQuiz(lt.dataset.lwrong?"wrong":"lesson", lt.dataset.ltest, lt.dataset.lcol?+lt.dataset.lcol:null); view="learn"; resetScroll=true; render(); } return; }
