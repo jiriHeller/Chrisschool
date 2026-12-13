@@ -149,11 +149,11 @@ function draw(){
     (S.ack&&P.ts>S.ack.patch&&(P.fitEvery!=null||P.fitLevel!=null||P.fitHealth)?'<p class="muted">Změna čeká, až se iPad připojí.</p>':'')+'</div>';
   // listy ke kontrole (fotka z iPadu + správné znění)
   { const PD=(S.psDone||[]).filter(x=>x.rv||x.ph||x.s), pg=P.psg||{}, GR=["1","1/2","2","2/3","3","3/4","4","4/5","5"];
-    if(PD.length) h+='<div class="card"><h2>✍️ Listy ke kontrole</h2><p class="muted">Diktáty a listy, které dítě odevzdalo. Fotku si uložte (podržet prstem) a pošlete ji Claudovi – opraví ji červeně jako paní učitelka. Pak dejte známku.</p><ul class="l">'+
-      PD.map(x=>{ const cur=pg[x.id]!=null?pg[x.id]:(x.g||""); return '<li style="flex-wrap:wrap"><span>'+esc(x.t)+' <em>'+dshort(x.d)+(cur?' · známka '+esc(cur):' · čeká na kontrolu')+'</em></span>'+
+    if(PD.length) h+='<div class="card"><h2>✍️ Listy ke kontrole</h2><p class="muted">Diktáty a listy, které dítě odevzdalo. Diktát z fotky opraví Claude sám a navrhne známku – tady vidíte chyby a známku můžete změnit.</p><ul class="l">'+
+      PD.map(x=>{ const cur=pg[x.id]!=null?pg[x.id]:(x.g||""); return '<li style="flex-wrap:wrap"><span>'+esc(x.t)+' <em>'+dshort(x.d)+(x.ai?' · opravil Claude: '+(x.ai.n?x.ai.n+' '+(x.ai.n===1?'chyba':x.ai.n<5?'chyby':'chyb'):'bez chyby'):'')+(cur?' · známka '+esc(cur):' · čeká na kontrolu')+'</em></span>'+
         '<span style="display:flex;gap:.4rem;flex-wrap:wrap">'+(x.ph?'<button class="btn" data-psimg="'+esc(x.id)+'">📷 Fotka</button>':'')+(x.s?'<button class="btn" data-pstxt="'+esc(x.id)+'">Správné znění</button>':'')+
         '<select data-psg="'+esc(x.id)+'"><option value="">známka</option>'+GR.map(g=>'<option'+(cur===g?" selected":"")+'>'+g+'</option>').join("")+'</select></span>'+
-        (x.s?'<ol class="pstxt" data-pstxtfor="'+esc(x.id)+'" hidden style="width:100%;margin:.4rem 0 0 1.2rem">'+x.s.map(v=>'<li style="display:list-item">'+esc(v)+'</li>').join("")+'</ol>':'')+'</li>'; }).join("")+'</ul></div>'; }
+        (x.s?'<ol class="pstxt" data-pstxtfor="'+esc(x.id)+'" hidden style="width:100%;margin:.4rem 0 0 1.2rem">'+x.s.map(v=>'<li style="display:list-item">'+esc(v)+'</li>').join("")+'</ol>'+(x.ai&&x.ai.e&&x.ai.e.length?'<div class="pstxt" data-pstxtfor="'+esc(x.id)+'" hidden style="width:100%;margin:.3rem 0 0"><b>Chyby:</b><ul style="margin:.2rem 0 0 1.1rem">'+x.ai.e.map(e=>'<li style="display:list-item">'+(e[0]?'<s>'+esc(e[0])+'</s> → ':'chybí ')+'<b style="color:#E0262E">'+esc(e[1])+'</b> – '+esc(e[2])+'</li>').join("")+'</ul></div>':''):'')+'</li>'; }).join("")+'</ul></div>'; }
   // známkování
   { const G0=S.grading||{tests:"off",scale:"school",ps:"off"}, pend=P.ts>(S.ack?S.ack.patch:0)&&P.grading, G=Object.assign({},G0,pend?P.grading:{}), pg=P.psg||{};
     const GR=["1","1/2","2","2/3","3","3/4","4","4/5","5"], PD=S.psDone||[];
@@ -193,7 +193,7 @@ function draw(){
   app.innerHTML=h;
 }
 document.addEventListener("change",e=>{ const s=e.target.closest&&e.target.closest("[data-psg]"); if(s) send({psgrade:{id:s.dataset.psg,g:s.value}},"Známka uložena."); });
-document.addEventListener("click",async e=>{ const ti=e.target.closest&&e.target.closest("[data-pstxt]"); if(ti){ const o=document.querySelector('[data-pstxtfor="'+ti.dataset.pstxt+'"]'); if(o) o.hidden=!o.hidden; return; }
+document.addEventListener("click",async e=>{ const ti=e.target.closest&&e.target.closest("[data-pstxt]"); if(ti){ document.querySelectorAll('[data-pstxtfor="'+ti.dataset.pstxt+'"]').forEach(o=>o.hidden=!o.hidden); return; }
   const pi=e.target.closest&&e.target.closest("[data-psimg]"); if(!pi) return; toast("Načítám fotku…");
   try{ const r=await fetch("/api/sync?k="+K+"&img="+encodeURIComponent(pi.dataset.psimg),{cache:"no-store"}); const j=await r.json(); if(!j.img) throw 0;
     const d=document.createElement("div"); d.style.cssText="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1rem;gap:.8rem";

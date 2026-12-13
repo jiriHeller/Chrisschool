@@ -5,6 +5,7 @@
 #   SG_KEY   – soukromý klíč (celý text včetně řádků BEGIN/END)
 #   SG_PASS  – heslo ke klíči (passphrase), pokud klíč nějaké má
 #   SG_PATH  – cílová složka, např. www/app.portalskolaka.cz/public_html
+#   ANTHROPIC_API_KEY – (volitelné) klíč pro opravu diktátu Claudem; uloží se do partak-ai.php mimo public_html
 # Dokud SG_HOST není vyplněný, krok nasazení se přeskočí (a Vercel běží dál jako dřív).
 name: Nasazení na SiteGround
 on:
@@ -47,6 +48,17 @@ jobs:
             --exclude 'partak-config.php' \
             -e "ssh -i ~/.ssh/sg -p 18765 -o StrictHostKeyChecking=yes" \
             ./ "$SG_USER@$SG_HOST:${SG_PATH:-www/app.portalskolaka.cz/public_html}/"
+      - name: Uložit API klíč Anthropicu na server (mimo public_html)
+        if: env.SG_HOST != ''
+        env:
+          SG_USER: ${{ secrets.SG_USER }}
+          SG_PATH: ${{ secrets.SG_PATH }}
+          AK: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$AK" ]; then echo "ANTHROPIC_API_KEY není nastavený – oprava diktátu Claudem zůstane vypnutá."; exit 0; fi
+          if ! printf '%s' "$AK" | grep -Eq '^[A-Za-z0-9_-]{20,200}$'; then echo "ANTHROPIC_API_KEY má neplatný tvar."; exit 1; fi
+          P="${SG_PATH:-www/app.portalskolaka.cz/public_html}"; D="${P%/*}"
+          printf "<?php return ['anthropic_key' => '%s'];\n" "$AK" | ssh -i ~/.ssh/sg -p 18765 -o StrictHostKeyChecking=yes "$SG_USER@$SG_HOST" "umask 077; cat > '$D/partak-ai.php'"
       - name: Ověřit, že server odpovídá
         if: env.SG_HOST != ''
         run: |

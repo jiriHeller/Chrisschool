@@ -1128,7 +1128,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="122"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="123"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -2582,7 +2582,14 @@ const PS_CSS="@font-face{font-family:Psaci;src:url(fonts/PlaywriteCZ-400.woff2) 
 "#psov .pz-words{display:flex;flex-wrap:wrap;justify-content:center;gap:.45rem;margin:1rem 0;font-size:1.6rem}#psov .pz-w{font:inherit;font-weight:600;padding:.35rem .7rem;border-radius:.6rem;border:2px solid var(--line);background:var(--surface-2);color:var(--ink);cursor:pointer;min-height:48px}#psov .pz-w.bad{border-color:#E5484D;background:rgba(229,72,77,.15);color:#E5484D;text-decoration:underline}"+
 "#psov .pz-badlist{display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem}#psov .pz-badlist span{padding:.25rem .6rem;border-radius:.5rem;background:rgba(229,72,77,.15);color:#E5484D;font-weight:700}"+
 "@media print{@page{size:A4;margin:0}html,body{background:#fff!important}body>*:not(#psov){display:none!important}#psov{position:static!important;background:none!important;overflow:visible!important}#psov .pz-ui,#psov .pz-dict{display:none!important}#psov .pz-wrap{padding:0!important;display:block!important}.pz-page{box-shadow:none!important;width:210mm;height:297mm;min-height:0;break-after:page}}";
-(function(){ const st=document.createElement("style"); st.textContent=PS_CSS; document.head.appendChild(st); })();
+(function(){ const st=document.createElement("style"); st.textContent=PS_CSS+
+  ".ai-head{display:flex;align-items:center;gap:1rem;justify-content:space-between;text-align:left}.ai-grade{width:4rem;height:4rem;border:3px solid #E0262E;color:#E0262E;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 1.6rem/1 Psaci,cursive;transform:rotate(-8deg)}"+
+  ".ai-sheet{background:#fff;color:#12201B;border-radius:10px;padding:1rem 1.1rem;margin-top:.7rem;text-align:left;background-image:repeating-linear-gradient(transparent 0 3.15rem,#c9d3f0 3.15rem 3.2rem)}"+
+  ".ai-line{display:flex;gap:.5rem;font:400 1.35rem/3.2rem Psaci,cursive}.ai-n{font-family:inherit;color:#5F6963;min-width:1.4rem}"+
+  ".ai-bad{position:relative;display:inline-block}.ai-bad s{text-decoration-color:#E0262E;text-decoration-thickness:2px}.ai-bad i,.ai-ins i{position:absolute;left:0;top:-1.25rem;white-space:nowrap;color:#E0262E;font-style:normal;font-size:1.05rem;line-height:1}"+
+  ".ai-ins{position:relative;display:inline-block;color:#E0262E;font-weight:700}.ai-why{text-align:left;margin:.2rem 0 .4rem 1.1rem;padding:0}.ai-why li{margin:.25rem 0}.ai-r{color:#E0262E}"+
+  ".ai-praise{font:400 1.15rem/1.5 Psaci,cursive;color:#E0262E;margin:.7rem 0 .2rem}.ai-spin{width:2.4rem;height:2.4rem;border:4px solid #ddd;border-top-color:#E0262E;border-radius:50%;margin:1rem auto;animation:aispin 1s linear infinite}@keyframes aispin{to{transform:rotate(360deg)}}";
+  document.head.appendChild(st); })();
 const PS_ROW='<div class="pz-row"><div class="l t"></div><div class="l m"></div><div class="l b"></div></div>';
 function psWordRow(x,n){ const g=n>=8?2:(x.w.length>9?1:2); return '<div class="pz-row"><div class="l t"></div><div class="l m"></div><div class="l b"></div><div class="w"><i class="v">'+esc(x.w)+'</i>'+('<i class="g">'+esc(x.w)+'</i>').repeat(g)+'</div>'+(x.src?'<span class="tag">'+esc(x.src)+'</span>':"")+'</div>'+PS_ROW; }
 function psSmiles(){ const f=m=>'<svg viewBox="0 0 24 24" fill="none" stroke="#12201B" stroke-width="1.4"><circle cx="12" cy="12" r="10"/><circle cx="8.5" cy="10" r=".9" fill="#12201B"/><circle cx="15.5" cy="10" r=".9" fill="#12201B"/><path d="'+m+'" stroke-linecap="round"/></svg>';
@@ -2639,21 +2646,55 @@ function psDictWrongWords(t,set){ const out=[]; [...set].sort().forEach(k=>{ con
 function psSaveCheck(t,set){ const bad=psDictWrongWords(t,set); t.check={date:pragueToday(),n:bad.length,words:bad};
   PSANI.dictWrong=(PSANI.dictWrong||[]).filter(x=>!bad.some(b=>b.toLowerCase()===x.w.toLowerCase())).concat(bad.map(w=>({w,src:"Diktát"}))).slice(-40); savePsani(); }
 /* odevzdání listu ke kontrole: fotka → telefon rodiče (v133: dítě už nevidí správné znění) */
+const PS_ERRGR=["1","1/2","2","2/3","3","3/4","4","4/5"];
+function psAiGrade(n){ return PS_ERRGR[n]||"5"; }
+function psAiHtml(t){ const A=t.ai; if(!A) return "";
+  if(A.unreadable) return '<h3>Paní učitelka to nepřečetla 🙈</h3><p>Fotka je moc tmavá nebo rozmazaná. Vyfoť list znovu – rovně, celý a při světle.</p>';
+  const tok=(w)=>w.toLowerCase().replace(/[^0-9a-zà-ž]/gi,"");
+  const lineHtml=L=>{ const words=String(L.written||"").split(/\s+/).filter(Boolean), used=new Set(); let extra="";
+    const marks=words.map(()=>null);
+    (L.errors||[]).forEach(e=>{ const w=String(e.wrong||"").trim();
+      let k=-1; if(w){ k=words.findIndex((x,i)=>!used.has(i)&&x===w); if(k<0) k=words.findIndex((x,i)=>!used.has(i)&&tok(x)&&tok(x)===tok(w)); }
+      if(k>=0){ used.add(k); marks[k]=e.right; } else extra+=' <span class="ai-ins"><i>'+esc(e.right||"")+'</i>‸</span>'; });
+    return '<div class="ai-line"><span class="ai-n">'+(L.n||"")+'.</span><span class="ai-w">'+words.map((x,i)=>marks[i]!=null?'<span class="ai-bad"><i>'+esc(marks[i])+'</i><s>'+esc(x)+'</s></span>':esc(x)).join(" ")+extra+'</span></div>'; };
+  const why=[]; (A.lines||[]).forEach(L=>(L.errors||[]).forEach(e=>why.push('<li><b class="ai-r">'+esc(e.right||"")+'</b>'+(e.wrong?' <span class="muted">(napsal jsi „'+esc(e.wrong)+'“)</span>':' <span class="muted">(chybí)</span>')+' – '+esc(e.why||"")+'</li>')));
+  const g=psAiGrade(A.n||0);
+  return '<div class="ai-head"><div><h3 style="margin:0">Oprava od paní učitelky</h3><p class="muted" style="margin:.2rem 0 0">'+((A.n||0)?(A.n+' '+(A.n===1?'chyba':A.n<5?'chyby':'chyb')):'bez chyby')+'</p></div><div class="ai-grade">'+esc(g)+'</div></div>'+
+    '<div class="ai-sheet">'+(A.lines||[]).map(lineHtml).join("")+'</div>'+
+    (why.length?'<h4 style="margin:.8rem 0 .3rem">Proč je to špatně</h4><ul class="ai-why">'+why.join("")+'</ul>':'')+
+    (A.praise?'<p class="ai-praise">'+esc(A.praise)+'</p>':'')+
+    (why.length?'<p class="muted">Opravená slova si procvičíš v listu „Moje chyby“.</p>':''); }
 function psSendHtml(t){
-  if(t.review) return '<h3>List je odevzdaný ✓</h3><p>'+(t.review.ph?'Fotka odešla tátovi do telefonu. ':'')+'Táta ti diktát opraví červeně jako paní učitelka a dá ti známku.</p><button type="button" class="btn" data-psclose>Zavřít</button>';
-  return '<h3>Odevzdej list ke kontrole</h3><p>Polož list na stůl a <b>vyfoť ho celý</b> tabletem, ať je dobře vidět. Fotka se pošle tátovi do telefonu a on ti ho opraví jako paní učitelka.</p>'+
+  if(psAiBusy===t.id) return '<h3>Paní učitelka opravuje… ✏️</h3><p>Chvilku to trvá (asi půl minuty). Nezavírej to.</p><div class="ai-spin"></div>';
+  if(t.ai) return psAiHtml(t)+'<div class="lc-foot" style="justify-content:center;gap:.5rem;flex-wrap:wrap;margin-top:.6rem"><label class="btn" style="cursor:pointer">📷 Vyfotit znovu<input type="file" accept="image/*" capture="environment" data-psphoto="'+t.id+'" style="display:none"></label><button type="button" class="btn primary" data-psclose>Zavřít</button></div>';
+  if(t.review&&!(t.sents&&psAiOn)) return '<h3>List je odevzdaný ✓</h3><p>'+(t.review.ph?'Fotka odešla tátovi do telefonu. ':'')+'Táta ti list zkontroluje a dá ti známku.</p><button type="button" class="btn" data-psclose>Zavřít</button>';
+  return '<h3>Odevzdej list ke kontrole</h3><p>Polož list na stůl a <b>vyfoť ho celý</b> tabletem, ať je dobře vidět. '+(t.sents&&psAiOn?'Paní učitelka ti diktát hned opraví červeně a vysvětlí chyby.':'Fotka se pošle tátovi do telefonu a on ti ho opraví jako paní učitelka.')+'</p>'+
     '<div class="lc-foot" style="justify-content:center;gap:.5rem;flex-wrap:wrap"><label class="btn primary big" style="cursor:pointer">📷 Vyfotit list<input type="file" accept="image/*" capture="environment" data-psphoto="'+t.id+'" style="display:none"></label>'+
-    '<button type="button" class="btn" data-pssubmit="'+t.id+'">Odevzdat bez fotky</button></div>'+(t.done?'':'<p class="muted">Za odevzdaný list dostaneš +'+PS_COINS+' mincí.</p>'); }
+    (t.review?'':'<button type="button" class="btn" data-pssubmit="'+t.id+'">Odevzdat bez fotky</button>')+'</div>'+(t.done?'':'<p class="muted">Za odevzdaný list dostaneš +'+PS_COINS+' mincí.</p>'); }
 function psSubmit(id,ph){ const t=psTask(id); if(!t) return; t.review={at:Date.now(),ph:ph?1:0}; savePsani(); if(!t.done) psDone(id); else toast("Odevzdáno ke kontrole ✓"); try{ syncSoon(1500); }catch(e){} }
 function psShrink(file){ return new Promise((res,rej)=>{ const img=new Image(), u=URL.createObjectURL(file); img.onload=()=>{ URL.revokeObjectURL(u); let W=1600, q=0.62, out="";
     for(let k=0;k<6;k++){ const sc=Math.min(1,W/Math.max(img.naturalWidth,img.naturalHeight)), c=document.createElement("canvas"); c.width=Math.round(img.naturalWidth*sc); c.height=Math.round(img.naturalHeight*sc);
       c.getContext("2d").drawImage(img,0,0,c.width,c.height); out=c.toDataURL("image/jpeg",q); if(out.length<400000) break; W=Math.round(W*0.82); q=Math.max(0.45,q-0.05); }
     res(out); }; img.onerror=()=>{ URL.revokeObjectURL(u); rej(); }; img.src=u; }); }
-async function psPhoto(id,file){ const k=syncKey(); toast("Posílám fotku…");
-  try{ const img=await psShrink(file); if(!k) throw "nokey";
-    const r=await fetch("/api/sync",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({k,psphoto:{id,img}})}); if(!r.ok) throw "srv";
-    psSubmit(id,true); }
-  catch(e){ psSubmit(id,false); toast(e==="nokey"?"Odevzdáno. Fotka nejde poslat – není zapnutý Rodič v telefonu. Ukaž list tátovi.":"Odevzdáno, ale fotka se neodeslala. Ukaž list tátovi."); }
+let psAiOn=false, psAiBusy=null;
+try{ if(/^https?:/.test(location.protocol)) fetch("/api/check",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ psAiOn=!!(j&&j.ai); }).catch(()=>{}); }catch(e){}
+async function psAiCheck(t,img){ psAiBusy=t.id; psRender();
+  try{ const r=await fetch("/api/check",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:t.id,img,sents:t.sents})}); const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.ok) throw (j.error||"err");
+    t.ai={lines:j.lines,n:j.n,praise:j.praise,unreadable:!!j.unreadable,at:Date.now()};
+    if(!j.unreadable){ t.grade=psAiGrade(j.n||0); const bad=[]; (j.lines||[]).forEach(L=>(L.errors||[]).forEach(e=>{ const w=String(e.right||"").replace(/[^\p{L}\s]/gu,"").trim(); if(w&&w.split(/\s+/).length===1&&!bad.some(b=>b.toLowerCase()===w.toLowerCase())) bad.push(w); }));
+      t.check={date:pragueToday(),n:j.n||0,words:bad}; PSANI.dictWrong=(PSANI.dictWrong||[]).filter(x=>!bad.some(b=>b.toLowerCase()===x.w.toLowerCase())).concat(bad.map(w=>({w,src:"Diktát"}))).slice(-40); }
+    savePsani(); }
+  catch(e){ toast(e==="limit"?"Na dnešek už paní učitelka opravila dost diktátů. Zkus to zítra.":e==="noai"?"Oprava diktátu teď není zapnutá – ukaž list tátovi.":"Opravu se nepodařilo udělat. Zkus list vyfotit znovu."); }
+  psAiBusy=null; }
+async function psPhoto(id,file){ const t=psTask(id); if(!t) return; const k=syncKey(); let img="";
+  try{ img=await psShrink(file); }catch(e){ toast("Fotku se nepodařilo načíst. Zkus to znovu."); return; }
+  let sent=false;
+  if(k){ try{ const r=await fetch("/api/sync",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({k,psphoto:{id,img}})}); sent=r.ok; }catch(e){} }
+  if(!t.review||!t.done) psSubmit(id,sent); else if(sent){ t.review.ph=1; savePsani(); }
+  if(t.sents&&psAiOn) await psAiCheck(t,img);
+  else if(!k) toast("Odevzdáno. Fotka nejde poslat – není zapnutý Rodič v telefonu. Ukaž list tátovi.");
+  try{ syncSoon(1500); }catch(e){}
   psRender(); render(); }
 document.addEventListener("change",e=>{ const t=e.target; if(t&&t.dataset&&t.dataset.psphoto&&t.files&&t.files[0]) psPhoto(t.dataset.psphoto,t.files[0]); });
 function psDone(id){ const t=psTask(id); if(!t||t.done) return; t.done=pragueToday(); savePsani(); if(PET&&PET.name){ PET.coins=(PET.coins||0)+PS_COINS; savePet(); } toast("Výborně! Za psaní +"+PS_COINS+" mincí. ✍️"); }
@@ -3632,7 +3673,7 @@ function syncSnap(){
   return {v:APP_VERSION, at:Date.now(), today:t, child:cfg.child||"", voc:cfg.voc||"", boy:cfg.gender!=="f",
     week:{mon:w.mon,sun:w.sun,days:w.days.size,tests:w.tests,avg:w.avg,daily:w.daily,sprint:w.sprint,hw:w.hw,streak:w.streak,goal:w.goal,
       lessons:Object.values(w.lessons).map(x=>({t:x.t,n:x.n,best:x.best})), wrong:Object.entries(w.wrongCount).map(([k,n])=>({t:k,n}))},
-    recent:recent.slice(0,25), daily, mood, hw, kidPlans:kidPlans(), grading:grCfg(), psDone:(PSANI.tasks||[]).filter(t=>t.done&&t.done>=addDays(pragueToday(),-21)).slice(0,12).map(t=>({id:t.id,t:t.title+(t.sub?' · '+t.sub:''),d:t.done,g:t.grade||null,rv:t.review?1:0,ph:t.review&&t.review.ph?1:0,s:t.type==="diktat"&&t.sents?t.sents:undefined})), osa:{g:CHILD_GRADE, auto:schoolAuto(), now:schoolNow(), ahead:aheadOn(), cur:+pragueToday().slice(5,7), t:osaAll().map(x=>[x.id,x.s,x.t,x.mo,topicState(x)])}, plans:(cfg.tasks||[]).filter(x=>x.kind==="plan"&&x.date>=t).sort((a,b)=>a.date<b.date?-1:1).slice(0,20).map(x=>({id:x.id,d:x.date,t:x.text,time:x.time||"",who:x.who||"",p:!!x.pending})),
+    recent:recent.slice(0,25), daily, mood, hw, kidPlans:kidPlans(), grading:grCfg(), psDone:(PSANI.tasks||[]).filter(t=>t.done&&t.done>=addDays(pragueToday(),-21)).slice(0,12).map(t=>({id:t.id,t:t.title+(t.sub?' · '+t.sub:''),d:t.done,g:t.grade||null,rv:t.review?1:0,ph:t.review&&t.review.ph?1:0,ai:t.ai&&!t.ai.unreadable?{n:t.ai.n,g:psAiGrade(t.ai.n||0),e:(t.ai.lines||[]).flatMap(L=>(L.errors||[]).map(e=>[e.wrong,e.right,e.why])).slice(0,20)}:undefined,s:t.type==="diktat"&&t.sents?t.sents:undefined})), osa:{g:CHILD_GRADE, auto:schoolAuto(), now:schoolNow(), ahead:aheadOn(), cur:+pragueToday().slice(5,7), t:osaAll().map(x=>[x.id,x.s,x.t,x.mo,topicState(x)])}, plans:(cfg.tasks||[]).filter(x=>x.kind==="plan"&&x.date>=t).sort((a,b)=>a.date<b.date?-1:1).slice(0,20).map(x=>({id:x.id,d:x.date,t:x.text,time:x.time||"",who:x.who||"",p:!!x.pending})),
     day:{d:t, tests:recent.filter(x=>x.d===t), pauses:((F.day||{})[t])||0, train:!!(F.train||{})[t], mood:MOOD[t]?{v:MOOD[t].v,n:MOODS[MOOD[t].v]&&MOODS[MOOD[t].v].n}:null},
     fit:{every:fitEvery(), cfgEvery:(cfg.fitEvery==null?3:+cfg.fitEvery), level:fitLevel(), health:fitHealth(), sickUntil:fitHealth()==="sick"?cfg.fitSickUntil||null:null, sickDays:cfg.fitSickDays||null, since:fitFresh(fitInit())?F.since||0:0, done:F.done||0, wk:(F.wk||{})[wkKey()]||{}, train:!!(F.train||{})[t], best:F.best||{}, names:Object.fromEntries(Object.entries(FIT_EX).map(([k,x])=>[k,[x.n,x.e,x.sec?"s":"×"]]))},
     pet:PET&&PET.name?{name:PET.name,lvl:petLevel(),stage:(PET_STAGES[petLevel()-1]||{}).name,coins:PET.coins||0,gold:PET.gold||0,stats:PET.stats}:null,

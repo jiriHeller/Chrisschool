@@ -8,7 +8,7 @@ RewriteCond %{HTTPS} !=on
 RewriteCond %{HTTP:X-Forwarded-Proto} !https
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
 # API: /api/auth a /api/sync → PHP
-RewriteRule ^api/(auth|sync)/?$ srv/$1.php [L,QSA]
+RewriteRule ^api/(auth|sync|check)/?$ srv/$1.php [L,QSA]
 # interní soubory nejsou veřejné
 RewriteRule ^srv/_lib\.php$ - [F,L]
 RewriteRule ^api/.+\.js$ - [F,L]
