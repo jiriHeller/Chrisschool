@@ -162,7 +162,7 @@ G["3"] = {
         T("a3-colours", "Colours – barvy", [10], A_ALL, ["k3-aj-colours"]),
         T("a3-numbers", "Numbers 1–10 (How many…?)", [11], A_ALL, ["k3-aj-numbers"]),
         T("a3-animals", "Animals – zvířata", [12], A_ALL, ["k3-aj-animals"]),
-        T("a3-school", "School things; I have got / I haven't got", [12, 1], A_ALL, ["k3-aj-school", "aj-have-got"]),
+        T("a3-school", "School things; I have got / I haven't got", [12, 1], A_ALL, ["k3-aj-school", "aj-have-got", "aj-lekce2-rodina-hracky"]),
         T("a3-family", "My family (How many brothers have you got?)", [2], A_ALL, ["k3-aj-family"]),
         T("a3-body", "My body – tělo", [3], A_ALL, ["k3-aj-body"]),
         T("a3-food", "Food – jídlo", [4], A_ALL, ["k3-aj-food"]),
