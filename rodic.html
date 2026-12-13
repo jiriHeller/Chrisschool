@@ -53,7 +53,7 @@ textarea{min-height:5rem;resize:vertical}
 .btn.p{background:var(--ink);color:var(--acc);box-shadow:none}
 .btn.on{background:var(--acc);color:var(--ink);outline:2px solid var(--ink)}
 .btn:disabled{opacity:.5}
-.seg{display:flex;gap:.35rem;flex-wrap:wrap}
+.seg{display:flex;gap:.35rem;flex-wrap:wrap}.grd{display:inline-grid;place-items:center;min-width:1.5rem;height:1.5rem;padding:0 .25rem;border:2px solid #E00;border-radius:999px;color:#E00;font-style:normal;font-weight:800;font-size:.8rem;margin-right:.3rem}select{font:inherit;padding:.25rem .4rem;border-radius:.5rem}
 .chips{display:flex;flex-wrap:wrap;gap:.4rem}.chips span{background:var(--soft);border-radius:999px;padding:.3rem .7rem;font-size:.9rem}
 .muted{color:var(--mut);font-size:.88rem}
 .st{font-size:.85rem;font-weight:600}.st.ok{color:var(--ok)}
@@ -114,7 +114,7 @@ function draw(){
     if(!fresh) d+='<p class="muted">Dnes iPad zatím nic neposlal. Jakmile '+(boy?"Chris":"dítě")+' otevře aplikaci s internetem, objeví se tu, co dnes dělal'+(boy?"":"a")+'.</p>';
     else {
       d+='<div class="kv"><div><b>'+T.length+'</b><span>'+(T.length===1?"test":T.length>=2&&T.length<=4?"testy":"testů")+' dnes</span></div><div><b class="pct '+pc(avg)+'">'+(avg==null?"–":avg+" %")+'</b><span>průměr</span></div><div><b>'+(Dy.pauses||0)+(Dy.train?" + ✓":"")+'</b><span>'+(Dy.train?"tréninky + trénink dne":"tréninky")+'</span></div></div>';
-      d+=T.length?'<ul class="l">'+T.map(x=>'<li><span>'+esc(x.t)+(x.n?' <em>'+x.n+' otázek</em>':'')+'</span><span class="pct '+(x.pct!=null?pc(x.pct):"")+'">'+(x.pct!=null?x.pct+" %":(x.ok||0)+" správně")+'</span></li>').join("")+'</ul>':'<p class="muted">Dnes zatím žádný test.</p>';
+      d+=T.length?'<ul class="l">'+T.map(x=>'<li><span>'+esc(x.t)+(x.n?' <em>'+x.n+' otázek</em>':'')+'</span><span class="pct '+(x.pct!=null?pc(x.pct):"")+'">'+(x.g?'<i class="grd">'+esc(x.g)+'</i> ':'')+(x.pct!=null?x.pct+" %":(x.ok||0)+" správně")+'</span></li>').join("")+'</ul>':'<p class="muted">Dnes zatím žádný test.</p>';
       const bits=[]; if(dl) bits.push('Test dne '+(dl.ok)+'/'+dl.n); else bits.push('Test dne zatím ne'); if(Dy.mood&&Dy.mood.v) bits.push('nálada '+face(Dy.mood.v)+' '+esc(Dy.mood.n||""));
       d+='<p class="muted">'+bits.join(' · ')+'</p>';
     }
@@ -136,7 +136,7 @@ function draw(){
   const dl=S.daily||[];
   h+='<div class="card"><h2>🎯 Test dne – 14 dní</h2><div class="strip">'+dl.map(x=>{ const p=x.n?Math.round(100*x.ok/x.n):null; return '<div class="'+(p==null?"":pc(p))+(x.d===S.today?" today":"")+'" title="'+dshort(x.d)+(p!=null?": "+p+" %":"")+'">'+(p!=null?p:"")+'</div>'; }).join("")+'</div><div class="lbl">'+dl.map(x=>'<span>'+wd(x.d)+'</span>').join("")+'</div></div>';
   // poslední testy
-  h+='<div class="card"><h2>📝 Poslední testy</h2>'+((S.recent||[]).length?'<ul class="l">'+S.recent.slice(0,12).map(x=>'<li><span>'+esc(x.t)+' <em>'+dshort(x.d)+'</em></span><span class="pct '+pc(x.pct)+'">'+x.pct+' %</span></li>').join("")+'</ul>':'<p class="muted">Zatím žádné testy.</p>')+'</div>';
+  h+='<div class="card"><h2>📝 Poslední testy</h2>'+((S.recent||[]).length?'<ul class="l">'+S.recent.slice(0,12).map(x=>'<li><span>'+esc(x.t)+' <em>'+dshort(x.d)+'</em></span><span class="pct '+pc(x.pct)+'">'+(x.g?'<i class="grd">'+esc(x.g)+'</i> ':'')+x.pct+' %</span></li>').join("")+'</ul>':'<p class="muted">Zatím žádné testy.</p>')+'</div>';
   // sport
   const nm=F.names||{}, wk=F.wk||{};
   h+='<div class="card"><h2>🏃 Sport</h2><div class="kv"><div><b>'+(F.done||0)+'</b><span>tréninků celkem</span></div><div><b>'+(F.every?(F.since||0)+"/"+F.every:"vyp.")+'</b><span>testů od tréninku</span></div><div><b>'+(F.train?"✓":"–")+'</b><span>trénink dnes</span></div></div>'+
@@ -146,6 +146,16 @@ function draw(){
     '<h3>Zdraví a pohyb</h3><div class="seg wrap">'+[["ok","Běžný pohyb"],["sick3","Nemoc – volno 3 dny"],["sick7","Nemoc – volno týden"],["gentle","Šetrný režim"],["limit","Pohybové omezení"]].map(([v,l])=>{ const pend=P.fitHealth&&P.ts>(S.ack?S.ack.patch:0); const cur=pend?P.fitHealth:(F.health==="sick"?"sick"+(F.sickDays||3):(F.health||"ok")); return '<button class="btn'+(cur===v?" on":"")+'" data-fith="'+v+'">'+l+'</button>'; }).join("")+'</div>'+
     (F.health==="sick"&&F.sickUntil?'<p class="muted">Volno od cvičení do '+dshort(F.sickUntil)+' včetně, pak se trénink sám zapne.</p>':F.health==="limit"?'<p class="muted">Trénink je vypnutý. Testy, odměny i hra běží dál.</p>':F.health==="gentle"?'<p class="muted">Šetrný režim: kratší a klidnější cviky bez skákání.</p>':'')+
     (S.ack&&P.ts>S.ack.patch&&(P.fitEvery!=null||P.fitLevel!=null||P.fitHealth)?'<p class="muted">Změna čeká, až se iPad připojí.</p>':'')+'</div>';
+  // známkování
+  { const G0=S.grading||{tests:"off",scale:"school",ps:"off"}, pend=P.ts>(S.ack?S.ack.patch:0)&&P.grading, G=Object.assign({},G0,pend?P.grading:{}), pg=P.psg||{};
+    const GR=["1","1/2","2","2/3","3","3/4","4","4/5","5"], PD=S.psDone||[];
+    h+='<div class="card"><h2>📝 Známkování</h2><p class="muted">Když je zapnuté, dítě uvidí po testu známku jako ve škole. Vypnuté = jen procenta a hvězdičky.</p>'+
+      '<h3>Známky u testů</h3><div class="seg"><button class="btn'+(G.tests==="on"?" on":"")+'" data-grt="on">Zapnuto</button><button class="btn'+(G.tests!=="on"?" on":"")+'" data-grt="off">Vypnuto</button></div>'+
+      '<h3>Jak přísně</h3><div class="seg wrap">'+[["mild","Mírně"],["school","Jako ve škole"],["strict","Přísně"],["errors","Podle chyb"]].map(([v,l])=>'<button class="btn'+(G.scale===v?" on":"")+'" data-grs="'+v+'">'+l+'</button>').join("")+'</div>'+
+      '<p class="muted">'+({mild:"Jednička od 85 %, dvojka od 70 %, trojka od 50 %, čtyřka od 30 %.",school:"Jednička od 90 %, dvojka od 75 %, trojka od 50 %, čtyřka od 30 %.",strict:"Jednička od 95 %, dvojka od 85 %, trojka od 70 %, čtyřka od 50 %.",errors:"Jako u diktátu: 0 chyb = 1, 1 chyba = 1/2, 2 chyby = 2, 3 = 2/3, 4 = 3 … 8 a víc = 5."}[G.scale]||"")+'</p>'+
+      '<h3>Známky za psaní rukou</h3><div class="seg"><button class="btn'+(G.ps==="on"?" on":"")+'" data-grp="on">Zapnuto</button><button class="btn'+(G.ps!=="on"?" on":"")+'" data-grp="off">Vypnuto</button></div>'+
+      (G.ps==="on"?(PD.length?'<p class="muted">Napsané listy (diktáty, slova) – známku dáte vy, třeba podle opravy od Clauda:</p><ul class="l">'+PD.map(x=>{ const cur=pg[x.id]!=null?pg[x.id]:(x.g||""); return '<li><span>'+esc(x.t)+' <em>'+dshort(x.d)+'</em></span><select data-psg="'+esc(x.id)+'"><option value="">–</option>'+GR.map(g=>'<option'+(cur===g?" selected":"")+'>'+g+'</option>').join("")+'</select></li>'; }).join("")+'</ul>':'<p class="muted">Zatím žádný napsaný list.</p>'):'')+
+      (pend?'<p class="muted">Změna čeká, až se iPad připojí.</p>':'')+'</div>'; }
   // učivo – teď ve škole
   if(S.osa&&(S.osa.t||[]).length){ const O=S.osa, pend=P.ts>(S.ack?S.ack.patch:0)&&P.school, ps=pend?P.school:{};
     const now=new Set(ps.now==="auto"?[]:Array.isArray(ps.now)?ps.now:(O.now||[])), auto=ps.now==="auto"?true:Array.isArray(ps.now)?false:O.auto, ahead=ps.ahead?ps.ahead==="on":O.ahead!==false;
@@ -174,6 +184,7 @@ function draw(){
   h+='<footer>Odkaz je soukromý – nikomu ho neposílej.<br>Verze aplikace na iPadu: '+esc(S.v||"")+'</footer>';
   app.innerHTML=h;
 }
+document.addEventListener("change",e=>{ const s=e.target.closest&&e.target.closest("[data-psg]"); if(s) send({psgrade:{id:s.dataset.psg,g:s.value}},"Známka uložena."); });
 document.addEventListener("click",e=>{
   const t=e.target;
   if(t.closest("#rl")){ load(); return; }
@@ -184,6 +195,9 @@ document.addEventListener("click",e=>{
   const tp=t.closest("[data-topic]"); if(tp){ const S=(D&&D.snap)||{}, P=(D&&D.patch)||{}; const O=S.osa||{}, ps=(P.ts>(S.ack?S.ack.patch:0)&&P.school)||{}; const cur=new Set(ps.now==="auto"?(O.auto?O.now:[]):Array.isArray(ps.now)?ps.now:(O.now||[])); const id=tp.dataset.topic; if(cur.has(id)) cur.delete(id); else cur.add(id); send({school:{now:[...cur]}},"Uloženo – iPad si to stáhne při příštím připojení."); return; }
   const sc=t.closest("[data-sch]"); if(sc){ if(sc.dataset.sch==="auto") send({school:{now:"auto"}},"Témata podle měsíce."); else { const O=((D&&D.snap)||{}).osa||{}; send({school:{now:O.now||[]}},"Teď můžete témata vybírat."); } return; }
   const ah=t.closest("[data-ahead]"); if(ah){ send({school:{ahead:ah.dataset.ahead}},"Uloženo – iPad si to stáhne při příštím připojení."); return; }
+  const gt=t.closest("[data-grt]"); if(gt){ send({grading:{tests:gt.dataset.grt}},"Uloženo – iPad si to stáhne při příštím připojení."); return; }
+  const gs=t.closest("[data-grs]"); if(gs){ send({grading:{scale:gs.dataset.grs}},"Uloženo – iPad si to stáhne při příštím připojení."); return; }
+  const gp=t.closest("[data-grp]"); if(gp){ send({grading:{ps:gp.dataset.grp}},"Uloženo – iPad si to stáhne při příštím připojení."); return; }
   const kp=t.closest("[data-kplan]"); if(kp){ send({kidPlans:kp.dataset.kplan},"Uloženo – iPad si to stáhne při příštím připojení."); return; }
   const po=t.closest("[data-pok]"); if(po){ send({plan:{id:po.dataset.pok,d:"ok"}},"Schváleno."); return; }
   const pn=t.closest("[data-pno]"); if(pn){ if(!confirm("Neschválit tento plán?")) return; send({plan:{id:pn.dataset.pno,d:"no"}},"Plán neschválen."); return; }

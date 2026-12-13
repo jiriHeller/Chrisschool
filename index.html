@@ -1128,7 +1128,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="116"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="117"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -2632,7 +2632,7 @@ document.addEventListener("click",e=>{ const t=e.target.closest&&e.target.closes
 },true);
 function psaniCard(){ psSeed();
   const open=PSANI.tasks.filter(t=>!t.done), done=PSANI.tasks.filter(t=>t.done).slice(0,3);
-  const row=t=>'<li class="pz-item'+(t.done?" ok":"")+'"><span><b>'+esc(t.title)+(t.sub?' <small>· '+esc(t.sub)+'</small>':"")+'</b><em>'+(t.done?'napsáno ✓':'úkol z '+esc(psDateCz(t.created)))+'</em></span>'+
+  const row=t=>'<li class="pz-item'+(t.done?" ok":"")+'"><span><b>'+esc(t.title)+(t.sub?' <small>· '+esc(t.sub)+'</small>':"")+'</b><em>'+(t.done?'napsáno ✓':'úkol z '+esc(psDateCz(t.created)))+'</em></span>'+(t.done&&t.grade&&grCfg().ps==="on"?gradeBadge(t.grade):"")+
     '<button type="button" class="btn small'+(t.done?"":" primary")+'" data-psopen="'+t.id+'">'+(t.done?'Znovu':'Otevřít a vytisknout')+'</button></li>';
   const L=psCjLessons();
   return '<article class="lcard pscard" data-tip="Listy k vytištění. Píšeš tužkou na papír psacím písmem. Za každý napsaný list +'+PS_COINS+' mincí."><div class="lc-top">'+ic("i-pencil")+'<b>Psaní rukou</b><span class="lc-src">listy k vytištění · +'+PS_COINS+' mincí</span></div>'+
@@ -2713,7 +2713,7 @@ function learnHtml(){
     const earn=quiz.earn||{}, ek=["hay","carrot","water","treat"].filter(k=>earn[k]);
     const money=(quiz.life?'<b title="životy do hry">❤️ +'+String(quiz.life).replace(".",",")+'</b>':"")+(quiz.coins?'<b>'+coinSvg(false)+quiz.coins+'</b>':"")+(quiz.gold?'<b class="g">'+coinSvg(true)+quiz.gold+'</b>':"");
     const earnHtml=ek.length?'<div class="lr-earn"><span>Pro '+an("a")+(PET.name?" "+esc(PET.name):"")+' jsi '+G("získal","získala")+':</span>'+ek.map(k=>'<b>'+itemSvg(k)+earn[k]+'×</b>').join("")+money+(PET.lvlUp?'<b class="lvlhint">'+ic("i-star")+'Nová úroveň!</b>':(quiz&&quiz.xp?(()=>{ const X=xpToNext(); return '<b class="lvlhint">⭐ +'+quiz.xp+' XP'+(X.need?' · do úrovně '+(X.l+1)+' chybí '+X.need:'')+'</b>'; })():""))+'<button type="button" class="btn small primary" data-view="pet">'+ic("i-pig")+(PET.lvlUp?'Podívat se na '+an("a"):'Nakrmit '+an("a"))+'</button></div>':"";
-    return detailCard(head,"i-learn",chip,'<div class="lhead">'+back+'</div><div class="lresult">'+starsHtml(st)+'<div class="lr-score">'+quiz.ok+' / '+n+'</div><div class="lr-pct">'+pct+' %</div><p>'+msg+'</p>'+earnHtml+fitHint()+'<div class="lr-btns">'+btns+'</div></div>'+wrongList);
+    return detailCard(head,"i-learn",chip,'<div class="lhead">'+back+'</div><div class="lresult">'+(gradeOf(pct,n)?gradeBadge(gradeOf(pct,n),true)+'<div class="muted" style="font-size:.8rem">známka · '+esc(grScaleName())+'</div>':"")+starsHtml(st)+'<div class="lr-score">'+quiz.ok+' / '+n+'</div><div class="lr-pct">'+pct+' %</div><p>'+msg+'</p>'+earnHtml+fitHint()+'<div class="lr-btns">'+btns+'</div></div>'+wrongList);
   }
   const [a,qi]=quiz.refs[quiz.i], l=lessonById(a), q=l.quiz[qi], picked=quiz.picked, ord=quiz.opts[a+":"+qi];
   const opts=ord.map((k,pos)=>{
@@ -3570,9 +3570,9 @@ document.addEventListener("click",e=>{ const t=e.target.closest("[data-petitems]
 function syncSnap(){
   const t=pragueToday(), w=weekSummary(), F=PET&&PET.fit||{}, lt=l=>(LESSONS.find(x=>x.id===l)||{}).title||l;
   const recent=[];
-  LESSONS.forEach(l=>{ ((LEARN[l.id]||{}).hist||[]).forEach(h=>recent.push({d:h.d,t:l.title,pct:h.pct,n:h.n})); });
-  Object.entries(LEARN._daily||{}).forEach(([d,x])=>{ if(x.done) recent.push({d,t:"Test dne",pct:Math.round(100*x.ok/Math.max(1,x.n)),n:x.n}); });
-  (LEARN._big||[]).forEach(b=>recent.push({d:b.d,t:b.mode==="big"?"Velký test":"Velký test z "+(SUBJ_LABEL[b.subj]||b.subj),pct:b.pct,n:b.n}));
+  LESSONS.forEach(l=>{ ((LEARN[l.id]||{}).hist||[]).forEach(h=>recent.push({d:h.d,t:l.title,pct:h.pct,n:h.n,g:gradeOf(h.pct,h.n)})); });
+  Object.entries(LEARN._daily||{}).forEach(([d,x])=>{ if(x.done) recent.push({d,t:"Test dne",pct:Math.round(100*x.ok/Math.max(1,x.n)),n:x.n,g:gradeOf(Math.round(100*x.ok/Math.max(1,x.n)),x.n)}); });
+  (LEARN._big||[]).forEach(b=>recent.push({d:b.d,t:b.mode==="big"?"Velký test":"Velký test z "+(SUBJ_LABEL[b.subj]||b.subj),pct:b.pct,n:b.n,g:gradeOf(b.pct,b.n)}));
   ((LEARN._sprint||{}).hist||[]).forEach(h=>recent.push({d:h.d,t:"Násobilkový sprint",ok:h.ok,bad:h.bad||0}));
   ((LEARN._dopl||{}).hist||[]).forEach(h=>recent.push({d:h.d,t:"Doplň i / y",pct:Math.round(100*h.ok/Math.max(1,h.n)),n:h.n}));
   recent.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
@@ -3583,7 +3583,7 @@ function syncSnap(){
   return {v:APP_VERSION, at:Date.now(), today:t, child:cfg.child||"", voc:cfg.voc||"", boy:cfg.gender!=="f",
     week:{mon:w.mon,sun:w.sun,days:w.days.size,tests:w.tests,avg:w.avg,daily:w.daily,sprint:w.sprint,hw:w.hw,streak:w.streak,goal:w.goal,
       lessons:Object.values(w.lessons).map(x=>({t:x.t,n:x.n,best:x.best})), wrong:Object.entries(w.wrongCount).map(([k,n])=>({t:k,n}))},
-    recent:recent.slice(0,25), daily, mood, hw, kidPlans:kidPlans(), osa:{g:CHILD_GRADE, auto:schoolAuto(), now:schoolNow(), ahead:aheadOn(), cur:+pragueToday().slice(5,7), t:osaAll().map(x=>[x.id,x.s,x.t,x.mo,topicState(x)])}, plans:(cfg.tasks||[]).filter(x=>x.kind==="plan"&&x.date>=t).sort((a,b)=>a.date<b.date?-1:1).slice(0,20).map(x=>({id:x.id,d:x.date,t:x.text,time:x.time||"",who:x.who||"",p:!!x.pending})),
+    recent:recent.slice(0,25), daily, mood, hw, kidPlans:kidPlans(), grading:grCfg(), psDone:(PSANI.tasks||[]).filter(t=>t.done&&t.done>=addDays(pragueToday(),-21)).slice(0,12).map(t=>({id:t.id,t:t.title+(t.sub?' · '+t.sub:''),d:t.done,g:t.grade||null})), osa:{g:CHILD_GRADE, auto:schoolAuto(), now:schoolNow(), ahead:aheadOn(), cur:+pragueToday().slice(5,7), t:osaAll().map(x=>[x.id,x.s,x.t,x.mo,topicState(x)])}, plans:(cfg.tasks||[]).filter(x=>x.kind==="plan"&&x.date>=t).sort((a,b)=>a.date<b.date?-1:1).slice(0,20).map(x=>({id:x.id,d:x.date,t:x.text,time:x.time||"",who:x.who||"",p:!!x.pending})),
     day:{d:t, tests:recent.filter(x=>x.d===t), pauses:((F.day||{})[t])||0, train:!!(F.train||{})[t], mood:MOOD[t]?{v:MOOD[t].v,n:MOODS[MOOD[t].v]&&MOODS[MOOD[t].v].n}:null},
     fit:{every:fitEvery(), cfgEvery:(cfg.fitEvery==null?3:+cfg.fitEvery), level:fitLevel(), health:fitHealth(), sickUntil:fitHealth()==="sick"?cfg.fitSickUntil||null:null, sickDays:cfg.fitSickDays||null, since:fitFresh(fitInit())?F.since||0:0, done:F.done||0, wk:(F.wk||{})[wkKey()]||{}, train:!!(F.train||{})[t], best:F.best||{}, names:Object.fromEntries(Object.entries(FIT_EX).map(([k,x])=>[k,[x.n,x.e,x.sec?"s":"×"]]))},
     pet:PET&&PET.name?{name:PET.name,lvl:petLevel(),stage:(PET_STAGES[petLevel()-1]||{}).name,coins:PET.coins||0,gold:PET.gold||0,stats:PET.stats}:null,
@@ -3596,6 +3596,8 @@ function syncApply(P){
   if(P.fitLevel&&+P.fitLevel!==fitLevel()){ cfg.fitLevel=+P.fitLevel; changed=true; }
   if(P.fitHealth&&P.fitHealthTs&&P.fitHealthTs>(cfg.fitHealthTs||0)){ const v=P.fitHealth; cfg.fitHealthTs=P.fitHealthTs; if(v.startsWith("sick")){ const n=+v.slice(4); cfg.fitHealth="sick"; cfg.fitSickDays=n; cfg.fitSickUntil=addDays(pragueToday(),n-1); } else { cfg.fitHealth=v; delete cfg.fitSickUntil; delete cfg.fitSickDays; } changed=true; }
   if(P.school&&typeof P.school==="object"&&P.schoolTs&&P.schoolTs>(cfg.osaTs||0)){ cfg.osaTs=P.schoolTs; const o=Object.assign({},cfg.osaSchool||{}); if(P.school.now==="auto") delete o.now; else if(Array.isArray(P.school.now)) o.now=P.school.now; if(P.school.ahead) o.ahead=P.school.ahead; cfg.osaSchool=o; changed=true; }
+  if(P.grading&&typeof P.grading==="object"&&P.gradingTs&&P.gradingTs>(cfg.gradingTs||0)){ cfg.gradingTs=P.gradingTs; cfg.grading=Object.assign({},cfg.grading||{},P.grading); changed=true; }
+  if(P.psg&&typeof P.psg==="object"){ let ch=false; Object.entries(P.psg).forEach(([id,g])=>{ const t=(PSANI.tasks||[]).find(x=>x.id===id); if(t&&(t.grade||"")!==g){ t.grade=g||null; ch=true; } }); if(ch){ savePsani(); changed=true; } }
   if(P.kidPlans&&P.kidPlansTs&&P.kidPlansTs>(cfg.kidPlansTs||0)){ cfg.kidPlansTs=P.kidPlansTs; cfg.kidPlans=P.kidPlans; changed=true; }
   if(P.plans){ const no=[]; (cfg.tasks||[]).forEach(t=>{ const d=t.kind==="plan"&&P.plans[t.id]; if(d==="ok"&&t.pending){ delete t.pending; changed=true; } else if(d==="no"){ no.push(t); } });
     if(no.length){ cfg.tasks=cfg.tasks.filter(t=>!no.includes(t)); changed=true; setTimeout(()=>toast("Rodič neschválil: "+no.map(t=>"„"+t.text+"“").join(", ")),900); } }
@@ -3665,6 +3667,15 @@ const PRAISE={100:["Bezchybné! Jsi hvězda!","Wow, všechno správně! Šampion
 const PIG_SAY=["Jsi můj nejlepší kamarád!","Uííí, to lechtá!","Pojď se něco naučit, ať mám dobroty!","Mňam, mám rád mrkev!","Dneska to dáš!","Popcorn! Jsem šťastný!","Skáču radostí!","Až dostaneš 100 %, uděláme párty!","Mám tě moc rád!","Ty jsi fakt chytrý!"];
 function dayPick(arr,salt){ let h=0; for(const c of pragueToday()+(salt||"")) h=(h*31+c.charCodeAt(0))>>>0; return arr[h%arr.length]; }
 function quoteOfDay(){ return dayPick(QUOTES,"q"); }
+/* ---------- Známkování (rodič zapíná v telefonu, v117) ---------- */
+const GR_SCALES={mild:[85,70,50,30],school:[90,75,50,30],strict:[95,85,70,50]};
+function grCfg(){ return Object.assign({tests:"off",scale:"school",ps:"off"},cfg.grading||{}); }
+function gradeOf(pct,n){ const G=grCfg(); if(G.tests!=="on"||pct==null) return null;
+  if(G.scale==="errors"&&n){ const e=Math.max(0,n-Math.round(pct*n/100)); return ["1","1/2","2","2/3","3","3/4","4","4/5"][e]||"5"; }
+  const t=GR_SCALES[G.scale]||GR_SCALES.school; return pct>=t[0]?"1":pct>=t[1]?"2":pct>=t[2]?"3":pct>=t[3]?"4":"5"; }
+function gradeBadge(g,big){ return g?'<span class="grd'+(big?" big":"")+'" title="známka">'+esc(g)+'</span>':""; }
+function grScaleName(){ return {mild:"mírné",school:"jako ve škole",strict:"přísné",errors:"podle počtu chyb"}[grCfg().scale]||"jako ve škole"; }
+(function(){ const st=document.createElement("style"); st.textContent=".grd{display:inline-grid;place-items:center;min-width:1.9rem;height:1.9rem;padding:0 .35rem;border:2.5px solid #E00;border-radius:999px;color:#E00;font-family:'Playwrite CZ',cursive;font-weight:400;font-size:1rem;line-height:1;transform:rotate(-6deg);background:#fff;flex:none}.grd.big{min-width:4.2rem;height:4.2rem;font-size:2rem;border-width:4px;margin:.2rem auto .4rem}.lresult .grd.big{display:grid;width:4.2rem;min-width:0;padding:0}"; document.head.appendChild(st); })();
 function praiseFor(pct){ const k=pct===100?100:pct>=80?80:pct>=50?50:0; const a=PRAISE[k]; return a[Math.floor(Math.random()*a.length)]; }
 
 /* ---------- cíle ---------- */

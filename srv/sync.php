@@ -36,6 +36,12 @@ try {
       elseif (isset($q['now']) && is_array($q['now'])) { $ids = []; foreach (array_slice($q['now'], 0, 60) as $id) if (is_string($id) && preg_match('/^[a-z0-9-]{2,40}$/', $id)) $ids[] = $id; $sc['now'] = array_values(array_unique($ids)); }
       if (isset($q['ahead']) && in_array($q['ahead'], ['on', 'off'], true)) $sc['ahead'] = $q['ahead'];
       $P['school'] = $sc; $P['schoolTs'] = $now; }
+    if (isset($p['grading']) && is_array($p['grading'])) { $g = isset($P['grading']) && is_array($P['grading']) ? $P['grading'] : []; $q = $p['grading'];
+      if (isset($q['tests']) && in_array($q['tests'], ['on', 'off'], true)) $g['tests'] = $q['tests'];
+      if (isset($q['ps']) && in_array($q['ps'], ['on', 'off'], true)) $g['ps'] = $q['ps'];
+      if (isset($q['scale']) && in_array($q['scale'], ['mild', 'school', 'strict', 'errors'], true)) $g['scale'] = $q['scale'];
+      $P['grading'] = $g; $P['gradingTs'] = $now; }
+    if (isset($p['psgrade']['id'], $p['psgrade']['g']) && preg_match('/^[A-Za-z0-9]{6,24}$/', (string)$p['psgrade']['id']) && in_array($p['psgrade']['g'], ['', '1', '1/2', '2', '2/3', '3', '3/4', '4', '4/5', '5'], true)) { $pg = isset($P['psg']) && is_array($P['psg']) ? $P['psg'] : []; $pg[(string)$p['psgrade']['id']] = $p['psgrade']['g']; if (count($pg) > 40) $pg = array_slice($pg, -40, null, true); $P['psg'] = $pg; }
     if (isset($p['kidPlans']) && in_array($p['kidPlans'], ['off', 'approve', 'free'], true)) { $P['kidPlans'] = $p['kidPlans']; $P['kidPlansTs'] = $now; }
     if (isset($p['plan']) && is_array($p['plan']) && isset($p['plan']['id'], $p['plan']['d']) && in_array($p['plan']['d'], ['ok', 'no'], true) && preg_match('/^[A-Za-z0-9_-]{1,40}$/', (string)$p['plan']['id'])) { $pl = isset($P['plans']) && is_array($P['plans']) ? $P['plans'] : []; $pl[(string)$p['plan']['id']] = $p['plan']['d']; if (count($pl) > 60) $pl = array_slice($pl, -60, null, true); $P['plans'] = $pl; }
     if (isset($p['coins']) && is_numeric($p['coins']) && +$p['coins'] > 0 && +$p['coins'] <= 100) $P['gift'] = ['coins' => (int)round(+$p['coins']), 'ts' => $now, 'why' => mb_substr((string)($p['why'] ?? ''), 0, 80)];
