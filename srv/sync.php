@@ -11,6 +11,9 @@ try { db(); } catch (Throwable $e) { send(503, ['error' => 'nostore']); }
 try {
   $m = $_SERVER['REQUEST_METHOD'] ?? 'GET';
   $body = $m === 'POST' ? read_body(300000) : [];
+  // list psaní rukou odškrtnutý QR kódem z papíru (Safari bez přihlášení) – iPad si ho pak vyzvedne
+  if (isset($body['psdone']) && is_string($body['psdone'])) { $id = $body['psdone']; if (!preg_match('/^[A-Za-z0-9]{6,24}$/', $id)) send(400, ['error' => 'id']); kv_set('ps:done:' . $id, (string)now_ms(), 2592000); send(200, ['ok' => true]); }
+  if (isset($body['pscheck']) && is_array($body['pscheck'])) { $out = []; foreach (array_slice($body['pscheck'], 0, 40) as $id) { if (is_string($id) && preg_match('/^[A-Za-z0-9]{6,24}$/', $id) && kv_get('ps:done:' . $id) !== null) $out[] = $id; } send(200, ['done' => $out]); }
   $k = (string)($body['k'] ?? ($_GET['k'] ?? ''));
   if (!preg_match('/^[a-f0-9]{32}$/', $k)) send(400, ['error' => 'key']);
   $SK = 'pp:snap:' . $k; $PK = 'pp:patch:' . $k;

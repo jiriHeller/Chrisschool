@@ -2,6 +2,7 @@
 <html lang="cs">
 <head>
 <meta charset="utf-8">
+<script>/* starý odkaz z Vercelu (QR na vytištěných listech) → nová adresa */try{if(/vercel\.app$/.test(location.hostname)&&/[?&]odevzdat=/.test(location.search))location.replace("https://app.portalskolaka.cz/"+location.search);}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111722" media="(prefers-color-scheme: dark)">
@@ -1127,7 +1128,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="112"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="113"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -2480,7 +2481,7 @@ const PS_ROW='<div class="pz-row"><div class="l t"></div><div class="l m"></div>
 function psWordRow(x,n){ const g=n>=8?2:(x.w.length>9?1:2); return '<div class="pz-row"><div class="l t"></div><div class="l m"></div><div class="l b"></div><div class="w"><i class="v">'+esc(x.w)+'</i>'+('<i class="g">'+esc(x.w)+'</i>').repeat(g)+'</div>'+(x.src?'<span class="tag">'+esc(x.src)+'</span>':"")+'</div>'+PS_ROW; }
 function psSmiles(){ const f=m=>'<svg viewBox="0 0 24 24" fill="none" stroke="#12201B" stroke-width="1.4"><circle cx="12" cy="12" r="10"/><circle cx="8.5" cy="10" r=".9" fill="#12201B"/><circle cx="15.5" cy="10" r=".9" fill="#12201B"/><path d="'+m+'" stroke-linecap="round"/></svg>';
   return f("M7.5 14.5c1.2 1.8 2.7 2.6 4.5 2.6s3.3-.8 4.5-2.6")+f("M8 15.5h8")+f("M7.5 17c1.2-1.8 2.7-2.6 4.5-2.6s3.3.8 4.5 2.6"); }
-function psQr(t){ const url=location.origin+location.pathname.replace(/[^/]*$/,"")+"?odevzdat="+t.id;
+function psQr(t){ const url=(/vercel\.app$/.test(location.hostname)?"https://app.portalskolaka.cz/":location.origin+location.pathname.replace(/[^/]*$/,""))+"?odevzdat="+t.id;
   if(!window.qrcode) return ""; try{ const q=qrcode(0,"M"); q.addData(url); q.make(); const n=q.getModuleCount(); let p="";
     for(let r=0;r<n;r++) for(let c=0;c<n;c++) if(q.isDark(r,c)) p+="M"+c+" "+r+"h1v1h-1z";
     return '<svg viewBox="0 0 '+n+' '+n+'" shape-rendering="crispEdges" aria-hidden="true"><path d="'+p+'" fill="#12201B"/></svg>'; }catch(e){ return ""; } }
@@ -2539,7 +2540,16 @@ function psaniCard(){ psSeed();
     '<button type="button" class="btn small" data-psnew="diktat">+ Diktát</button></div></article>'; }
 (function(){ const st=document.createElement("style"); st.textContent=".pscard{grid-column:1/-1}.pscard .lc-top svg{width:1.25rem;height:1.25rem;flex:none}.pz-list{list-style:none;margin:.3rem 0 .6rem;padding:0;display:flex;flex-direction:column;gap:.45rem}.pz-item{display:flex;align-items:center;gap:.6rem;justify-content:space-between;padding:.55rem .7rem;border:1px solid var(--line);border-radius:.8rem;background:var(--surface-2)}.pz-item span{display:flex;flex-direction:column}.pz-item em{font-style:normal;font-size:.8rem;color:var(--ink-3)}.pz-item.ok{opacity:.7}"; document.head.appendChild(st); })();
 /* QR z papíru: ?odevzdat=ID → otevře list s tlačítkem „Mám napsáno“ */
-(function(){ try{ const p=new URLSearchParams(location.search), id=p.get("odevzdat"); if(id){ history.replaceState(null,"",location.pathname); setTimeout(()=>{ if(psTask(id)) psOpen(id); else toast("Tenhle list v tomhle tabletu nenajdu."); },1200); } }catch(e){} })();
+(function(){ try{ const p=new URLSearchParams(location.search), id=p.get("odevzdat"); if(id){ history.replaceState(null,"",location.pathname); setTimeout(()=>{ if(psTask(id)) psOpen(id); else psQrRemote(id); },1200); } }catch(e){} })();
+/* QR naskenovaný fotoaparátem se otevře v Safari, kde aplikace nemá data → odškrtnu na serveru, iPad si to vyzvedne */
+function psQrRemote(id){ const ok=/^[A-Za-z0-9]{6,24}$/.test(id);
+  if(ok) fetch("/api/sync",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({psdone:id})}).catch(()=>{});
+  const d=document.createElement("div"); d.style.cssText="position:fixed;inset:0;z-index:2147483000;background:#12201B;color:#F4F4F1;display:flex;align-items:center;justify-content:center;padding:2rem;text-align:center;font-family:Inter,system-ui,sans-serif";
+  d.innerHTML='<div style="max-width:30rem"><div style="font-size:4.5rem;line-height:1">✍️</div><h1 style="font-size:2rem;margin:.6rem 0;color:#D4FF3A">'+(ok?"Hotovo, list je odevzdaný!":"Tenhle kód neznám")+'</h1><p style="font-size:1.15rem;line-height:1.5">'+(ok?"Zavři tuhle stránku a otevři <b>Portál školáka</b> z ikony na ploše. List se ti tam odškrtne a dostaneš mince za psaní.":"Zkus list otevřít přímo v aplikaci Portál školáka.")+'</p></div>';
+  document.body.appendChild(d); }
+function psRemoteCheck(){ try{ const ids=(PSANI.tasks||[]).filter(t=>!t.done).map(t=>t.id).filter(x=>/^[A-Za-z0-9]{6,24}$/.test(x)); if(!ids.length||!navigator.onLine||!/^https?:/.test(location.protocol)) return;
+  fetch("/api/sync",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pscheck:ids})}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!Array.isArray(j.done)||!j.done.length) return; j.done.forEach(id=>psDone(id)); render(); }).catch(()=>{}); }catch(e){} }
+setTimeout(psRemoteCheck,3500); document.addEventListener("visibilitychange",()=>{ if(!document.hidden) setTimeout(psRemoteCheck,800); });
 
 function learnHtml(){
   if((learnMode==="study") && !lessonById(learnId)) learnMode="list";
