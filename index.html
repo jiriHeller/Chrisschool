@@ -1128,7 +1128,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="119"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="120"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -3016,10 +3016,15 @@ const ANIM_BMP={dog:{dir:"pet/dog/",mood:{sleep:"l1"},anim:{},card:{b:"l3",g:"l7
 const ANIM_DATA={};
 function animBmpSrc(K,n){ const k=K+"/"+n; return pigInline&&ANIM_DATA[k]?ANIM_DATA[k]:ANIM_BMP[K].dir+n+".webp"; }
 function animBmpPreload(K){ const A=ANIM_BMP[K]; if(!A||A.loaded) return; A.loaded=1; const names=[1,2,3,4,5,6,7,8].map(i=>"l"+i).concat(Object.values(A.anim),Object.values(A.card)); [...new Set(names)].forEach(n=>{ try{ fetch(A.dir+n+".webp").then(r=>r.ok?r.blob():null).then(b=>{ if(!b) return; const img=new Image(), u=URL.createObjectURL(b); img.onload=()=>{ A.sz=A.sz||{}; A.sz[n]=[img.naturalWidth,img.naturalHeight]; }; img.src=u; const fr=new FileReader(); fr.onload=()=>{ ANIM_DATA[K+"/"+n]=fr.result; }; fr.readAsDataURL(b); }).catch(()=>{}); }catch(e){} }); }
+/* oblečení z obrázků (Nano Banana) na zvířátkách z obrázků: [střed x, horní okraj, šířka hlavy, poměr, ponoření, velikost] */
+const BMP_WEAR={cap:{src:"pet/items/cap.webp",r:687/700},beanie:{src:"pet/items/beanie.webp",r:544/700},crown:{src:"pet/items/crown.webp",r:700/505}};
+const ANIM_ANCH={"dog":{"l1":[0.596,0.018,0.328,1.789,0.5,0.6],"l2":[0.623,0.011,0.619,0.952,0.36,0.6],"l3":[0.654,0.011,0.667,0.752,0.36,0.6],"l4":[0.628,0.007,0.716,0.695,0.36,0.6],"l5":[0.608,0.009,0.749,0.637,0.27,0.6],"l6":[0.645,0.009,0.708,0.66,0.22,0.6],"l7":[0.659,0.009,0.687,0.626,0.21,0.6],"l8":[0.599,0.004,0.783,0.593,0.27,0.6]},"cat":{"l1":[0.557,0.013,0.386,0.9,0.6,0.56],"l2":[0.4,0.013,0.524,0.969,0.46,0.56],"l3":[0.592,0.013,0.544,0.901,0.5,0.56],"l4":[0.533,0.009,0.535,0.83,0.46,0.56],"l5":[0.444,0.011,0.624,0.744,0.46,0.56],"l6":[0.42,0.01,0.595,0.794,0.46,0.56],"l7":[0.5,0.011,0.608,0.74,0.46,0.56],"l8":[0.582,0.007,0.221,0.764,null,0.56]}};
+function bmpWear(K,n,ix,iy,iw,ih){ try{ const id=PET&&PET.eq&&PET.eq.head, W=BMP_WEAR[id], a=(ANIM_ANCH[K]||{})[n]; if(!W||!a||a[4]==null||typeof pigNoWear!=="undefined"&&pigNoWear) return "";
+  const hw=a[2]*iw, w=a[5]*hw, hh=w/W.r, x=ix+a[0]*iw-w/2, y=iy+a[1]*ih+a[4]*hw-hh; return '<image class="bmp-wear" href="'+W.src+'" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+hh.toFixed(1)+'"/>'; }catch(e){ return ""; } }
 function animalBmpSvg(K,mood,lvl,anim){ const A=ANIM_BMP[K]; animBmpPreload(K); lvl=Math.min(8,Math.max(1,lvl||1));
   const n=(anim&&A.anim[anim])||(mood==="sleep"||mood==="sad"?A.mood[mood]:"")||"l"+lvl, sz=(A.sz&&A.sz[n])||[600,700];
   const sc=Math.min(300/sz[0],235/sz[1]), iw=sz[0]*sc, ih=sz[1]*sc, ix=195-iw/2, iy=272-ih;
-  return '<g class="pig an-'+K+' an-bmp'+(anim?" a-"+anim:"")+'"><g class="pig-body"><image href="'+animBmpSrc(K,n)+'" x="'+ix.toFixed(1)+'" y="'+iy.toFixed(1)+'" width="'+iw.toFixed(1)+'" height="'+ih.toFixed(1)+'"/></g>'+
+  return '<g class="pig an-'+K+' an-bmp'+(anim?" a-"+anim:"")+'"><g class="pig-body"><image href="'+animBmpSrc(K,n)+'" x="'+ix.toFixed(1)+'" y="'+iy.toFixed(1)+'" width="'+iw.toFixed(1)+'" height="'+ih.toFixed(1)+'"/>'+bmpWear(K,n,ix,iy,iw,ih)+'</g>'+
     (mood==="sleep"?'<g class="zzz" font-family="var(--f-game)" fill="#7C8CF8"><text x="250" y="100" font-size="22">z</text><text x="268" y="80" font-size="28">z</text><text x="290" y="56" font-size="34">Z</text></g>':"")+'</g>'; }
 function animalSvg(K,mood,lvl,anim,pfx){
   if(ANIM_BMP[K]&&!pigVector) return animalBmpSvg(K,mood,lvl,anim);
@@ -4271,7 +4276,7 @@ function houseSvg(){ const it=slotItem("house"); return it?placed(it):'<g transf
 function cageOn(id){ return PET.cage[id] || petTry===id; }
 function cageSvg(id){ const it=SHOP_BY[id]; if(!cageOn(id)) return ""; return '<g class="ci ci-'+id+'" data-pobj="'+id+'">'+(id==="ball"?'<g transform="'+it.at+'"><g class="spin">'+it.svg+'</g></g>':placed(it))+'</g>'; }
 function cageLayer(){ return ["rainbow","hoop","console","trophy","rug","hammock","tunnel","trampoline","flower","dumbbell","ball"].map(cageSvg).join(""); }
-function thumb(it){ return '<svg viewBox="'+(it.tvb||it.vb)+'" class="th" preserveAspectRatio="xMidYMid meet">'+(it.th||it.svg)+'</svg>'; }
+function thumb(it){ if(BMP_WEAR[it.id]) return '<img class="th" src="'+BMP_WEAR[it.id].src+'" alt="" style="object-fit:contain">'; return '<svg viewBox="'+(it.tvb||it.vb)+'" class="th" preserveAspectRatio="xMidYMid meet">'+(it.th||it.svg)+'</svg>'; }
 function dealIds(){ const d=pragueToday(); let h=0; for(const c of d) h=(h*31+c.charCodeAt(0))>>>0;
   const pool=SHOP.filter(x=>!x.gold&&!x.req&&!x.excl&&!x.fit), w=pool.filter(x=>x.slot!=="cage"&&x.slot!=="house"&&x.slot!=="bed"), o=pool.filter(x=>!w.includes(x));
   return [w[h%w.length].id, o[(h>>>5)%o.length].id]; }
