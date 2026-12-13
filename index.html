@@ -1128,7 +1128,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="120"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="121"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -2537,6 +2537,7 @@ function psMistakes(){ const out=[];
   psCjLessons().forEach(l=>{ const r=LEARN[l.id]; if(!r) return; const idx=new Set(r.wrong||[]);
     Object.entries(r.qs||{}).forEach(([k,v])=>{ if(v&&v[1]>v[0]&&!isNaN(+k)) idx.add(+k); });
     idx.forEach(i=>{ const w=psWordOf(l.quiz[i]); if(w) out.push({w,src:l.title}); }); });
+  (PSANI.dictWrong||[]).slice().reverse().forEach(x=>{ if(x&&x.w) out.unshift({w:x.w,src:"Diktát"}); });
   const seen=new Set(); return out.filter(x=>!seen.has(x.w.toLowerCase())&&seen.add(x.w.toLowerCase())); }
 function psLessonWords(l){ const seen=new Set(); return (l.quiz||[]).map(q=>psWordOf(q)).filter(w=>w&&!seen.has(w.toLowerCase())&&seen.add(w.toLowerCase())).map(w=>({w,src:l.title})); }
 function psLessonSentences(){ const out=[]; psCjLessons().forEach(l=>(l.quiz||[]).forEach(q=>{ const s=psSentenceOf(q); if(s) out.push(s); })); return [...new Set(out)]; }
@@ -2577,7 +2578,9 @@ const PS_CSS="@font-face{font-family:Psaci;src:url(fonts/PlaywriteCZ-400.woff2) 
 ".pz-foot{display:flex;align-items:center;gap:6mm;border-top:.3mm solid #DDE1DE;padding-top:3.5mm;margin-top:2mm;font-size:3.3mm}.pz-smile{display:flex;gap:3.5mm}.pz-smile svg{width:9mm;height:9mm}.pz-foot .done{margin-left:auto;color:#4A5650}.pz-foot .done b{color:#12201B}"+
 "#psov .pz-dict{max-width:40rem;margin:1rem auto;background:var(--surface);color:var(--ink);border-radius:1rem;padding:1.2rem;font-family:var(--f-sans);text-align:center}"+
 "#psov .pz-dict .big{font-size:2.2rem;font-weight:800;margin:.4rem 0}"+
-"#psov .pz-dict ol{text-align:left;font-size:1.1rem;line-height:1.6}"+
+"#psov .pz-dict ol{text-align:left;font-size:1.1rem;line-height:1.6}#psov .pz-dict p{line-height:1.5}"+
+"#psov .pz-words{display:flex;flex-wrap:wrap;justify-content:center;gap:.45rem;margin:1rem 0;font-size:1.6rem}#psov .pz-w{font:inherit;font-weight:600;padding:.35rem .7rem;border-radius:.6rem;border:2px solid var(--line);background:var(--surface-2);color:var(--ink);cursor:pointer;min-height:48px}#psov .pz-w.bad{border-color:#E5484D;background:rgba(229,72,77,.15);color:#E5484D;text-decoration:underline}"+
+"#psov .pz-badlist{display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem}#psov .pz-badlist span{padding:.25rem .6rem;border-radius:.5rem;background:rgba(229,72,77,.15);color:#E5484D;font-weight:700}"+
 "@media print{@page{size:A4;margin:0}html,body{background:#fff!important}body>*:not(#psov){display:none!important}#psov{position:static!important;background:none!important;overflow:visible!important}#psov .pz-ui,#psov .pz-dict{display:none!important}#psov .pz-wrap{padding:0!important;display:block!important}.pz-page{box-shadow:none!important;width:210mm;height:297mm;min-height:0;break-after:page}}";
 (function(){ const st=document.createElement("style"); st.textContent=PS_CSS; document.head.appendChild(st); })();
 const PS_ROW='<div class="pz-row"><div class="l t"></div><div class="l m"></div><div class="l b"></div></div>';
@@ -2604,35 +2607,52 @@ function psPageHtml(t){
     '<div class="pz-foot"><span>Jak se ti dařilo?</span><div class="pz-smile">'+psSmiles()+'</div><div class="done"><b>Hotovo?</b> Naskenuj QR kód tabletem<br>a v aplikaci dej „Mám napsáno“.</div></div></div>'; }
 function psLoadQr(cb){ if(window.qrcode) return cb(); const s=document.createElement("script"); s.src="qrcode.js"; s.onload=cb; s.onerror=cb; document.head.appendChild(s); }
 let psOv=null, psDict=null;
-function psOpen(id,dict){ const t=psTask(id); if(!t) return; psLoadQr(()=>{ psClose(); psOv=document.createElement("div"); psOv.id="psov"; psDict=dict&&t.sents?{i:-1,show:false}:null; psOv.dataset.id=id; psRender(); document.body.appendChild(psOv); }); }
+function psOpen(id,dict){ const t=psTask(id); if(!t) return; psLoadQr(()=>{ psClose(); psOv=document.createElement("div"); psOv.id="psov"; psDict=dict&&t.sents?{i:-1,ph:"dict",wrong:new Set()}:null; psOv.dataset.id=id; psRender(); document.body.appendChild(psOv); }); }
 function psRender(){ if(!psOv) return; const t=psTask(psOv.dataset.id); if(!t) return psClose();
   const ui='<div class="pz-ui"><button type="button" class="btn" data-psclose>'+ic("i-chev","flip")+'Zpět</button><span class="sp"></span>'+
     (t.sents?'<button type="button" class="btn" data-psdict>'+ic("i-sound")+'Diktovat</button>':"")+
     '<button type="button" class="btn primary" data-psprint>Vytisknout</button>'+
     (t.done?'<span class="muted">Napsáno '+esc(fmtShort?fmtShort(t.done):t.done)+' ✓</span>':'<button type="button" class="btn" data-psdone="'+t.id+'">'+ic("i-okc")+'Mám napsáno (+'+PS_COINS+')</button>')+'</div>';
   let dict="";
-  if(psDict){ const n=t.sents.length, i=psDict.i;
-    dict='<div class="pz-dict">'+(i<0?'<p>Připrav si vytištěný list a tužku. Tablet přečte každou větu dvakrát.</p><button type="button" class="btn primary big" data-psnext>Začít diktát</button>':
-      i<n?'<div class="muted">Věta</div><div class="big">'+(i+1)+' / '+n+'</div><div class="lc-foot" style="justify-content:center;gap:.5rem"><button type="button" class="btn" data-psagain>'+ic("i-sound")+'Ještě jednou</button><button type="button" class="btn primary" data-psnext>'+(i+1<n?'Další věta':'Konec – kontrola')+'</button></div>':
-      '<h3>Kontrola</h3><p>Porovnej, co máš napsáno:</p><ol>'+t.sents.map(s=>'<li>'+esc(s)+'</li>').join("")+'</ol>')+'</div>'; }
+  if(psDict){ const n=t.sents.length, i=psDict.i, ph=psDict.ph||"dict";
+    if(i<0) dict='<p>Připrav si vytištěný list, tužku a červenou pastelku. Tablet přečte každou větu dvakrát.</p><button type="button" class="btn primary big" data-psnext>Začít diktát</button>';
+    else if(ph==="dict") dict='<div class="muted">Věta</div><div class="big">'+(i+1)+' / '+n+'</div><div class="lc-foot" style="justify-content:center;gap:.5rem"><button type="button" class="btn" data-psagain>'+ic("i-sound")+'Ještě jednou</button><button type="button" class="btn primary" data-psnext>'+(i+1<n?'Další věta':'Hotovo, napsal jsem vše')+'</button></div>';
+    else if(ph==="self") dict='<h3>Kontrola 1: sám, poslechem</h3><p>Tablet ti přečte větu <b>'+(i+1)+'</b> ještě jednou pomalu. Jeď prstem po tom, co máš napsáno. Chybí ti něco? Je tam <b>i/y</b>, <b>ů/ú</b>, <b>ě</b> nebo velké písmeno správně? Oprav to <b>tužkou</b>.</p><div class="big">'+(i+1)+' / '+n+'</div><div class="lc-foot" style="justify-content:center;gap:.5rem"><button type="button" class="btn" data-psagain>'+ic("i-sound")+'Ještě jednou</button><button type="button" class="btn primary" data-psnext>'+(i+1<n?'Další věta':'Mám zkontrolováno')+'</button></div>';
+    else if(ph==="pen") dict='<h3>Kontrola 2: s červenou pastelkou</h3><p><b>Tužku teď odlož</b> a vezmi si červenou pastelku. Tablet ti ukáže vždy <b>jen jednu větu</b>. Porovnej ji se svou.</p><p>Když máš slovo jinak, <b>klepni na něj</b> a na papíře ho <b>podtrhni a napiš správně nad něj</b>. Nic nemaž – chyba je v pořádku, z ní se učíš.</p><button type="button" class="btn primary big" data-psnext>Ukázat větu 1</button>';
+    else if(ph==="cmp"){ const w=t.sents[i].split(/\s+/);
+      dict='<div class="muted">Věta '+(i+1)+' / '+n+' · klepni na slova, která máš jinak</div><div class="pz-words">'+w.map((x,k)=>'<button type="button" class="pz-w'+(psDict.wrong.has(i+":"+k)?" bad":"")+'" data-psw="'+i+':'+k+'">'+esc(x)+'</button>').join("")+'</div><div class="lc-foot" style="justify-content:center;gap:.5rem"><button type="button" class="btn primary" data-psnext>'+(i+1<n?'Další věta':'Konec kontroly')+'</button></div>'; }
+    else { const bad=psDictWrongWords(t,psDict.wrong);
+      dict='<h3>'+(bad.length?'Našel jsi '+bad.length+' '+(bad.length===1?'chybu':bad.length<5?'chyby':'chyb')+'. Skvělá kontrola!':'Bez chyby! Paráda.')+'</h3>'+(bad.length?'<p>Tahle slova si procvičíš v listu <b>Moje chyby</b>:</p><p class="pz-badlist">'+bad.map(x=>'<span>'+esc(x)+'</span>').join("")+'</p>':'<p>Ukaž list tátovi, ať se podívá taky.</p>')+'<p class="muted">Za diktát dostaneš mince stejně – i s chybami. Důležité je chyby poctivě najít.</p>'+(t.done?'':'<button type="button" class="btn primary" data-psdone="'+t.id+'">'+ic("i-okc")+'Mám napsáno (+'+PS_COINS+')</button>'); }
+    dict='<div class="pz-dict">'+dict+'</div>'; }
   psOv.innerHTML=ui+dict+'<div class="pz-wrap">'+psPageHtml(t)+'</div>'; }
 function psClose(){ if(psOv){ psOv.remove(); psOv=null; psDict=null; try{ speechSynthesis.cancel(); }catch(e){} } }
-function psSayCur(){ const t=psOv&&psTask(psOv.dataset.id); if(!t||!psDict||psDict.i<0||psDict.i>=t.sents.length) return; const s=t.sents[psDict.i]; speak(s,"cs-CZ",0.8); setTimeout(()=>{ if(psDict&&psOv) speak(s,"cs-CZ",0.8); },Math.max(4000,s.length*170)); }
+function psSayCur(r){ const t=psOv&&psTask(psOv.dataset.id); if(!t||!psDict||psDict.i<0||psDict.i>=t.sents.length) return; const s=t.sents[psDict.i]; if(r){ speak(s,"cs-CZ",r); return; } speak(s,"cs-CZ",0.8); setTimeout(()=>{ if(psDict&&psOv&&psDict.ph==="dict") speak(s,"cs-CZ",0.8); },Math.max(4000,s.length*170)); }
+function psStep(){ const t=psOv&&psTask(psOv.dataset.id); if(!t||!psDict) return; const n=t.sents.length, d=psDict; try{ speechSynthesis.cancel(); }catch(e){}
+  if(d.i<0){ d.i=0; d.ph="dict"; }
+  else if(d.ph==="dict"){ if(d.i+1<n) d.i++; else { d.ph="self"; d.i=0; } }
+  else if(d.ph==="self"){ if(d.i+1<n) d.i++; else { d.ph="pen"; d.i=0; psRender(); return; } }
+  else if(d.ph==="pen"){ d.ph="cmp"; d.i=0; psRender(); return; }
+  else if(d.ph==="cmp"){ if(d.i+1<n){ d.i++; psRender(); return; } d.ph="sum"; psSaveCheck(t,d.wrong); psRender(); return; }
+  psRender(); if(d.ph==="self") psSayCur(0.65); else psSayCur(); }
+function psDictWrongWords(t,set){ const out=[]; [...set].sort().forEach(k=>{ const [i,j]=k.split(":").map(Number), w=((t.sents[i]||"").split(/\s+/)[j]||"").replace(/[^a-zA-ZÀ-ž]/g,""); if(w&&!out.some(x=>x.toLowerCase()===w.toLowerCase())) out.push(w); }); return out; }
+function psSaveCheck(t,set){ const bad=psDictWrongWords(t,set); t.check={date:pragueToday(),n:bad.length,words:bad};
+  PSANI.dictWrong=(PSANI.dictWrong||[]).filter(x=>!bad.some(b=>b.toLowerCase()===x.w.toLowerCase())).concat(bad.map(w=>({w,src:"Diktát"}))).slice(-40); savePsani(); }
 function psDone(id){ const t=psTask(id); if(!t||t.done) return; t.done=pragueToday(); savePsani(); if(PET&&PET.name){ PET.coins=(PET.coins||0)+PS_COINS; savePet(); } toast("Výborně! Za psaní +"+PS_COINS+" mincí. ✍️"); }
-document.addEventListener("click",e=>{ const t=e.target.closest&&e.target.closest("[data-psopen],[data-psnew],[data-psclose],[data-psprint],[data-psdone],[data-psdict],[data-psnext],[data-psagain],[data-psdel]"); if(!t) return; e.stopPropagation();
+document.addEventListener("click",e=>{ const t=e.target.closest&&e.target.closest("[data-psopen],[data-psnew],[data-psclose],[data-psprint],[data-psdone],[data-psdict],[data-psnext],[data-psagain],[data-psdel],[data-psw]"); if(!t) return; e.stopPropagation();
   if(t.dataset.psopen) return psOpen(t.dataset.psopen,t.hasAttribute("data-psdictopen"));
   if(t.dataset.psnew){ const x=psNew(t.dataset.psnew,{lid:t.dataset.lid}); if(!x){ toast(t.dataset.psnew==="chyby"?"Zatím nemáš žádné chyby ve slovech – výborně!":"Na tenhle list tu zatím není dost učiva."); return; } render(); return psOpen(x.id); }
   if(t.hasAttribute("data-psclose")) return psClose();
   if(t.hasAttribute("data-psprint")) return setTimeout(()=>window.print(),50);
   if(t.dataset.psdone){ psDone(t.dataset.psdone); psRender(); render(); return; }
   if(t.hasAttribute("data-psdel")){ PSANI.tasks=PSANI.tasks.filter(x=>x.id!==t.dataset.psdel); savePsani(); render(); return; }
-  if(t.hasAttribute("data-psdict")){ psDict=psDict?null:{i:-1}; psRender(); return; }
-  if(t.hasAttribute("data-psnext")){ psDict.i++; psRender(); psSayCur(); return; }
-  if(t.hasAttribute("data-psagain")){ psSayCur(); return; }
+  if(t.hasAttribute("data-psdict")){ psDict=psDict?null:{i:-1,ph:"dict",wrong:new Set()}; psRender(); return; }
+  if(t.hasAttribute("data-psnext")){ psStep(); return; }
+  if(t.dataset.psw){ const k=t.dataset.psw; psDict.wrong.has(k)?psDict.wrong.delete(k):psDict.wrong.add(k); t.classList.toggle("bad"); return; }
+  if(t.hasAttribute("data-psagain")){ psSayCur(psDict&&psDict.ph==="self"?0.65:0); return; }
 },true);
 function psaniCard(){ psSeed();
   const open=PSANI.tasks.filter(t=>!t.done), done=PSANI.tasks.filter(t=>t.done).slice(0,3);
-  const row=t=>'<li class="pz-item'+(t.done?" ok":"")+'"><span><b>'+esc(t.title)+(t.sub?' <small>· '+esc(t.sub)+'</small>':"")+'</b><em>'+(t.done?'napsáno ✓':'úkol z '+esc(psDateCz(t.created)))+'</em></span>'+(t.done&&t.grade&&grCfg().ps==="on"?gradeBadge(t.grade):"")+
+  const row=t=>'<li class="pz-item'+(t.done?" ok":"")+'"><span><b>'+esc(t.title)+(t.sub?' <small>· '+esc(t.sub)+'</small>':"")+'</b><em>'+(t.done?'napsáno ✓'+(t.check?' · '+(t.check.n?t.check.n+' '+(t.check.n===1?'chyba':t.check.n<5?'chyby':'chyb'):'bez chyby'):''):'úkol z '+esc(psDateCz(t.created)))+'</em></span>'+(t.done&&t.grade&&grCfg().ps==="on"?gradeBadge(t.grade):"")+
     '<button type="button" class="btn small'+(t.done?"":" primary")+'" data-psopen="'+t.id+'">'+(t.done?'Znovu':'Otevřít a vytisknout')+'</button></li>';
   const L=psCjLessons();
   return '<article class="lcard pscard" data-tip="Listy k vytištění. Píšeš tužkou na papír psacím písmem. Za každý napsaný list +'+PS_COINS+' mincí."><div class="lc-top">'+ic("i-pencil")+'<b>Psaní rukou</b><span class="lc-src">listy k vytištění · +'+PS_COINS+' mincí</span></div>'+
