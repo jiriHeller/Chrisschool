@@ -1128,7 +1128,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="124"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="125"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -2588,7 +2588,7 @@ const PS_CSS="@font-face{font-family:Psaci;src:url(fonts/PlaywriteCZ-400.woff2) 
   ".ai-line{display:flex;gap:.5rem;font:400 1.35rem/3.2rem Psaci,cursive}.ai-n{font-family:inherit;color:#5F6963;min-width:1.4rem}"+
   ".ai-bad{position:relative;display:inline-block}.ai-bad s{text-decoration-color:#E0262E;text-decoration-thickness:2px}.ai-bad i,.ai-ins i{position:absolute;left:0;top:-1.25rem;white-space:nowrap;color:#E0262E;font-style:normal;font-size:1.05rem;line-height:1}"+
   ".ai-ins{position:relative;display:inline-block;color:#E0262E;font-weight:700}.ai-why{text-align:left;margin:.2rem 0 .4rem 1.1rem;padding:0}.ai-why li{margin:.25rem 0}.ai-r{color:#E0262E}"+
-  ".ai-praise{font:400 1.15rem/1.5 Psaci,cursive;color:#E0262E;margin:.7rem 0 .2rem}.ai-spin{width:2.4rem;height:2.4rem;border:4px solid #ddd;border-top-color:#E0262E;border-radius:50%;margin:1rem auto;animation:aispin 1s linear infinite}@keyframes aispin{to{transform:rotate(360deg)}}";
+  ".ai-tip{background:#FFF3D6;color:#12201B;border-radius:10px;padding:.6rem .8rem;text-align:left;margin:.6rem 0}.ai-praise{font:400 1.15rem/1.5 Psaci,cursive;color:#E0262E;margin:.7rem 0 .2rem}.ai-spin{width:2.4rem;height:2.4rem;border:4px solid #ddd;border-top-color:#E0262E;border-radius:50%;margin:1rem auto;animation:aispin 1s linear infinite}@keyframes aispin{to{transform:rotate(360deg)}}";
   document.head.appendChild(st); })();
 const PS_ROW='<div class="pz-row"><div class="l t"></div><div class="l m"></div><div class="l b"></div></div>';
 function psWordRow(x,n){ const g=n>=8?2:(x.w.length>9?1:2); return '<div class="pz-row"><div class="l t"></div><div class="l m"></div><div class="l b"></div><div class="w"><i class="v">'+esc(x.w)+'</i>'+('<i class="g">'+esc(x.w)+'</i>').repeat(g)+'</div>'+(x.src?'<span class="tag">'+esc(x.src)+'</span>':"")+'</div>'+PS_ROW; }
@@ -2662,7 +2662,7 @@ function psAiHtml(t){ const A=t.ai; if(!A) return "";
   return '<div class="ai-head"><div><h3 style="margin:0">Oprava od paní učitelky</h3><p class="muted" style="margin:.2rem 0 0">'+((A.n||0)?(A.n+' '+(A.n===1?'chyba':A.n<5?'chyby':'chyb')):'bez chyby')+'</p></div><div class="ai-grade">'+esc(g)+'</div></div>'+
     '<div class="ai-sheet">'+(A.lines||[]).map(lineHtml).join("")+'</div>'+
     (why.length?'<h4 style="margin:.8rem 0 .3rem">Proč je to špatně</h4><ul class="ai-why">'+why.join("")+'</ul>':'')+
-    (A.praise?'<p class="ai-praise">'+esc(A.praise)+'</p>':'')+
+    (A.praise?'<p class="ai-praise">'+esc(A.praise)+'</p>':'')+(A.tip?'<p class="ai-tip">💡 <b>Pomůcka:</b> '+esc(A.tip)+'</p>':'')+
     (why.length?'<p class="muted">Opravená slova si procvičíš v listu „Moje chyby“.</p>':''); }
 function psSendHtml(t){
   if(psAiBusy===t.id) return '<h3>Paní učitelka opravuje… ✏️</h3><p>Chvilku to trvá (asi půl minuty). Nezavírej to.</p><div class="ai-spin"></div>';
@@ -2681,7 +2681,7 @@ try{ if(/^https?:/.test(location.protocol)) fetch("/api/check",{cache:"no-store"
 async function psAiCheck(t,img){ psAiBusy=t.id; psRender();
   try{ const r=await fetch("/api/check",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:t.id,img,sents:t.sents})}); const j=await r.json().catch(()=>({}));
     if(!r.ok||!j.ok) throw (j.error||"err");
-    t.ai={lines:j.lines,n:j.n,praise:j.praise,unreadable:!!j.unreadable,at:Date.now()};
+    t.ai={lines:j.lines,n:j.n,praise:j.praise,tip:j.tip||'',unreadable:!!j.unreadable,at:Date.now()};
     if(!j.unreadable){ t.grade=psAiGrade(j.n||0); const bad=[]; (j.lines||[]).forEach(L=>(L.errors||[]).forEach(e=>{ const w=String(e.right||"").replace(/[^\p{L}\s]/gu,"").trim(); if(w&&w.split(/\s+/).length===1&&!bad.some(b=>b.toLowerCase()===w.toLowerCase())) bad.push(w); }));
       t.check={date:pragueToday(),n:j.n||0,words:bad}; PSANI.dictWrong=(PSANI.dictWrong||[]).filter(x=>!bad.some(b=>b.toLowerCase()===x.w.toLowerCase())).concat(bad.map(w=>({w,src:"Diktát"}))).slice(-40); }
     savePsani(); }
@@ -3673,7 +3673,7 @@ function syncSnap(){
   return {v:APP_VERSION, at:Date.now(), today:t, child:cfg.child||"", voc:cfg.voc||"", boy:cfg.gender!=="f",
     week:{mon:w.mon,sun:w.sun,days:w.days.size,tests:w.tests,avg:w.avg,daily:w.daily,sprint:w.sprint,hw:w.hw,streak:w.streak,goal:w.goal,
       lessons:Object.values(w.lessons).map(x=>({t:x.t,n:x.n,best:x.best})), wrong:Object.entries(w.wrongCount).map(([k,n])=>({t:k,n}))},
-    recent:recent.slice(0,25), daily, mood, hw, kidPlans:kidPlans(), grading:grCfg(), psDone:(PSANI.tasks||[]).filter(t=>t.done&&t.done>=addDays(pragueToday(),-21)).slice(0,12).map(t=>({id:t.id,t:t.title+(t.sub?' · '+t.sub:''),d:t.done,g:t.grade||null,rv:t.review?1:0,ph:t.review&&t.review.ph?1:0,ai:t.ai&&!t.ai.unreadable?{n:t.ai.n,g:psAiGrade(t.ai.n||0),p:t.ai.praise||'',l:(t.ai.lines||[]).map(L=>[L.n,L.written,(L.errors||[]).map(e=>[e.wrong,e.right,e.why])]),e:(t.ai.lines||[]).flatMap(L=>(L.errors||[]).map(e=>[e.wrong,e.right,e.why])).slice(0,20)}:undefined,s:t.type==="diktat"&&t.sents?t.sents:undefined,sub:t.sub||undefined})), osa:{g:CHILD_GRADE, auto:schoolAuto(), now:schoolNow(), ahead:aheadOn(), cur:+pragueToday().slice(5,7), t:osaAll().map(x=>[x.id,x.s,x.t,x.mo,topicState(x)])}, plans:(cfg.tasks||[]).filter(x=>x.kind==="plan"&&x.date>=t).sort((a,b)=>a.date<b.date?-1:1).slice(0,20).map(x=>({id:x.id,d:x.date,t:x.text,time:x.time||"",who:x.who||"",p:!!x.pending})),
+    recent:recent.slice(0,25), daily, mood, hw, kidPlans:kidPlans(), grading:grCfg(), psDone:(PSANI.tasks||[]).filter(t=>t.done&&t.done>=addDays(pragueToday(),-21)).slice(0,12).map(t=>({id:t.id,t:t.title+(t.sub?' · '+t.sub:''),d:t.done,g:t.grade||null,rv:t.review?1:0,ph:t.review&&t.review.ph?1:0,ai:t.ai&&!t.ai.unreadable?{n:t.ai.n,g:psAiGrade(t.ai.n||0),p:t.ai.praise||'',tip:t.ai.tip||'',l:(t.ai.lines||[]).map(L=>[L.n,L.written,(L.errors||[]).map(e=>[e.wrong,e.right,e.why])]),e:(t.ai.lines||[]).flatMap(L=>(L.errors||[]).map(e=>[e.wrong,e.right,e.why])).slice(0,20)}:undefined,s:t.type==="diktat"&&t.sents?t.sents:undefined,sub:t.sub||undefined})), osa:{g:CHILD_GRADE, auto:schoolAuto(), now:schoolNow(), ahead:aheadOn(), cur:+pragueToday().slice(5,7), t:osaAll().map(x=>[x.id,x.s,x.t,x.mo,topicState(x)])}, plans:(cfg.tasks||[]).filter(x=>x.kind==="plan"&&x.date>=t).sort((a,b)=>a.date<b.date?-1:1).slice(0,20).map(x=>({id:x.id,d:x.date,t:x.text,time:x.time||"",who:x.who||"",p:!!x.pending})),
     day:{d:t, tests:recent.filter(x=>x.d===t), pauses:((F.day||{})[t])||0, train:!!(F.train||{})[t], mood:MOOD[t]?{v:MOOD[t].v,n:MOODS[MOOD[t].v]&&MOODS[MOOD[t].v].n}:null},
     fit:{every:fitEvery(), cfgEvery:(cfg.fitEvery==null?3:+cfg.fitEvery), level:fitLevel(), health:fitHealth(), sickUntil:fitHealth()==="sick"?cfg.fitSickUntil||null:null, sickDays:cfg.fitSickDays||null, since:fitFresh(fitInit())?F.since||0:0, done:F.done||0, wk:(F.wk||{})[wkKey()]||{}, train:!!(F.train||{})[t], best:F.best||{}, names:Object.fromEntries(Object.entries(FIT_EX).map(([k,x])=>[k,[x.n,x.e,x.sec?"s":"×"]]))},
     pet:PET&&PET.name?{name:PET.name,lvl:petLevel(),stage:(PET_STAGES[petLevel()-1]||{}).name,coins:PET.coins||0,gold:PET.gold||0,stats:PET.stats}:null,

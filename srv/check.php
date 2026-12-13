@@ -31,9 +31,9 @@ try {
     . "Úkol:\n1. U každé věty přepiš PŘESNĚ to, co dítě napsalo (i s chybami, velkými písmeny a interpunkcí). Neopravuj při přepisu.\n"
     . "2. Porovnej se správnou větou a najdi každou chybu: špatné i/y, chybějící nebo navíc čárka či tečka, malé/velké písmeno, chybějící nebo navíc háček/čárka nad písmenem, vynechané, přidané nebo jiné slovo.\n"
     . "3. Každá chyba = jedna položka. Chybějící čárka nebo tečka je chyba. Když si u písmene nejsi jistá kvůli rukopisu, chybu NEPOČÍTEJ.\n"
-    . "4. U každé chyby napiš krátké vysvětlení pro devítileté dítě (např. vyjmenované slovo, příbuzné slovo, shoda, velké písmeno na začátku věty).\n\n"
+    . "4. U každé chyby napiš krátké vysvětlení pro devítileté dítě (např. vyjmenované slovo, příbuzné slovo, shoda, velké písmeno na začátku věty).\n5. Přidej jednu pomůcku (tip) k nejdůležitější chybě – jednoduchý trik, jak si to dítě příště samo ověří (např. „Řekni si ten velký … – slyšíš na konci ý?“).\n\n"
     . "Odpověz POUZE platným JSON bez dalšího textu:\n"
-    . '{"lines":[{"n":1,"written":"co dítě napsalo","correct":"správná věta","errors":[{"wrong":"slovo tak, jak ho dítě napsalo (s interpunkcí), nebo prázdné, když slovo chybí","right":"správný tvar","why":"krátké vysvětlení"}]}],"praise":"jedna povzbudivá věta pro dítě","unreadable":false}'
+    . '{"lines":[{"n":1,"written":"co dítě napsalo","correct":"správná věta","errors":[{"wrong":"slovo tak, jak ho dítě napsalo (s interpunkcí), nebo prázdné, když slovo chybí","right":"správný tvar","why":"krátké vysvětlení"}]}],"praise":"jedna povzbudivá věta pro dítě","tip":"jedna konkrétní pomůcka k nejdůležitější chybě (jak si to příště ověřit), max 2 krátké věty; prázdné, když nejsou chyby","unreadable":false}'
     . "\nKdyž fotka není diktát nebo je nečitelná, vrať {\"lines\":[],\"praise\":\"\",\"unreadable\":true}.";
 
   $req = ['model' => 'claude-sonnet-5-5', 'max_tokens' => 2500, 'messages' => [['role' => 'user', 'content' => [
@@ -60,7 +60,7 @@ try {
     $n += count($E);
     $lines[] = ['n' => (int)($L['n'] ?? count($lines) + 1), 'written' => mb_substr((string)($L['written'] ?? ''), 0, 240), 'correct' => mb_substr((string)($L['correct'] ?? ''), 0, 240), 'errors' => $E];
   }
-  send(200, ['ok' => true, 'lines' => $lines, 'n' => $n, 'praise' => mb_substr((string)($r['praise'] ?? ''), 0, 200), 'unreadable' => !empty($r['unreadable'])]);
+  send(200, ['ok' => true, 'lines' => $lines, 'n' => $n, 'praise' => mb_substr((string)($r['praise'] ?? ''), 0, 200), 'tip' => mb_substr((string)($r['tip'] ?? ''), 0, 260), 'unreadable' => !empty($r['unreadable'])]);
 } catch (Throwable $e) {
   error_log('partak check: ' . $e->getMessage());
   send(500, ['error' => 'server']);
