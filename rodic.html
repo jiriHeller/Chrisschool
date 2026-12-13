@@ -112,6 +112,8 @@ function draw(){
     const dl=(S.daily||[]).find(x=>x.d===Dy.d&&x.n);
     const face=v=>["","😢","🙁","😐","🙂","😄"][v]||"";
     let d='<div class="card today"><h2>📌 Dnes <span class="muted" style="font-weight:600;text-transform:none;letter-spacing:0">'+wd(todayPrague())+' '+dshort(todayPrague())+'</span></h2>';
+    { const PT=(S.psDone||[]).filter(x=>x.d===todayPrague()&&(x.rv||x.ai));
+      if(PT.length) d+='<ul class="l">'+PT.map(x=>'<li><a href="#pscard" style="color:inherit;text-decoration:none;display:flex;justify-content:space-between;width:100%;gap:.5rem"><span>✍️ '+esc(x.t)+' <em>'+(x.ai?'opravil Claude: '+(x.ai.n?x.ai.n+' '+(x.ai.n===1?'chyba':x.ai.n<5?'chyby':'chyb'):'bez chyby'):'odevzdáno ke kontrole')+'</em></span>'+((P.psg||{})[x.id]||x.g?'<i class="grd">'+esc((P.psg||{})[x.id]||x.g)+'</i>':'')+'</a></li>').join("")+'</ul>'; }
     if(!fresh) d+='<p class="muted">Dnes iPad zatím nic neposlal. Jakmile '+(boy?"Chris":"dítě")+' otevře aplikaci s internetem, objeví se tu, co dnes dělal'+(boy?"":"a")+'.</p>';
     else {
       d+='<div class="kv"><div><b>'+T.length+'</b><span>'+(T.length===1?"test":T.length>=2&&T.length<=4?"testy":"testů")+' dnes</span></div><div><b class="pct '+pc(avg)+'">'+(avg==null?"–":avg+" %")+'</b><span>průměr</span></div><div><b>'+(Dy.pauses||0)+(Dy.train?" + ✓":"")+'</b><span>'+(Dy.train?"tréninky + trénink dne":"tréninky")+'</span></div></div>';
@@ -120,6 +122,13 @@ function draw(){
       d+='<p class="muted">'+bits.join(' · ')+'</p>';
     }
     h+=d+'</div>'; }
+  // listy ke kontrole (fotka z iPadu + správné znění)
+  { const PD=(S.psDone||[]).filter(x=>x.rv||x.ph||x.s), pg=P.psg||{}, GR=["1","1/2","2","2/3","3","3/4","4","4/5","5"];
+    if(PD.length) h+='<div class="card" id="pscard"><h2>✍️ Listy ke kontrole</h2><p class="muted">Diktáty a listy, které dítě odevzdalo. Diktát z fotky opraví Claude sám a navrhne známku – tady vidíte chyby a známku můžete změnit.</p><ul class="l">'+
+      PD.map(x=>{ const cur=pg[x.id]!=null?pg[x.id]:(x.g||""); return '<li style="flex-wrap:wrap"><span>'+esc(x.t)+' <em>'+dshort(x.d)+(x.ai?' · opravil Claude: '+(x.ai.n?x.ai.n+' '+(x.ai.n===1?'chyba':x.ai.n<5?'chyby':'chyb'):'bez chyby'):'')+(cur?' · známka '+esc(cur):' · čeká na kontrolu')+'</em></span>'+
+        '<span style="display:flex;gap:.4rem;flex-wrap:wrap">'+(x.ph?'<button class="btn" data-psimg="'+esc(x.id)+'">📷 Fotka</button>':'')+(x.s?'<button class="btn" data-pstxt="'+esc(x.id)+'">Správné znění</button>':'')+
+        '<select data-psg="'+esc(x.id)+'"><option value="">známka</option>'+GR.map(g=>'<option'+(cur===g?" selected":"")+'>'+g+'</option>').join("")+'</select></span>'+
+        (x.s?'<ol class="pstxt" data-pstxtfor="'+esc(x.id)+'" hidden style="width:100%;margin:.4rem 0 0 1.2rem">'+x.s.map(v=>'<li style="display:list-item">'+esc(v)+'</li>').join("")+'</ol>'+(x.ai&&x.ai.e&&x.ai.e.length?'<div class="pstxt" data-pstxtfor="'+esc(x.id)+'" hidden style="width:100%;margin:.3rem 0 0"><b>Chyby:</b><ul style="margin:.2rem 0 0 1.1rem">'+x.ai.e.map(e=>'<li style="display:list-item">'+(e[0]?'<s>'+esc(e[0])+'</s> → ':'chybí ')+'<b style="color:#E0262E">'+esc(e[1])+'</b> – '+esc(e[2])+'</li>').join("")+'</ul></div>':''):'')+'</li>'; }).join("")+'</ul></div>'; }
   // vzkaz
   const M=P.msg, seen=M&&S.ack&&S.ack.msgSeen>=M.ts, got=M&&S.ack&&S.ack.patch>=M.ts;
   h+='<div class="card"><h2>💌 Vzkaz pro '+esc(S.voc||name)+'</h2><textarea id="msg" maxlength="300" placeholder="Např. Jsem na tebe pyšný! Večer jdeme na kolo."></textarea>'+
@@ -147,13 +156,6 @@ function draw(){
     '<h3>Zdraví a pohyb</h3><div class="seg wrap">'+[["ok","Běžný pohyb"],["sick3","Nemoc – volno 3 dny"],["sick7","Nemoc – volno týden"],["gentle","Šetrný režim"],["limit","Pohybové omezení"]].map(([v,l])=>{ const pend=P.fitHealth&&P.ts>(S.ack?S.ack.patch:0); const cur=pend?P.fitHealth:(F.health==="sick"?"sick"+(F.sickDays||3):(F.health||"ok")); return '<button class="btn'+(cur===v?" on":"")+'" data-fith="'+v+'">'+l+'</button>'; }).join("")+'</div>'+
     (F.health==="sick"&&F.sickUntil?'<p class="muted">Volno od cvičení do '+dshort(F.sickUntil)+' včetně, pak se trénink sám zapne.</p>':F.health==="limit"?'<p class="muted">Trénink je vypnutý. Testy, odměny i hra běží dál.</p>':F.health==="gentle"?'<p class="muted">Šetrný režim: kratší a klidnější cviky bez skákání.</p>':'')+
     (S.ack&&P.ts>S.ack.patch&&(P.fitEvery!=null||P.fitLevel!=null||P.fitHealth)?'<p class="muted">Změna čeká, až se iPad připojí.</p>':'')+'</div>';
-  // listy ke kontrole (fotka z iPadu + správné znění)
-  { const PD=(S.psDone||[]).filter(x=>x.rv||x.ph||x.s), pg=P.psg||{}, GR=["1","1/2","2","2/3","3","3/4","4","4/5","5"];
-    if(PD.length) h+='<div class="card"><h2>✍️ Listy ke kontrole</h2><p class="muted">Diktáty a listy, které dítě odevzdalo. Diktát z fotky opraví Claude sám a navrhne známku – tady vidíte chyby a známku můžete změnit.</p><ul class="l">'+
-      PD.map(x=>{ const cur=pg[x.id]!=null?pg[x.id]:(x.g||""); return '<li style="flex-wrap:wrap"><span>'+esc(x.t)+' <em>'+dshort(x.d)+(x.ai?' · opravil Claude: '+(x.ai.n?x.ai.n+' '+(x.ai.n===1?'chyba':x.ai.n<5?'chyby':'chyb'):'bez chyby'):'')+(cur?' · známka '+esc(cur):' · čeká na kontrolu')+'</em></span>'+
-        '<span style="display:flex;gap:.4rem;flex-wrap:wrap">'+(x.ph?'<button class="btn" data-psimg="'+esc(x.id)+'">📷 Fotka</button>':'')+(x.s?'<button class="btn" data-pstxt="'+esc(x.id)+'">Správné znění</button>':'')+
-        '<select data-psg="'+esc(x.id)+'"><option value="">známka</option>'+GR.map(g=>'<option'+(cur===g?" selected":"")+'>'+g+'</option>').join("")+'</select></span>'+
-        (x.s?'<ol class="pstxt" data-pstxtfor="'+esc(x.id)+'" hidden style="width:100%;margin:.4rem 0 0 1.2rem">'+x.s.map(v=>'<li style="display:list-item">'+esc(v)+'</li>').join("")+'</ol>'+(x.ai&&x.ai.e&&x.ai.e.length?'<div class="pstxt" data-pstxtfor="'+esc(x.id)+'" hidden style="width:100%;margin:.3rem 0 0"><b>Chyby:</b><ul style="margin:.2rem 0 0 1.1rem">'+x.ai.e.map(e=>'<li style="display:list-item">'+(e[0]?'<s>'+esc(e[0])+'</s> → ':'chybí ')+'<b style="color:#E0262E">'+esc(e[1])+'</b> – '+esc(e[2])+'</li>').join("")+'</ul></div>':''):'')+'</li>'; }).join("")+'</ul></div>'; }
   // známkování
   { const G0=S.grading||{tests:"off",scale:"school",ps:"off"}, pend=P.ts>(S.ack?S.ack.patch:0)&&P.grading, G=Object.assign({},G0,pend?P.grading:{}), pg=P.psg||{};
     const GR=["1","1/2","2","2/3","3","3/4","4","4/5","5"], PD=S.psDone||[];
