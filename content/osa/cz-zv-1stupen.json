@@ -1234,6 +1234,19 @@
      ]
     },
     {
+     "id": "m3-rimska",
+     "t": "Římská čísla (I, V, X, L, C)",
+     "mo": [
+      12
+     ],
+     "rvp": [
+      "MAT-MAT-001"
+     ],
+     "les": [
+      "ma-rimska-cisla"
+     ]
+    },
+    {
      "id": "m3-pisemne",
      "t": "Písemné sčítání a odčítání",
      "mo": [

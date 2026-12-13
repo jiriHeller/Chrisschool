@@ -146,6 +146,18 @@ function draw(){
     '<h3>Zdraví a pohyb</h3><div class="seg wrap">'+[["ok","Běžný pohyb"],["sick3","Nemoc – volno 3 dny"],["sick7","Nemoc – volno týden"],["gentle","Šetrný režim"],["limit","Pohybové omezení"]].map(([v,l])=>{ const pend=P.fitHealth&&P.ts>(S.ack?S.ack.patch:0); const cur=pend?P.fitHealth:(F.health==="sick"?"sick"+(F.sickDays||3):(F.health||"ok")); return '<button class="btn'+(cur===v?" on":"")+'" data-fith="'+v+'">'+l+'</button>'; }).join("")+'</div>'+
     (F.health==="sick"&&F.sickUntil?'<p class="muted">Volno od cvičení do '+dshort(F.sickUntil)+' včetně, pak se trénink sám zapne.</p>':F.health==="limit"?'<p class="muted">Trénink je vypnutý. Testy, odměny i hra běží dál.</p>':F.health==="gentle"?'<p class="muted">Šetrný režim: kratší a klidnější cviky bez skákání.</p>':'')+
     (S.ack&&P.ts>S.ack.patch&&(P.fitEvery!=null||P.fitLevel!=null||P.fitHealth)?'<p class="muted">Změna čeká, až se iPad připojí.</p>':'')+'</div>';
+  // učivo – teď ve škole
+  if(S.osa&&(S.osa.t||[]).length){ const O=S.osa, pend=P.ts>(S.ack?S.ack.patch:0)&&P.school, ps=pend?P.school:{};
+    const now=new Set(ps.now==="auto"?[]:Array.isArray(ps.now)?ps.now:(O.now||[])), auto=ps.now==="auto"?true:Array.isArray(ps.now)?false:O.auto, ahead=ps.ahead?ps.ahead==="on":O.ahead!==false;
+    const mi=m=>(m+3)%12, c=Math.min(9,mi(O.cur||9)), MN=["","leden","únor","březen","duben","květen","červen","červenec","srpen","září","říjen","listopad","prosinec"];
+    const SN={cj:"Čeština",ma:"Matematika",pu:"Prvouka",aj:"Angličtina"}, SC=["#9aa4ad","#e08a00","#1a9a3a","#bbb"], SL=["nezkoušeno","procvičuje","umí","bez lekce"];
+    const win=x=>{ const a=x[3].map(mi); return now.has(x[0])||(x[3].length<8&&Math.min(...a)<=c+1&&Math.max(...a)>=c-1); };
+    h+='<div class="card"><h2>📚 Učivo – teď ve škole</h2><p class="muted">Aplikace navrhuje témata podle měsíce ('+MN[O.cur]+'). Klepnutím vyberte, co se ve škole opravdu probírá – dítěti se to ukáže nahoře ve Výuce a v „Co procvičit“.</p>'+
+      '<div class="seg"><button class="btn'+(auto?" on":"")+'" data-sch="auto">Podle měsíce</button><button class="btn'+(!auto?" on":"")+'" data-sch="keep">Vybírám sám</button></div>'+
+      Object.keys(SN).map(s=>{ const L=O.t.filter(x=>x[1]===s&&win(x)); if(!L.length) return ""; return '<h3>'+SN[s]+'</h3><div class="seg wrap">'+L.map(x=>'<button class="btn'+(now.has(x[0])?" on":"")+'" data-topic="'+esc(x[0])+'" title="'+SL[x[4]]+'"><i style="display:inline-block;width:.55rem;height:.55rem;border-radius:50%;background:'+SC[x[4]]+';margin-right:.35rem"></i>'+esc(x[2])+'</button>').join("")+'</div>'; }).join("")+
+      '<p class="muted" style="margin-top:.4rem"><b style="color:#9aa4ad">●</b> nezkoušeno · <b style="color:#e08a00">●</b> procvičuje · <b style="color:#1a9a3a">●</b> umí</p>'+
+      '<h3>Učivo, které teprve přijde</h3><div class="seg"><button class="btn'+(ahead?" on":"")+'" data-ahead="on">Povolit (může jít napřed)</button><button class="btn'+(!ahead?" on":"")+'" data-ahead="off">Zamknout</button></div>'+
+      (pend?'<p class="muted">Změna čeká, až se iPad připojí.</p>':'')+'</div>'; }
   // plány dítěte
   { const pend=P.ts>(S.ack?S.ack.patch:0), km=(pend&&P.kidPlans)?P.kidPlans:(S.kidPlans||"off"), dec=P.plans||{}, PL=(S.plans||[]).filter(x=>dec[x.id]!=="no");
     h+='<div class="card"><h2>🗓️ Plány dítěte</h2><p class="muted">Dítě si může samo zapsat, že jde do kina, na hraní nebo má něco přinést kamarádovi.</p><div class="seg">'+[["off","Vypnuto"],["approve","Se schválením"],["free","Bez schválení"]].map(([v,l])=>'<button class="btn'+(km===v?" on":"")+'" data-kplan="'+v+'">'+l+'</button>').join("")+'</div>'+
@@ -169,6 +181,9 @@ document.addEventListener("click",e=>{
   const c=t.closest("[data-coins]"); if(c){ const n=+c.dataset.coins; if(!confirm("Poslat "+n+" mincí?")) return; send({coins:n,why:($("#why")||{}).value||""},"+"+n+" mincí odesláno."); return; }
   const fl=t.closest("[data-fitlv]"); if(fl){ send({fitLevel:+fl.dataset.fitlv},"Uloženo – iPad si to stáhne při příštím připojení."); return; }
   const fh=t.closest("[data-fith]"); if(fh){ send({fitHealth:fh.dataset.fith},"Uloženo – iPad si to stáhne při příštím připojení."); return; }
+  const tp=t.closest("[data-topic]"); if(tp){ const S=(D&&D.snap)||{}, P=(D&&D.patch)||{}; const O=S.osa||{}, ps=(P.ts>(S.ack?S.ack.patch:0)&&P.school)||{}; const cur=new Set(ps.now==="auto"?(O.auto?O.now:[]):Array.isArray(ps.now)?ps.now:(O.now||[])); const id=tp.dataset.topic; if(cur.has(id)) cur.delete(id); else cur.add(id); send({school:{now:[...cur]}},"Uloženo – iPad si to stáhne při příštím připojení."); return; }
+  const sc=t.closest("[data-sch]"); if(sc){ if(sc.dataset.sch==="auto") send({school:{now:"auto"}},"Témata podle měsíce."); else { const O=((D&&D.snap)||{}).osa||{}; send({school:{now:O.now||[]}},"Teď můžete témata vybírat."); } return; }
+  const ah=t.closest("[data-ahead]"); if(ah){ send({school:{ahead:ah.dataset.ahead}},"Uloženo – iPad si to stáhne při příštím připojení."); return; }
   const kp=t.closest("[data-kplan]"); if(kp){ send({kidPlans:kp.dataset.kplan},"Uloženo – iPad si to stáhne při příštím připojení."); return; }
   const po=t.closest("[data-pok]"); if(po){ send({plan:{id:po.dataset.pok,d:"ok"}},"Schváleno."); return; }
   const pn=t.closest("[data-pno]"); if(pn){ if(!confirm("Neschválit tento plán?")) return; send({plan:{id:pn.dataset.pno,d:"no"}},"Plán neschválen."); return; }

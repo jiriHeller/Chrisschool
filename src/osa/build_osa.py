@@ -136,6 +136,7 @@ G["3"] = {
         T("m3-nasobilka", "Malá násobilka a dělení 1–10 (sloupečky)", [9, 10, 11, 12, 1], M_NUM, ["ma-sloupce-2-5", "ma-sloupce-6", "ma-sloupce-61-72"]),
         T("m3-do1000", "Čísla do 1000, řády, porovnávání", [10, 11], M_NUM, ["k3-cisla-1000"]),
         T("m3-zaokr", "Zaokrouhlování na desítky a stovky", [11], M_NUM, ["k3-zaokrouhlovani"]),
+        T("m3-rimska", "Římská čísla (I, V, X, L, C)", [12], M_NUM, ["ma-rimska-cisla"]),
         T("m3-pisemne", "Písemné sčítání a odčítání", [12, 1], M_NUM, ["k3-pisemne-scitani"]),
         T("m3-zbytek", "Dělení se zbytkem", [2], M_NUM, ["k3-deleni-zbytek"]),
         T("m3-nasobeni-mimo", "Násobení mimo malou násobilku, násobení a dělení 10 a 100", [3], M_NUM, ["k3-nasobeni-mimo"]),
