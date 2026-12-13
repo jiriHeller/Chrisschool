@@ -147,6 +147,13 @@ function draw(){
     '<h3>Zdraví a pohyb</h3><div class="seg wrap">'+[["ok","Běžný pohyb"],["sick3","Nemoc – volno 3 dny"],["sick7","Nemoc – volno týden"],["gentle","Šetrný režim"],["limit","Pohybové omezení"]].map(([v,l])=>{ const pend=P.fitHealth&&P.ts>(S.ack?S.ack.patch:0); const cur=pend?P.fitHealth:(F.health==="sick"?"sick"+(F.sickDays||3):(F.health||"ok")); return '<button class="btn'+(cur===v?" on":"")+'" data-fith="'+v+'">'+l+'</button>'; }).join("")+'</div>'+
     (F.health==="sick"&&F.sickUntil?'<p class="muted">Volno od cvičení do '+dshort(F.sickUntil)+' včetně, pak se trénink sám zapne.</p>':F.health==="limit"?'<p class="muted">Trénink je vypnutý. Testy, odměny i hra běží dál.</p>':F.health==="gentle"?'<p class="muted">Šetrný režim: kratší a klidnější cviky bez skákání.</p>':'')+
     (S.ack&&P.ts>S.ack.patch&&(P.fitEvery!=null||P.fitLevel!=null||P.fitHealth)?'<p class="muted">Změna čeká, až se iPad připojí.</p>':'')+'</div>';
+  // listy ke kontrole (fotka z iPadu + správné znění)
+  { const PD=(S.psDone||[]).filter(x=>x.rv||x.ph||x.s), pg=P.psg||{}, GR=["1","1/2","2","2/3","3","3/4","4","4/5","5"];
+    if(PD.length) h+='<div class="card"><h2>✍️ Listy ke kontrole</h2><p class="muted">Diktáty a listy, které dítě odevzdalo. Fotku si uložte (podržet prstem) a pošlete ji Claudovi – opraví ji červeně jako paní učitelka. Pak dejte známku.</p><ul class="l">'+
+      PD.map(x=>{ const cur=pg[x.id]!=null?pg[x.id]:(x.g||""); return '<li style="flex-wrap:wrap"><span>'+esc(x.t)+' <em>'+dshort(x.d)+(cur?' · známka '+esc(cur):' · čeká na kontrolu')+'</em></span>'+
+        '<span style="display:flex;gap:.4rem;flex-wrap:wrap">'+(x.ph?'<button class="btn" data-psimg="'+esc(x.id)+'">📷 Fotka</button>':'')+(x.s?'<button class="btn" data-pstxt="'+esc(x.id)+'">Správné znění</button>':'')+
+        '<select data-psg="'+esc(x.id)+'"><option value="">známka</option>'+GR.map(g=>'<option'+(cur===g?" selected":"")+'>'+g+'</option>').join("")+'</select></span>'+
+        (x.s?'<ol class="pstxt" data-pstxtfor="'+esc(x.id)+'" hidden style="width:100%;margin:.4rem 0 0 1.2rem">'+x.s.map(v=>'<li style="display:list-item">'+esc(v)+'</li>').join("")+'</ol>':'')+'</li>'; }).join("")+'</ul></div>'; }
   // známkování
   { const G0=S.grading||{tests:"off",scale:"school",ps:"off"}, pend=P.ts>(S.ack?S.ack.patch:0)&&P.grading, G=Object.assign({},G0,pend?P.grading:{}), pg=P.psg||{};
     const GR=["1","1/2","2","2/3","3","3/4","4","4/5","5"], PD=S.psDone||[];
@@ -186,6 +193,13 @@ function draw(){
   app.innerHTML=h;
 }
 document.addEventListener("change",e=>{ const s=e.target.closest&&e.target.closest("[data-psg]"); if(s) send({psgrade:{id:s.dataset.psg,g:s.value}},"Známka uložena."); });
+document.addEventListener("click",async e=>{ const ti=e.target.closest&&e.target.closest("[data-pstxt]"); if(ti){ const o=document.querySelector('[data-pstxtfor="'+ti.dataset.pstxt+'"]'); if(o) o.hidden=!o.hidden; return; }
+  const pi=e.target.closest&&e.target.closest("[data-psimg]"); if(!pi) return; toast("Načítám fotku…");
+  try{ const r=await fetch("/api/sync?k="+K+"&img="+encodeURIComponent(pi.dataset.psimg),{cache:"no-store"}); const j=await r.json(); if(!j.img) throw 0;
+    const d=document.createElement("div"); d.style.cssText="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1rem;gap:.8rem";
+    d.innerHTML='<img src="'+j.img+'" alt="Fotka listu" style="max-width:100%;max-height:80vh;border-radius:8px;background:#fff"><p style="color:#fff;margin:0;text-align:center">Podržte prst na fotce → Uložit do Fotek. Pak ji pošlete Claudovi.</p><button class="btn">Zavřít</button>';
+    d.querySelector("button").onclick=()=>d.remove(); document.body.appendChild(d); }
+  catch(_){ toast("Fotku se nepodařilo načíst."); } });
 document.addEventListener("click",e=>{
   const t=e.target;
   if(t.closest("#rl")){ load(); return; }

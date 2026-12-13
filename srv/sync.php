@@ -10,13 +10,18 @@ const TTL = 10368000; // data vyprší po 120 dnech bez aktualizace
 try { db(); } catch (Throwable $e) { send(503, ['error' => 'nostore']); }
 try {
   $m = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-  $body = $m === 'POST' ? read_body(300000) : [];
+  $body = $m === 'POST' ? read_body(450000) : [];
   // list psaní rukou odškrtnutý QR kódem z papíru (Safari bez přihlášení) – iPad si ho pak vyzvedne
   if (isset($body['psdone']) && is_string($body['psdone'])) { $id = $body['psdone']; if (!preg_match('/^[A-Za-z0-9]{6,24}$/', $id)) send(400, ['error' => 'id']); kv_set('ps:done:' . $id, (string)now_ms(), 2592000); send(200, ['ok' => true]); }
   if (isset($body['pscheck']) && is_array($body['pscheck'])) { $out = []; foreach (array_slice($body['pscheck'], 0, 40) as $id) { if (is_string($id) && preg_match('/^[A-Za-z0-9]{6,24}$/', $id) && kv_get('ps:done:' . $id) !== null) $out[] = $id; } send(200, ['done' => $out]); }
   $k = (string)($body['k'] ?? ($_GET['k'] ?? ''));
   if (!preg_match('/^[a-f0-9]{32}$/', $k)) send(400, ['error' => 'key']);
   $SK = 'pp:snap:' . $k; $PK = 'pp:patch:' . $k;
+  // fotka napsaného listu (diktát ke kontrole) – jen pod klíčem rodiče
+  if ($m === 'GET' && isset($_GET['img'])) { $id = (string)$_GET['img']; if (!preg_match('/^[A-Za-z0-9]{6,24}$/', $id)) send(400, ['error' => 'id']); send(200, ['img' => kv_get('pp:psimg:' . $k . ':' . $id)]); }
+  if (isset($body['psphoto']) && is_array($body['psphoto'])) { $id = (string)($body['psphoto']['id'] ?? ''); $img = (string)($body['psphoto']['img'] ?? '');
+    if (!preg_match('/^[A-Za-z0-9]{6,24}$/', $id) || !preg_match('#^data:image/jpeg;base64,[A-Za-z0-9+/=]+$#', $img) || strlen($img) > 420000) send(400, ['error' => 'img']);
+    kv_set('pp:psimg:' . $k . ':' . $id, $img, 5184000); send(200, ['ok' => true]); }
   if ($m === 'GET') send(200, ['snap' => getJ($SK), 'patch' => getJ($PK)]);
   if ($m !== 'POST') send(405, ['error' => 'method']);
   if (!empty($body['snap']) && is_array($body['snap'])) { // iPad posílá stav, dostane zpět změny od rodiče
