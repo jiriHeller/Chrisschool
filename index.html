@@ -1128,7 +1128,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="115"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="116"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -1876,11 +1876,11 @@ function dailyRec(){ return (LEARN._daily||{})[pragueToday()]; }
 function dailyPending(){ return LESSONS.some(l=>l.quiz&&l.quiz.length) && !(dailyRec()&&dailyRec().done); }
 function mixRefs(seed,mix,only){
   LESSONS.forEach(l=>{ if(l.gen) prepGen(l,seed); });
-  const r=rng(seed), groups={ma:[],cj:[],other:[]}, today=pragueToday();
+  const r=rng(seed), groups={ma:[],cj:[],other:[]}, today=pragueToday(); let BOOST={}; try{ BOOST=vyBoost(); }catch(e){}
   LESSONS.forEach(l=>{ const g=l.subject==="ma"?"ma":l.subject==="cj"?"cj":"other";
     if(only && g!==only) return;
-    const fresh=l.added&&l.added>=addDays(today,-7)?2:0;
-    (l.quiz||[]).forEach((q,qi)=>{ const [ok,bad]=qstat(l.id,qi); groups[g].push({ref:[l.id,qi], w:Math.max(1,2+3*bad-ok)+fresh}); }); });
+    const fresh=l.added&&l.added>=addDays(today,-7)?2:0, bst=BOOST[l.id]||1;
+    (l.quiz||[]).forEach((q,qi)=>{ const [ok,bad]=qstat(l.id,qi); groups[g].push({ref:[l.id,qi], w:(Math.max(1,2+3*bad-ok)+fresh)*bst}); }); });
   const pick=(pool,n,out)=>{ while(n>0 && pool.length){ const tot=pool.reduce((s,x)=>s+x.w,0); let x=r()*tot, k=0; for(;k<pool.length-1;k++){ x-=pool[k].w; if(x<=0) break; } out.push(pool[k].ref); pool.splice(k,1); n--; } };
   const out=[]; let rest=0;
   ["ma","cj","other"].forEach(g=>{ const before=out.length; pick(groups[g],mix[g]||0,out); rest+=(mix[g]||0)-(out.length-before); });
@@ -2468,22 +2468,41 @@ function vySubject(s){
     (extra.length?vyGroup("extra","+ Další lekce","navíc od táty",extra.map(vyLessonRow),o("extra",false)):"")+
     (G.now.length||G.year.length||G.past.length||G.next.length?"":'<p class="empty">Zatím tu nic není.</p>'); }
 function vySubjStats(s){ const T=osaTopics(s); if(!T.length) return ""; const u=T.filter(t=>topicState(t)===2).length; return u+"/"+T.length; }
+/* Výuka podle rozvrhu: dopoledne ve škole → dnešek, jinak nejbližší další školní den */
+function vyTargetDay(){ const t=pragueToday(); try{ if(isSchool(t)&&nowMin()<12*60) return t; return nextSchoolDay(t); }catch(e){ return t; } }
+/* váha otázek: témata Teď ve škole ×2, z předmětů podle rozvrhu na příští den ×3 */
+function vyBoost(){ const now=new Set(schoolNow()), subs=vyDaySubjects(vyTargetDay()), m={}; osaAll().forEach(t=>{ if(!now.has(t.id)) return; t.les.forEach(id=>{ m[id]=Math.max(m[id]||1,subs.includes(t.s)?3:2); }); }); return m; }
+function vyDaySubjects(iso){ const ids=[...new Set((lessonIds(iso)||[]))]; return VY_SUBJ.map(x=>x[0]).filter(s=>ids.includes(s)); }
+function vySubjName(s){ const x=VY_SUBJ.find(y=>y[0]===s); return x?x[1]:s; }
+function vyPickFor(s,now){ const T=osaTopics(s).filter(t=>t.les.length);
+  const a=T.filter(t=>now.has(t.id)&&topicState(t)!==2), b=T.filter(t=>!now.has(t.id)&&topicState(t)===1);
+  return a.concat(b).slice(0,2); }
 function vyToday(daily){
   const hw=homeworkOpen().slice(0,3), P=(PSANI.tasks||[]).filter(t=>!t.done).length, now=new Set(schoolNow());
-  const todo=osaAll().filter(t=>now.has(t.id)&&t.les.length&&topicState(t)!==2).slice(0,3);
+  const day=vyTargetDay(), subs=vyDaySubjects(day), dw=dayWord(day);
+  const row=t=>'<button type="button" class="vy-qt" data-ltest="'+esc(t.les[0])+'"><span>'+esc(t.t)+'</span>'+tsBadge(topicState(t))+'</button>';
+  let body="";
+  if(subs.length){
+    body=subs.map(s=>{ const L=vyPickFor(s,now).slice(0,subs.length>2?1:2);
+      return '<div class="vy-ds"><div class="vy-dsh"><b>'+esc(vySubjName(s))+'</b>'+(L.length?'':'<span class="tsb ts2">umíš ✓</span>')+'<button type="button" class="btn small" data-vytab="'+s+'">Témata</button></div>'+
+        (L.length?L.map(row).join(""):'<p class="muted vy-ok">Co se teď probírá, už umíš. Zkus si to zopakovat.</p>')+'</div>'; }).join("");
+  } else {
+    const todo=osaAll().filter(t=>now.has(t.id)&&t.les.length&&topicState(t)!==2).slice(0,3);
+    body=todo.length?todo.map(row).join(""):'<p>Všechno, co se teď ve škole učíte, už umíš. 🎉 Zkus Velký test v Procvičování.</p>';
+  }
   return '<section class="vy-today"><h3 class="vy-h">Dnes</h3><div class="lgrid">'+daily+weekCard()+
-    '<article class="lcard vy-next"><div class="lc-top">'+ic("i-flag")+'<b>Co procvičit</b><span class="lc-src">z toho, co se teď učíte ve škole</span></div>'+
-    (todo.length?todo.map(t=>'<button type="button" class="vy-qt" data-ltest="'+esc(t.les[0])+'"><span>'+esc(t.t)+'</span>'+tsBadge(topicState(t))+'</button>').join(""):'<p>Všechno, co se teď ve škole učíte, už umíš. 🎉 Zkus Velký test v Procvičování.</p>')+
-    (hw.length?'<p class="vy-hw"><b>Úkoly ze školy:</b> '+hw.map(x=>esc((x.text||"úkol").slice(0,60))+' <em>do '+esc(fmtShort?fmtShort(x.date):x.date)+'</em>').join(" · ")+'</p>':"")+
+    '<article class="lcard vy-next"><div class="lc-top">'+ic("i-flag")+'<b>'+(subs.length?'Připrav se na '+esc(dw):'Co procvičit')+'</b><span class="lc-src">'+(subs.length?'podle rozvrhu · '+esc(subs.map(vySubjName).join(", ").toLowerCase()):'z toho, co se teď učíte ve škole')+'</span></div>'+body+
+    (hw.length?'<p class="vy-hw"><b>Úkoly ze školy:</b> '+hw.map(x=>esc((x.text||"úkol").slice(0,60))+' <em>do '+esc(fmtShort(x.date))+'</em>').join(" · ")+'</p>':"")+
     (P?'<button type="button" class="btn small" data-vytab="proc">✍️ Psaní rukou: '+P+' '+(P===1?"list":P<5?"listy":"listů")+' k napsání</button>':"")+'</article></div></section>'; }
 function vyukaList(daily,bigCard){
-  const tab=cfg.vyTab&&(cfg.vyTab==="proc"||VY_SUBJ.some(x=>x[0]===cfg.vyTab))?cfg.vyTab:"cj";
-  const tabs='<div class="vy-tabs" role="tablist">'+VY_SUBJ.filter(x=>osaTopics(x[0]).length||LESSONS.some(l=>l.subject===x[0])).map(x=>'<button type="button" role="tab" aria-selected="'+(tab===x[0])+'" data-vytab="'+x[0]+'"><span>'+x[2]+'</span>'+x[1]+(vySubjStats(x[0])?'<small>'+vySubjStats(x[0])+'</small>':"")+'</button>').join("")+
+  const tdSubs=vyDaySubjects(vyTargetDay());
+  const tab=cfg.vyTabDay===pragueToday()&&cfg.vyTab&&(cfg.vyTab==="proc"||VY_SUBJ.some(x=>x[0]===cfg.vyTab))?cfg.vyTab:(tdSubs[0]||"cj");
+  const tabs='<div class="vy-tabs" role="tablist">'+VY_SUBJ.filter(x=>osaTopics(x[0]).length||LESSONS.some(l=>l.subject===x[0])).map(x=>'<button type="button" role="tab" aria-selected="'+(tab===x[0])+'" data-vytab="'+x[0]+'"><span>'+x[2]+'</span>'+x[1]+(tdSubs.includes(x[0])?'<i class="vy-tm" title="podle rozvrhu">'+esc(dayWord(vyTargetDay()))+'</i>':"")+(vySubjStats(x[0])?'<small>'+vySubjStats(x[0])+'</small>':"")+'</button>').join("")+
     '<button type="button" role="tab" aria-selected="'+(tab==="proc")+'" data-vytab="proc"><span>🏋️</span>Procvičování</button></div>';
   const body=tab==="proc"?'<div class="lgrid">'+bigCard+doplCard()+psaniCard()+'</div>':vySubject(tab);
   return vyToday(daily)+'<h3 class="vy-h">Učivo '+CHILD_GRADE+'. třídy</h3>'+tabs+'<div class="vy-body">'+body+'</div>'+(tab==="proc"?"":
     '<p class="muted vy-legend">'+tsBadge(0)+' ještě jsi nezkoušel · '+tsBadge(1)+' test pod 80 % · '+tsBadge(2)+' 80 % a víc</p>'); }
-document.addEventListener("click",e=>{ const t=e.target.closest&&e.target.closest("[data-vytab]"); if(t){ e.stopPropagation(); cfg.vyTab=t.dataset.vytab; saveCfg(); render(); } },true);
+document.addEventListener("click",e=>{ const t=e.target.closest&&e.target.closest("[data-vytab]"); if(t){ e.stopPropagation(); cfg.vyTab=t.dataset.vytab; cfg.vyTabDay=pragueToday(); saveCfg(); render(); } },true);
 document.addEventListener("toggle",e=>{ const d=e.target; if(d&&d.matches&&d.matches("details.vy-grp")){ cfg.vyOpen=cfg.vyOpen||{}; cfg.vyOpen[(cfg.vyTab||"cj")+d.dataset.vyg]=d.open; saveCfg(); } },true);
 (function(){ const st=document.createElement("style"); st.textContent=
 ".vy-today .lgrid{grid-template-columns:minmax(0,2fr) minmax(16rem,1fr)}.vy-today .lgrid>*{grid-column:auto!important}.vy-today .wkfix{grid-column:1/-1!important}@media(max-width:820px){.vy-today .lgrid{grid-template-columns:1fr}}.vy-next .lc-top svg{width:1.25rem;height:1.25rem;flex:none}"+
@@ -2500,6 +2519,8 @@ document.addEventListener("toggle",e=>{ const d=e.target; if(d&&d.matches&&d.mat
 ".vy-list>.vy-les{background:var(--surface-2);border:1px solid var(--line);border-radius:.8rem;padding:.75rem}"+
 ".tsb{flex:none;font-size:.72rem;font-weight:700;padding:.15rem .5rem;border-radius:999px;white-space:nowrap}.ts0{background:#eceff1;color:#55606a}.ts1{background:#ffe8c7;color:#8a4b00}.ts2{background:#d6f5de;color:#14692d}.ts3{background:#eee;color:#888}"+
 ".vy-qt{display:flex;justify-content:space-between;align-items:center;gap:.5rem;width:100%;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:.6rem;padding:.55rem .7rem;font:inherit;color:var(--ink);cursor:pointer;margin-bottom:.35rem}"+
+".vy-ds{margin:.2rem 0 .5rem}.vy-dsh{display:flex;align-items:center;gap:.5rem;margin-bottom:.35rem}.vy-dsh b{margin-right:auto}.vy-ok{margin:.1rem 0 .3rem;font-size:.88rem}"+
+".vy-tm{font-style:normal;font-size:.68rem;font-weight:700;background:#12201B;color:#D4FF3A;border-radius:999px;padding:.05rem .45rem}"+
 ".vy-hw{font-size:.88rem;margin:.3rem 0}.vy-hw em{color:var(--ink-3);font-style:normal}.vy-legend{font-size:.8rem;margin-top:.6rem}.vy-legend .tsb{font-size:.7rem}.vy-lock{margin:0}";
 document.head.appendChild(st); })();
 /* ---------- Psaní rukou: tiskové listy (v96) ---------- */
