@@ -578,7 +578,7 @@ svg.flip{transform:rotate(180deg)}
 .wk-day.sel{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .wk-pill{display:flex;align-items:center;gap:.4rem;border-radius:.45rem;padding:.3rem .45rem;min-height:2.8rem;font-weight:500;font-size:.95rem;line-height:1.1;background:var(--cbg);color:var(--cfg);border:1px solid var(--cbd)}
 .wk-pill.unv{border-style:dashed}
-.about p{max-width:60ch;font-size:1.1rem;margin:.2rem 0 .7rem;color:var(--ink-2)}
+.about p{max-width:60ch;font-size:1.1rem;margin:.2rem 0 .7rem;color:var(--ink-2)}.ab-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(19rem,1fr));gap:.7rem;margin:.6rem 0}.ab-card{background:var(--surface-2);border:1px solid var(--line);border-radius:.9rem;padding:.8rem .95rem}.ab-card h3{margin:0 0 .4rem;font-size:1.05rem;display:flex;gap:.45rem;align-items:center}.ab-card ul{margin:0;padding-left:1.1rem;color:var(--ink-2);line-height:1.45}.ab-card li{margin:.2rem 0}.ab-parent{margin-top:.4rem}
 .btn{min-height:2.8rem;border-radius:.6rem;border:1px solid var(--line);background:var(--surface);font-weight:600;padding:.3rem 1rem;display:inline-flex;align-items:center;gap:.4rem;color:var(--ink)}
 .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .btn.danger{color:#C02646;border-color:var(--line)}
@@ -1128,7 +1128,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="117"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="118"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -3012,7 +3012,7 @@ function animalArt(K,p){
     nose:'<ellipse cx="112" cy="204" rx="24" ry="16" fill="#F78BA2" '+AOL+'/><g fill="#B4566E"><ellipse cx="104" cy="204" rx="4" ry="6"/><ellipse cx="120" cy="204" rx="4" ry="6"/></g>', mouth:'<path d="M100 226q12 8 24 0" fill="none" stroke="#5A2A1A" stroke-width="2.4" stroke-linecap="round"/>' }; }
 }
 /* zvířátka z obrázků (Nano Banana): fáze růstu, nálady, sport, karty */
-const ANIM_BMP={cat:{dir:"pet/cat/",mood:{sad:"sad",sleep:"l1"},anim:{eat:"eat",treat:"treat",love:"love",dance:"dance",disco:"dance",happy:"happy",squat:"squat",push:"push",jump:"jump",hold:"hold"},card:{b:"card",g:"card-gold",x:"card-rare"}}};
+const ANIM_BMP={dog:{dir:"pet/dog/",mood:{sleep:"l1"},anim:{},card:{b:"l3",g:"l7",x:"l8"}},cat:{dir:"pet/cat/",mood:{sad:"sad",sleep:"l1"},anim:{eat:"eat",treat:"treat",love:"love",dance:"dance",disco:"dance",happy:"happy",squat:"squat",push:"push",jump:"jump",hold:"hold"},card:{b:"card",g:"card-gold",x:"card-rare"}}};
 const ANIM_DATA={};
 function animBmpSrc(K,n){ const k=K+"/"+n; return pigInline&&ANIM_DATA[k]?ANIM_DATA[k]:ANIM_BMP[K].dir+n+".webp"; }
 function animBmpPreload(K){ const A=ANIM_BMP[K]; if(!A||A.loaded) return; A.loaded=1; const names=[1,2,3,4,5,6,7,8].map(i=>"l"+i).concat(Object.values(A.anim),Object.values(A.card)); [...new Set(names)].forEach(n=>{ try{ fetch(A.dir+n+".webp").then(r=>r.ok?r.blob():null).then(b=>{ if(!b) return; const img=new Image(), u=URL.createObjectURL(b); img.onload=()=>{ A.sz=A.sz||{}; A.sz[n]=[img.naturalWidth,img.naturalHeight]; }; img.src=u; const fr=new FileReader(); fr.onload=()=>{ ANIM_DATA[K+"/"+n]=fr.result; }; fr.readAsDataURL(b); }).catch(()=>{}); }catch(e){} }); }
@@ -4415,12 +4415,23 @@ function detailHtml(v,p){
     }
     return detailCard("Týdenní rozvrh","i-cal",'<button type="button" class="btn small" data-view="year">'+ic("i-year","","width:1rem;height:1rem")+'Celý rok</button><button type="button" class="btn small" data-view="print">'+ic("i-printer","","width:1rem;height:1rem")+'Tisk</button>','<div class="week"><table><thead><tr><th></th>'+wk.map(d=>'<th><button type="button" class="wk-day'+(d===selected?" sel":"")+(d===today?" today":"")+'" data-day="'+d+'" data-go="home">'+DAY_SHORT[dow(d)]+' '+fmtShort(d)+'</button></th>').join("")+'</tr></thead><tbody>'+rows+'</tbody></table></div><p class="tip">Klepni na den a uvidíš, co si máš ten den vzít.</p>');
   }
+  const A=[
+   ["🎒","Batoh na zítra",["Nahoře vyber den a odškrtej věci, které už máš v batohu.","Večer klepni na „Co si mám připravit na zítra?“.","Když je kroužek nahoře plný a zelený, máš hotovo."]],
+   ["🎓","Výuka",["Nahoře je <b>Dnes</b>: Test dne a „Připrav se na zítra“ – témata z předmětů, které máš zítra v rozvrhu.","Pod tím záložky <b>Čeština, Matematika, Prvouka, Angličtina</b> a <b>Procvičování</b>.","U tématu vidíš, jak ti jde: <i>Nezkoušeno</i>, <i>Procvičuj</i>, <i>Umíš ✓</i> (80 % a víc)."]],
+   ["✍️","Psaní rukou",["Vytiskni list, piš tužkou psacím písmem. U diktátu ti tablet čte věty – když nerozumíš, klepni na „Ještě jednou“.","Hotový list naskenuj QR kódem nebo dej „Mám napsáno“ (+10 mincí)."]],
+   ["🏃","Trénink mezi testy",["Po pár testech přijde krátké cvičení. Kamera tabletu sleduje tvůj pohyb a sama počítá opakování – nejde ho přeskočit.","Pohyb je stejně důležitý jako učení."]],
+   ["🐾","Zvířátko a obchod",["Za testy dostaneš mince, jídlo a zkušenosti. Krm, napoj a pohlaď své zvířátko, ať roste.","V obchodě kupuješ oblečení a věci do pokojíčku. Můžeš mít víc zvířátek – každé roste samo.","Sbírej karty a vylepšuj je až na zlatou a vzácnou."]],
+   ["⭐","Známky",["Když to rodič zapne, uvidíš po testu známku jako ve škole."]],
+   ["🗓️","Moje plány",["Když to rodič povolí, zapíšeš si do kalendáře vlastní plán – kino, hraní, něco pro kamaráda."]]];
   return detailCard("Jak to funguje","i-info","",'<div class="about">'+
-    '<p>Portál školáka ti každý den řekne, co si máš dát do batohu.</p>'+
+    '<p>Portál školáka ti pomáhá s batohem, učením a pohybem – a za snahu roste tvoje zvířátko.</p>'+
     '<p class="mono" style="opacity:.7">Verze '+APP_VERSION+'</p>'+
-    '<p>1. Nahoře vyber den.<br>2. Odškrtej věci, které už máš v batohu.<br>3. Večer klepni na modré tlačítko „Co si mám připravit na zítra?“.</p>'+
-    '<p>Když je kroužek nahoře plný a zelený, máš hotovo.</p>'+
-    '<p class="muted">Pro rodiče: rozvrh, časy hodin a pomůcky upravíte v Nastavení. Vše se ukládá jen v tomto zařízení.</p></div>');
+    '<div class="ab-grid">'+A.map(([e,t,L])=>'<section class="ab-card"><h3><span>'+e+'</span>'+t+'</h3><ul>'+L.map(x=>'<li>'+x+'</li>').join("")+'</ul></section>').join("")+'</div>'+
+    '<section class="ab-card ab-parent"><h3><span>👪</span>Pro rodiče</h3><ul>'+
+      '<li><b>Rodič v telefonu</b> (Nastavení → Rodič v telefonu): co dítě dnes dělalo, výsledky, nálady, vzkaz, mince za odměnu.</li>'+
+      '<li>V telefonu nastavíte <b>trénink</b> (jak často, obtížnost, volno při nemoci), <b>učivo teď ve škole</b>, <b>známkování</b> a <b>plány dítěte</b>.</li>'+
+      '<li>Rozvrh, časy hodin a pomůcky upravíte v <b>Nastavení</b>. Data jsou uložená v účtu rodiny a přenesou se i na nový tablet.</li>'+
+      '<li>Podrobný návod pro rodiče je ke stažení u správce aplikace.</li></ul></section></div>');
 }
 
 /* ---------- celý rok ---------- */
