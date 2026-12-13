@@ -3067,10 +3067,13 @@ function animalSvg(K,mood,lvl,anim,pfx){
 function animalPreview(K){ const keep=pigNoWear; pigNoWear=true; let out; try{ out='<svg viewBox="25 12 370 262" class="anprev" aria-hidden="true">'+(K==="pig"?pigSvg("happy",3,null,"pv"+K,true):animalSvg(K,"happy",3,null,"pv"+K))+'</svg>'; } finally{ pigNoWear=keep; } return out; }
 /* každé zvířátko roste samo za sebe; neaktivní čekají v PET.zoo i s hrou */
 const PET_OWN=["name","xp","stats","born","lvlUp","giftLvl","petAt","last","eq","cage","xpv2"], K_GAME_SAVE="skolni-partak.game.v1";
+/* v121: oprava – když se k druhu, který už ve zvěřinci vyrostl, omylem založilo nové prázdné zvířátko, vrátit to vyrostlé */
+(function(){ try{ if(!PET||!PET.zoo) return; const k=PET.kind||"pig", z=PET.zoo[k]; if(!z) return;
+  if((z.xp||0)>(PET.xp||0)&&((PET.xp||0)<30||!PET.name)){ PET_OWN.forEach(f=>{ delete PET[f]; if(z[f]!==undefined) PET[f]=z[f]; }); try{ if(z.game) localStorage.setItem(K_GAME_SAVE,JSON.stringify(z.game)); }catch(e){} delete PET.zoo[k]; PET.restoredAt=Date.now(); localStorage.setItem(K_PET,JSON.stringify(PET)); } }catch(e){} })();
 function zooLevel(x){ let l=1; PET_LEVELS.forEach((v,i)=>{ if((x||0)>=v) l=i+1; }); return l; }
 function petSwitch(k){ const cur=petKind(); if(k===cur) return false; const z=PET.zoo=PET.zoo||{}, snap={};
   PET_OWN.forEach(f=>{ if(PET[f]!==undefined) snap[f]=JSON.parse(JSON.stringify(PET[f])); });
-  try{ snap.game=JSON.parse(localStorage.getItem(K_GAME_SAVE)||"null"); }catch(e){} z[cur]=snap;
+  try{ snap.game=JSON.parse(localStorage.getItem(K_GAME_SAVE)||"null"); }catch(e){} if(snap.name||(snap.xp||0)>0||!z[cur]) z[cur]=snap; else if(z[cur]&&(z[cur].xp||0)>(snap.xp||0)) {/* starší, vyrostlé zvířátko stejného druhu nikdy nepřepsat prázdným */}
   const nx=z[k]; PET_OWN.forEach(f=>{ delete PET[f]; });
   if(nx){ PET_OWN.forEach(f=>{ if(nx[f]!==undefined) PET[f]=nx[f]; }); try{ if(nx.game) localStorage.setItem(K_GAME_SAVE,JSON.stringify(nx.game)); else localStorage.removeItem(K_GAME_SAVE); }catch(e){} delete z[k]; }
   else { Object.assign(PET,{name:"",stats:{food:80,water:80,joy:80},last:Date.now(),xp:0,petAt:0,born:Date.now(),giftLvl:1,lvlUp:0,eq:{},cage:{},xpv2:1}); try{ localStorage.removeItem(K_GAME_SAVE); }catch(e){} }
@@ -5195,7 +5198,7 @@ function openShare(){
 }
 document.addEventListener("click",function(e){ var cc=e.target.closest("[data-cardopen]"); if(cc){ e.preventDefault(); e.stopPropagation(); openCard(cc.dataset.cardopen); return; }
   if(e.target.closest("[data-cardcode]")){ e.preventDefault(); e.stopPropagation(); openCodeEntry(); } },true);
-document.addEventListener("click",function(e){ var a=e.target.closest("[data-anset]"); if(a){ e.preventDefault(); e.stopPropagation(); var nm=(document.getElementById("petname")||{}).value||""; PET.kind=a.dataset.anset; savePet(); render(); var inp=document.getElementById("petname"); if(inp&&nm) inp.value=nm; return; }
+document.addEventListener("click",function(e){ var a=e.target.closest("[data-anset]"); if(a){ e.preventDefault(); e.stopPropagation(); var nm=(document.getElementById("petname")||{}).value||""; var k=a.dataset.anset; if(PET.zoo&&PET.zoo[k]){ petSwitch(k); savePet(); render(); toast("Vítej zpátky, "+(PET.name||ANIMALS[k].nm)+"!"); return; } PET.kind=k; savePet(); render(); var inp=document.getElementById("petname"); if(inp&&nm) inp.value=nm; return; }
   if(e.target.closest("[data-anopen]")){ e.preventDefault(); e.stopPropagation(); openAnimalPick(false); } },true);
 document.addEventListener("click",function(e){ var b=e.target.closest("[data-pshare]"); if(b){ e.preventDefault(); e.stopPropagation(); openShare(); } },true);
 
