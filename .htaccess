@@ -29,7 +29,7 @@ AddCharset utf-8 .js .css .json .html
   Header always set Strict-Transport-Security "max-age=31536000"
   # aplikace se musí aktualizovat hned po nasazení nové verze
   <FilesMatch "^(index\.html|service-worker\.js|version\.json|manifest\.json|rodic\.html|admin\.html|hra\.html|look\.js|auth\.js|events\.json|lessons\.json)$">
-    Header set Cache-Control "no-cache"
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
   </FilesMatch>
   <FilesMatch "\.(png|jpg|jpeg|webp|svg|woff2|wasm|tflite|binarypb|data)$">
     Header set Cache-Control "public, max-age=604800"
