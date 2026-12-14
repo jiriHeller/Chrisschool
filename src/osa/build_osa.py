@@ -133,7 +133,7 @@ G["3"] = {
         T("c3-sloh", "Vypravování, popis, dopis; mluvený projev", [9, 10, 11, 12, 1, 2, 3, 4, 5, 6], CJ_MLUV, ["k3-sloh"]),
         T("c3-lit", "Čtení: pohádka, bajka, pověst, báseň", [5, 6], CJ_CTENI + CJ_LIT, ["k3-literatura"])],
  "ma": [T("m3-opak", "Opakování: počítání do 100 zpaměti", [9], M_NUM, ["ma-pocitani-zpameti"]),
-        T("m3-nasobilka", "Malá násobilka a dělení 1–10 (sloupečky)", [9, 10, 11, 12, 1], M_NUM, ["ma-sloupce-2-5", "ma-sloupce-6", "ma-sloupce-61-72"]),
+        T("m3-nasobilka", "Malá násobilka a dělení 1–10 (sloupečky)", [9, 10, 11, 12, 1], M_NUM, ["ma-sloupce-2-5", "ma-sloupce-6", "ma-sloupce-61-72", "ma-sloupce-73-76"]),
         T("m3-do1000", "Čísla do 1000, řády, porovnávání", [10, 11], M_NUM, ["k3-cisla-1000"]),
         T("m3-zaokr", "Zaokrouhlování na desítky a stovky", [11], M_NUM, ["k3-zaokrouhlovani"]),
         T("m3-rimska", "Římská čísla (I, V, X, L, C)", [12], M_NUM, ["ma-rimska-cisla"]),
