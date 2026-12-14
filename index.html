@@ -1128,7 +1128,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="127"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="128"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -2666,12 +2666,13 @@ function psAiHtml(t){ const A=t.ai; if(!A) return "";
     (why.length?'<p class="muted">Opravená slova si procvičíš v listu „Moje chyby“.</p>':''); }
 function psSendHtml(t){
   if(psAiBusy===t.id) return '<h3>Paní učitelka opravuje… ✏️</h3><p>Chvilku to trvá (asi půl minuty). Nezavírej to.</p><div class="ai-spin"></div>';
-  if(t.ai) return psAiHtml(t)+'<div class="lc-foot" style="justify-content:center;gap:.5rem;flex-wrap:wrap;margin-top:.6rem"><label class="btn" style="cursor:pointer">📷 Vyfotit znovu<input type="file" accept="image/*" capture="environment" data-psphoto="'+t.id+'" style="display:none"></label><button type="button" class="btn primary" data-psclose>Zavřít</button></div>';
-  if(t.review&&!(t.sents&&psAiOn)) return '<h3>List je odevzdaný ✓</h3><p>'+(t.review.ph?'Fotka odešla tátovi do telefonu. ':'')+'Táta ti list zkontroluje a dá ti známku.</p><button type="button" class="btn" data-psclose>Zavřít</button>';
+  const fresh=psDict&&psDict.fresh;
+  if(t.ai&&!fresh) return psAiHtml(t)+'<div class="lc-foot" style="justify-content:center;gap:.5rem;flex-wrap:wrap;margin-top:.6rem"><label class="btn" style="cursor:pointer">📷 Vyfotit znovu<input type="file" accept="image/*" capture="environment" data-psphoto="'+t.id+'" style="display:none"></label><button type="button" class="btn primary" data-psclose>Zavřít</button></div>';
+  if(t.review&&!fresh&&!(t.sents&&psAiOn)) return '<h3>List je odevzdaný ✓</h3><p>'+(t.review.ph?'Fotka odešla tátovi do telefonu. ':'')+'Táta ti list zkontroluje a dá ti známku.</p><button type="button" class="btn" data-psclose>Zavřít</button>';
   return '<h3>Odevzdej list ke kontrole</h3><p>Polož list na stůl a <b>vyfoť ho celý</b> tabletem, ať je dobře vidět. '+(t.sents&&psAiOn?'Paní učitelka ti diktát hned opraví červeně a vysvětlí chyby.':'Fotka se pošle tátovi do telefonu a on ti ho opraví jako paní učitelka.')+'</p>'+
     '<div class="lc-foot" style="justify-content:center;gap:.5rem;flex-wrap:wrap"><label class="btn primary big" style="cursor:pointer">📷 Vyfotit list<input type="file" accept="image/*" capture="environment" data-psphoto="'+t.id+'" style="display:none"></label>'+
-    (t.review?'':'<button type="button" class="btn" data-pssubmit="'+t.id+'">Odevzdat bez fotky</button>')+'</div>'+(t.done?'':'<p class="muted">Za odevzdaný list dostaneš +'+PS_COINS+' mincí.</p>'); }
-function psSubmit(id,ph){ const t=psTask(id); if(!t) return; t.review={at:Date.now(),ph:ph?1:0}; savePsani(); if(!t.done) psDone(id); else toast("Odevzdáno ke kontrole ✓"); try{ syncSoon(1500); }catch(e){} }
+    (t.review&&!fresh?'':'<button type="button" class="btn" data-pssubmit="'+t.id+'">Odevzdat bez fotky</button>')+'</div>'+(t.done?'':'<p class="muted">Za odevzdaný list dostaneš +'+PS_COINS+' mincí.</p>'); }
+function psSubmit(id,ph){ const t=psTask(id); if(!t) return; if(psDict&&psDict.fresh){ psDict.fresh=false; if(t.ai&&!ph) delete t.ai; } t.review={at:Date.now(),ph:ph?1:0}; savePsani(); if(!t.done) psDone(id); else toast("Odevzdáno ke kontrole ✓"); try{ syncSoon(1500); }catch(e){} }
 function psShrink(file){ return new Promise((res,rej)=>{ const img=new Image(), u=URL.createObjectURL(file); img.onload=()=>{ URL.revokeObjectURL(u); let W=1600, q=0.62, out="";
     for(let k=0;k<6;k++){ const sc=Math.min(1,W/Math.max(img.naturalWidth,img.naturalHeight)), c=document.createElement("canvas"); c.width=Math.round(img.naturalWidth*sc); c.height=Math.round(img.naturalHeight*sc);
       c.getContext("2d").drawImage(img,0,0,c.width,c.height); out=c.toDataURL("image/jpeg",q); if(out.length<400000) break; W=Math.round(W*0.82); q=Math.max(0.45,q-0.05); }
@@ -2691,7 +2692,7 @@ async function psPhoto(id,file){ const t=psTask(id); if(!t) return; const k=sync
   try{ img=await psShrink(file); }catch(e){ toast("Fotku se nepodařilo načíst. Zkus to znovu."); return; }
   let sent=false;
   if(k){ try{ const r=await fetch("/api/sync",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({k,psphoto:{id,img}})}); sent=r.ok; }catch(e){} }
-  if(!t.review||!t.done) psSubmit(id,sent); else if(sent){ t.review.ph=1; savePsani(); }
+  if(!t.review||!t.done||(psDict&&psDict.fresh)) psSubmit(id,sent); else if(sent){ t.review.ph=1; savePsani(); }
   if(t.sents&&psAiOn) await psAiCheck(t,img);
   else if(!k) toast("Odevzdáno. Fotka nejde poslat – není zapnutý Rodič v telefonu. Ukaž list tátovi.");
   try{ syncSoon(1500); }catch(e){}
@@ -2707,7 +2708,7 @@ document.addEventListener("click",e=>{ const t=e.target.closest&&e.target.closes
   if(t.dataset.pssend){ psDict={i:0,ph:"send",wrong:new Set()}; psRender(); try{ psOv.scrollTop=0; }catch(e){} return; }
   if(t.dataset.pssubmit){ psSubmit(t.dataset.pssubmit,false); psRender(); render(); return; }
   if(t.hasAttribute("data-psdel")){ PSANI.tasks=PSANI.tasks.filter(x=>x.id!==t.dataset.psdel); savePsani(); render(); return; }
-  if(t.hasAttribute("data-psdict")){ psDict=psDict?null:{i:-1,ph:"dict",wrong:new Set()}; psRender(); return; }
+  if(t.hasAttribute("data-psdict")){ psDict=psDict?null:{i:-1,ph:"dict",wrong:new Set(),fresh:true}; psRender(); return; }
   if(t.hasAttribute("data-psnext")){ psStep(); return; }
   if(t.dataset.psw){ const k=t.dataset.psw; psDict.wrong.has(k)?psDict.wrong.delete(k):psDict.wrong.add(k); t.classList.toggle("bad"); return; }
   if(t.hasAttribute("data-psagain")){ psSayCur(psDict&&psDict.ph==="self"?0.65:0); return; }
