@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="cs">
 <head>
-<script>/* rodič: vždy nejnovější verze stránky – když server má novější, načti ji s ?v= (obejde mezipaměť) */var RODIC_V="131";try{fetch("/version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=String(j.version||"");if(v&&v!==RODIC_V&&new URLSearchParams(location.search).get("v")!==v){location.replace("/rodic.html?v="+v+location.hash);}}).catch(function(){});}catch(e){}</script>
+<script>/* rodič: vždy nejnovější verze stránky – když server má novější, načti ji s ?v= (obejde mezipaměť) */var RODIC_V="132";try{fetch("/version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=String(j.version||"");if(v&&v!==RODIC_V&&new URLSearchParams(location.search).get("v")!==v){location.replace("/rodic.html?v="+v+location.hash);}}).catch(function(){});}catch(e){}</script>
 <script>/* rodič: stará adresa na Vercelu → nová (klíč v # zůstává) */try{if(/vercel\.app$/.test(location.hostname))location.replace("https://app.portalskolaka.cz/rodic.html"+location.search+location.hash);}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -202,6 +202,12 @@ function draw(){
     '<h3>Zdraví a pohyb</h3><div class="seg wrap">'+[["ok","Běžný pohyb"],["sick3","Nemoc – volno 3 dny"],["sick7","Nemoc – volno týden"],["gentle","Šetrný režim"],["limit","Pohybové omezení"]].map(([v,l])=>{ const pend=P.fitHealth&&P.ts>(S.ack?S.ack.patch:0); const cur=pend?P.fitHealth:(F.health==="sick"?"sick"+(F.sickDays||3):(F.health||"ok")); return '<button class="btn'+(cur===v?" on":"")+'" data-fith="'+v+'">'+l+'</button>'; }).join("")+'</div>'+
     (F.health==="sick"&&F.sickUntil?'<p class="muted">Volno od cvičení do '+dshort(F.sickUntil)+' včetně, pak se trénink sám zapne.</p>':F.health==="limit"?'<p class="muted">Trénink je vypnutý. Testy, odměny i hra běží dál.</p>':F.health==="gentle"?'<p class="muted">Šetrný režim: kratší a klidnější cviky bez skákání.</p>':'')+
     (S.ack&&P.ts>S.ack.patch&&(P.fitEvery!=null||P.fitLevel!=null||P.fitHealth)?'<p class="muted">Změna čeká, až se iPad připojí.</p>':'')+'</div>';
+  // vyjmenovaná slova – co už Chris probral
+  { const ON=(P.vyjm&&P.vyjm.length?P.vyjm:(S.vyjm||["b","l","m","p","s","v","z"])), W={b:"by, být, bydlit, obyvatel, byt, příbytek, nábytek, dobytek, obyčej, bystrý, bylina, kobyla, býk, Přibyslav",l:"slyšet, mlýn, blýskat se, polykat, plynout, plýtvat, vzlykat, lysý, lýtko, lýko, lyže, pelyněk, plyš",m:"my, mýt, myslit, mýlit se, hmyz, myš, hlemýžď, mýtit, zamykat, smýkat, dmýchat, chmýří, nachomýtnout se, Litomyšl",p:"pýcha, pytel, pysk, netopýr, slepýš, pyl, kopyto, klopýtat, třpytit se, zpytovat, pykat, pýr, pýřit se, čepýřit se",s:"syn, sytý, sýr, syrový, sychravý, usychat, sýkora, sýček, sysel, syčet, sypat",v:"vy, vysoký, výskat, zvykat, žvýkat, vydra, výr, vyžle, povyk, výheň",z:"brzy, jazyk, nazývat se, Ruzyně"};
+    h+='<div class="card"><h2>🔤 Vyjmenovaná slova</h2><p class="muted">Zapněte řady, které už Chris ve škole probral. Diktáty, Doplň i/y a Test dne pak berou slova jen z nich.</p><div class="row seg" style="flex-wrap:wrap">'+
+      ["b","l","m","p","s","v","z"].map(k=>'<button class="btn'+(ON.includes(k)?" on":"")+'" data-vyj="'+k+'" style="min-width:2.8rem">'+k.toUpperCase()+'</button>').join("")+'</div>'+
+      '<details style="margin-top:.5rem"><summary class="muted">Která slova to jsou</summary><ul class="l" style="margin-top:.3rem">'+["b","l","m","p","s","v","z"].map(k=>'<li style="display:block"><b>'+k.toUpperCase()+':</b> <span class="muted">'+W[k]+'</span></li>').join("")+'</ul></details>'+
+      (P.vyjmTs&&!(S.vyjm&&S.vyjm.join()===(P.vyjm||[]).join())?'<p class="muted">Čeká, až si to iPad stáhne.</p>':'')+'</div>'; }
   // známkování
   { const G0=S.grading||{tests:"off",scale:"school",ps:"off"}, pend=P.ts>(S.ack?S.ack.patch:0)&&P.grading, G=Object.assign({},G0,pend?P.grading:{}), pg=P.psg||{};
     const GR=["1","1/2","2","2/3","3","3/4","4","4/5","5"], PD=S.psDone||[];
@@ -264,6 +270,7 @@ document.addEventListener("click",e=>{
   const tp=t.closest("[data-topic]"); if(tp){ const S=(D&&D.snap)||{}, P=(D&&D.patch)||{}; const O=S.osa||{}, ps=(P.ts>(S.ack?S.ack.patch:0)&&P.school)||{}; const cur=new Set(ps.now==="auto"?(O.auto?O.now:[]):Array.isArray(ps.now)?ps.now:(O.now||[])); const id=tp.dataset.topic; if(cur.has(id)) cur.delete(id); else cur.add(id); send({school:{now:[...cur]}},"Uloženo – iPad si to stáhne při příštím připojení."); return; }
   const sc=t.closest("[data-sch]"); if(sc){ if(sc.dataset.sch==="auto") send({school:{now:"auto"}},"Témata podle měsíce."); else { const O=((D&&D.snap)||{}).osa||{}; send({school:{now:O.now||[]}},"Teď můžete témata vybírat."); } return; }
   const ah=t.closest("[data-ahead]"); if(ah){ send({school:{ahead:ah.dataset.ahead}},"Uloženo – iPad si to stáhne při příštím připojení."); return; }
+  const vj=t.closest("[data-vyj]"); if(vj){ const cur=new Set((D.patch&&D.patch.vyjm&&D.patch.vyjm.length)?D.patch.vyjm:((D.snap&&D.snap.vyjm)||["b","l","m","p","s","v","z"])); const k=vj.dataset.vyj; cur.has(k)?cur.delete(k):cur.add(k); if(!cur.size){ toast("Nech zapnuté aspoň jedno písmeno."); return; } send({vyjm:["b","l","m","p","s","v","z"].filter(x=>cur.has(x))},"Uloženo – iPad si to stáhne při příštím připojení."); return; }
   const gt=t.closest("[data-grt]"); if(gt){ send({grading:{tests:gt.dataset.grt}},"Uloženo – iPad si to stáhne při příštím připojení."); return; }
   const gs=t.closest("[data-grs]"); if(gs){ send({grading:{scale:gs.dataset.grs}},"Uloženo – iPad si to stáhne při příštím připojení."); return; }
   const gp=t.closest("[data-grp]"); if(gp){ send({grading:{ps:gp.dataset.grp}},"Uloženo – iPad si to stáhne při příštím připojení."); return; }
