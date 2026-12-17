@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="cs">
 <head>
-<script>/* rodič: vždy nejnovější verze stránky – když server má novější, načti ji s ?v= (obejde mezipaměť) */var RODIC_V="133";try{fetch("/version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=String(j.version||"");if(v&&v!==RODIC_V&&new URLSearchParams(location.search).get("v")!==v){location.replace("/rodic.html?v="+v+location.hash);}}).catch(function(){});}catch(e){}</script>
+<script>/* rodič: vždy nejnovější verze stránky – když server má novější, načti ji s ?v= (obejde mezipaměť) */var RODIC_V="134";try{fetch("/version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=String(j.version||"");if(v&&v!==RODIC_V&&new URLSearchParams(location.search).get("v")!==v){location.replace("/rodic.html?v="+v+location.hash);}}).catch(function(){});}catch(e){}</script>
 <script>/* rodič: stará adresa na Vercelu → nová (klíč v # zůstává) */try{if(/vercel\.app$/.test(location.hostname))location.replace("https://app.portalskolaka.cz/rodic.html"+location.search+location.hash);}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -134,6 +134,13 @@ function psFixOpen(id){ const S=D&&D.snap; if(!S) return; const x=(S.psDone||[])
   document.body.appendChild(o); fxFit(); }
 function fxFit(){ const w=document.querySelector("#fixov .fx-wrap"), f=w&&w.querySelector(".fx"); if(!f) return; w.style.zoom=1; const k=Math.min(1,(window.innerWidth-16)/f.offsetWidth); w.style.zoom=k; }
 window.addEventListener("resize",fxFit);
+function grpTests(list){ const G=[], M={}; list.forEach(x=>{ if(x.pct==null&&x.ok==null) return; let g=M[x.t]; if(!g){ g=M[x.t]={t:x.t,a:[]}; G.push(g); } g.a.push(x); }); G.forEach(g=>g.a.sort((a,b)=>(b.d>a.d?1:b.d<a.d?-1:(b.ts||0)-(a.ts||0)))); return G; }
+function grpTm(x,day){ const t=x.ts?new Date(x.ts).toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Prague'}):''; return day?(t||''):dshort(x.d)+(t?' '+t:''); }
+function grpRes(x){ return x.pct!=null?'<span class="pct '+pc(x.pct)+'">'+(x.g?'<i class="grd">'+esc(x.g)+'</i> ':'')+x.pct+' %</span>':'<span class="pct">'+(x.ok||0)+' správně</span>'; }
+function grpRow(g,day){ const x=g.a[0], wp=g.a.filter(y=>y.pct!=null), best=wp.length?Math.max(...wp.map(y=>y.pct)):null, info=y=>[grpTm(y,day),y.n?y.n+' otázek':''].filter(Boolean).join(' · ');
+  if(g.a.length===1) return '<li><span>'+esc(g.t)+' <em>'+info(x)+'</em></span>'+grpRes(x)+'</li>';
+  return '<li style="display:block"><details><summary style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;cursor:pointer;list-style:none"><span>'+esc(g.t)+' <em>'+[grpTm(x,day),g.a.length+'× ▾',best!=null?'nejlépe '+best+' %':''].filter(Boolean).join(' · ')+'</em></span>'+grpRes(x)+'</summary>'+
+    '<ul class="l" style="margin:.35rem 0 0 .6rem;border-left:2px solid #e3e7e4;padding-left:.6rem">'+g.a.map(y=>'<li style="font-size:.92em"><span><em>'+grpTm(y,false)+(y.n?' · '+y.n+' otázek':'')+'</em></span>'+grpRes(y)+'</li>').join("")+'</ul></details></li>'; }
 async function send(patch,okMsg){
   try{ const r=await fetch("/api/sync",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({k:K,patch})}); const j=await r.json(); if(!r.ok) throw 0; D=D||{}; D.patch=j.patch; toast(okMsg); draw(); }
   catch(e){ toast("Nepodařilo se odeslat. Zkus to znovu."); }
@@ -164,7 +171,7 @@ function draw(){
     if(!fresh&&!psRows&&!repRows) d+='<p class="muted">Dnes iPad zatím nic neposlal. Jakmile '+(boy?"Chris":"dítě")+' otevře aplikaci s internetem, objeví se tu, co dnes dělal'+(boy?"":"a")+'.</p>';
     else {
       const NN=T.length+PT.length+RT.length; d+='<div class="kv"><div><b>'+NN+'</b><span>'+(NN===1?"úkol":NN>=2&&NN<=4?"úkoly":"úkolů")+' dnes</span></div><div><b class="pct '+pc(avg)+'">'+(avg==null?"–":avg+" %")+'</b><span>průměr</span></div><div><b>'+(Dy.pauses||0)+(Dy.train?" + ✓":"")+'</b><span>'+(Dy.train?"tréninky + trénink dne":"tréninky")+'</span></div></div>';
-      d+=(T.length||psRows||repRows)?'<ul class="l">'+psRows+T.map(x=>'<li><span>'+esc(x.t)+(x.n?' <em>'+x.n+' otázek</em>':'')+'</span><span class="pct '+(x.pct!=null?pc(x.pct):"")+'">'+(x.g?'<i class="grd">'+esc(x.g)+'</i> ':'')+(x.pct!=null?x.pct+" %":(x.ok||0)+" správně")+'</span></li>').join("")+repRows+'</ul>':'<p class="muted">Dnes zatím žádný test.</p>';
+      d+=(T.length||psRows||repRows)?'<ul class="l">'+psRows+grpTests(T).map(g=>grpRow(g,true)).join("")+repRows+'</ul>':'<p class="muted">Dnes zatím žádný test.</p>';
       const bits=[]; if(dl) bits.push('Test dne '+(dl.ok)+'/'+dl.n); else bits.push('Test dne zatím ne'); if(Dy.mood&&Dy.mood.v) bits.push('nálada '+face(Dy.mood.v)+' '+esc(Dy.mood.n||""));
       d+='<p class="muted">'+bits.join(' · ')+'</p>';
     }
@@ -192,13 +199,7 @@ function draw(){
   const dl=S.daily||[];
   h+='<div class="card"><h2>🎯 Test dne – 14 dní</h2><div class="strip">'+dl.map(x=>{ const p=x.n?Math.round(100*x.ok/x.n):null; return '<div class="'+(p==null?"":pc(p))+(x.d===S.today?" today":"")+'" title="'+dshort(x.d)+(p!=null?": "+p+" %":"")+'">'+(p!=null?p:"")+'</div>'; }).join("")+'</div><div class="lbl">'+dl.map(x=>'<span>'+wd(x.d)+'</span>').join("")+'</div></div>';
   // poslední testy
-  { const G=[], M={}; (S.recent||[]).forEach(x=>{ if(x.pct==null&&x.ok==null) return; let g=M[x.t]; if(!g){ g=M[x.t]={t:x.t,a:[]}; G.push(g); } g.a.push(x); });
-    const tm=x=>dshort(x.d)+(x.ts?' '+new Date(x.ts).toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Prague'}):'');
-    const res=x=>x.pct!=null?'<span class="pct '+pc(x.pct)+'">'+(x.g?'<i class="grd">'+esc(x.g)+'</i> ':'')+x.pct+' %</span>':'<span class="pct">'+(x.ok||0)+' správně</span>';
-    h+='<div class="card"><h2>📝 Poslední testy</h2>'+(G.length?'<ul class="l">'+G.slice(0,12).map(g=>{ const x=g.a[0], best=g.a.reduce((m,y)=>Math.max(m,y.pct||0),0);
-      if(g.a.length===1) return '<li><span>'+esc(g.t)+' <em>'+tm(x)+'</em></span>'+res(x)+'</li>';
-      return '<li style="display:block"><details><summary style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;cursor:pointer;list-style:none"><span>'+esc(g.t)+' <em>'+tm(x)+' · '+g.a.length+'× ▾'+(best!=null&&x.pct!=null?' · nejlépe '+best+' %':'')+'</em></span>'+res(x)+'</summary>'+
-        '<ul class="l" style="margin:.35rem 0 0 .6rem;border-left:2px solid #e3e7e4;padding-left:.6rem">'+g.a.map(y=>'<li style="font-size:.92em"><span><em>'+tm(y)+'</em></span>'+res(y)+'</li>').join("")+'</ul></details></li>'; }).join("")+'</ul>':'<p class="muted">Zatím žádné testy.</p>')+'</div>'; }
+  { const G=grpTests(S.recent||[]); h+='<div class="card"><h2>📝 Poslední testy</h2>'+(G.length?'<ul class="l">'+G.slice(0,12).map(g=>grpRow(g,false)).join("")+'</ul>':'<p class="muted">Zatím žádné testy.</p>')+'</div>'; }
   // sport
   const nm=F.names||{}, wk=F.wk||{};
   h+='<div class="card"><h2>🏃 Sport</h2><div class="kv"><div><b>'+(F.done||0)+'</b><span>tréninků celkem</span></div><div><b>'+(F.every?(F.since||0)+"/"+F.every:"vyp.")+'</b><span>testů od tréninku</span></div><div><b>'+(F.train?"✓":"–")+'</b><span>trénink dnes</span></div></div>'+
