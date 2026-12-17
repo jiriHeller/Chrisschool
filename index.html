@@ -1128,7 +1128,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="138"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="139"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -1977,6 +1977,15 @@ function genWriteQ(r,t){
   if(t==="wrg") return {q:"Napiš celé slovo: "+wrHint(w),k:"g"+w,say:w,w,a:[w],c:0,e:"Správně je „"+w+"“. "+wrWhy(w),t};
   return {q:"Poslechni si slovo a napiš ho.",k:"h"+w,say:w,w,a:[w],c:0,e:"Správně je „"+w+"“. "+wrWhy(w),t};
 }
+/* odpovědi se píšou prstem: diktování (mikrofon), našeptávač a vkládání se v testech blokují */
+(function(){ let last="", warned=0; const isAns=el=>el&&el.id==="lwin";
+  const warn=()=>{ const n=Date.now(); if(n-warned>2500){ warned=n; try{ toast("Tady se píše prstem 🖐️ – diktování a našeptávání nejde."); }catch(e){} } };
+  document.addEventListener("focusin",e=>{ if(isAns(e.target)) last=e.target.value; },true);
+  document.addEventListener("beforeinput",e=>{ const el=e.target; if(!isAns(el)) return; const t=e.inputType||"";
+    if(/^insert(ReplacementText|FromPaste|FromDrop|FromYank|FromDictation)/.test(t)||t==="insertText"&&e.data&&e.data.length>2){ e.preventDefault(); warn(); } },true);
+  document.addEventListener("input",e=>{ const el=e.target; if(!isAns(el)) return; const v=el.value;
+    if(v.length-last.length>2&&!(e.inputType==="insertText"&&e.data&&e.data.length<=2)){ el.value=last; warn(); return; } last=v; },true);
+})();
 function wrNorm(s){ return (s||"").replace(/['’‘´`ʼ]/g,"'")
     .replace(/\b(have|has|is|are|do|does|did|was|were|can)\s+not\b/gi,(m,x)=>x.toLowerCase()==="can"?"can't":x+"n't")
     .replace(/\b(I|you|we|they)\s+have\b/gi,"$1've").replace(/\b(he|she|it)\s+has\b(?=\s+got\b)/gi,"$1's").replace(/\bI\s+am\b/gi,"I'm")
