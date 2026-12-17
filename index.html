@@ -1128,7 +1128,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="134"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="135"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -3671,11 +3671,11 @@ document.addEventListener("click",e=>{ const t=e.target.closest("[data-petitems]
 function syncSnap(){
   const t=pragueToday(), w=weekSummary(), F=PET&&PET.fit||{}, lt=l=>(LESSONS.find(x=>x.id===l)||{}).title||l;
   const recent=[];
-  LESSONS.forEach(l=>{ ((LEARN[l.id]||{}).hist||[]).forEach(h=>recent.push({d:h.d,ts:h.ts,t:l.title,pct:h.pct,n:h.n,g:gradeOf(h.pct,h.n)})); });
-  Object.entries(LEARN._daily||{}).forEach(([d,x])=>{ if(x.done) recent.push({d,t:"Test dne",pct:Math.round(100*x.ok/Math.max(1,x.n)),n:x.n,g:gradeOf(Math.round(100*x.ok/Math.max(1,x.n)),x.n)}); });
-  (LEARN._big||[]).forEach(b=>recent.push({d:b.d,ts:b.ts,t:b.mode==="big"?"Velký test":"Velký test z "+(SUBJ_LABEL[b.subj]||b.subj),pct:b.pct,n:b.n,g:gradeOf(b.pct,b.n)}));
-  ((LEARN._sprint||{}).hist||[]).forEach(h=>recent.push({d:h.d,ts:h.ts,t:"Násobilkový sprint",ok:h.ok,bad:h.bad||0}));
-  ((LEARN._dopl||{}).hist||[]).forEach(h=>recent.push({d:h.d,ts:h.ts,t:"Doplň i / y",pct:Math.round(100*h.ok/Math.max(1,h.n)),n:h.n}));
+  LESSONS.forEach(l=>{ ((LEARN[l.id]||{}).hist||[]).forEach(h=>recent.push({d:h.d,ts:h.ts,s:l.subject,t:l.title,pct:h.pct,n:h.n,g:gradeOf(h.pct,h.n)})); });
+  Object.entries(LEARN._daily||{}).forEach(([d,x])=>{ if(x.done) recent.push({d,s:"mix",t:"Test dne",pct:Math.round(100*x.ok/Math.max(1,x.n)),n:x.n,g:gradeOf(Math.round(100*x.ok/Math.max(1,x.n)),x.n)}); });
+  (LEARN._big||[]).forEach(b=>recent.push({d:b.d,ts:b.ts,s:b.mode==="big"?"mix":({ma:"ma",cj:"cj",other:"pu"}[b.subj]||"mix"),t:b.mode==="big"?"Velký test":"Velký test z "+(SUBJ_LABEL[b.subj]||b.subj),pct:b.pct,n:b.n,g:gradeOf(b.pct,b.n)}));
+  ((LEARN._sprint||{}).hist||[]).forEach(h=>recent.push({d:h.d,ts:h.ts,s:"ma",t:"Násobilkový sprint",ok:h.ok,bad:h.bad||0}));
+  ((LEARN._dopl||{}).hist||[]).forEach(h=>recent.push({d:h.d,ts:h.ts,s:"cj",t:"Doplň i / y",pct:Math.round(100*h.ok/Math.max(1,h.n)),n:h.n}));
   recent.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:((b.ts||0)-(a.ts||0)));
   const days14=[...Array(14)].map((_,i)=>addDays(t,-13+i));
   const mood=days14.map(d=>{ const m=MOOD[d]; return m?{d,v:m.v,n:MOODS[m.v]&&MOODS[m.v].n,f:m.f||[],t:m.t||[]}:{d}; });

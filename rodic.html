@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="cs">
 <head>
-<script>/* rodič: vždy nejnovější verze stránky – když server má novější, načti ji s ?v= (obejde mezipaměť) */var RODIC_V="134";try{fetch("/version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=String(j.version||"");if(v&&v!==RODIC_V&&new URLSearchParams(location.search).get("v")!==v){location.replace("/rodic.html?v="+v+location.hash);}}).catch(function(){});}catch(e){}</script>
+<script>/* rodič: vždy nejnovější verze stránky – když server má novější, načti ji s ?v= (obejde mezipaměť) */var RODIC_V="135";try{fetch("/version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=String(j.version||"");if(v&&v!==RODIC_V&&new URLSearchParams(location.search).get("v")!==v){location.replace("/rodic.html?v="+v+location.hash);}}).catch(function(){});}catch(e){}</script>
 <script>/* rodič: stará adresa na Vercelu → nová (klíč v # zůstává) */try{if(/vercel\.app$/.test(location.hostname))location.replace("https://app.portalskolaka.cz/rodic.html"+location.search+location.hash);}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -134,12 +134,14 @@ function psFixOpen(id){ const S=D&&D.snap; if(!S) return; const x=(S.psDone||[])
   document.body.appendChild(o); fxFit(); }
 function fxFit(){ const w=document.querySelector("#fixov .fx-wrap"), f=w&&w.querySelector(".fx"); if(!f) return; w.style.zoom=1; const k=Math.min(1,(window.innerWidth-16)/f.offsetWidth); w.style.zoom=k; }
 window.addEventListener("resize",fxFit);
+const SUBJ_TAG={cj:["ČJ","#E5484D"],ma:["MA","#2F6FEB"],pu:["PRV","#1F9D55"],aj:["AJ","#8E4EC6"],mix:["MIX","#6B746F"]};
+function subjTag(x){ let s=x.s; if(!s){ const t=x.t||""; s=/^(Test dne|Velký test$)/.test(t)?"mix":/Diktát|Doplň|Psaní|Slova z učiva|Moje chyby/.test(t)?"cj":/sprint|Násob|Římsk|Počít/.test(t)?"ma":""; } const v=SUBJ_TAG[s]; return v?'<b style="display:inline-block;min-width:2.3rem;text-align:center;font:700 .68rem/1.5 system-ui;color:#fff;background:'+v[1]+';border-radius:.35rem;padding:0 .3rem;margin-right:.4rem;vertical-align:.12em">'+v[0]+'</b>':''; }
 function grpTests(list){ const G=[], M={}; list.forEach(x=>{ if(x.pct==null&&x.ok==null) return; let g=M[x.t]; if(!g){ g=M[x.t]={t:x.t,a:[]}; G.push(g); } g.a.push(x); }); G.forEach(g=>g.a.sort((a,b)=>(b.d>a.d?1:b.d<a.d?-1:(b.ts||0)-(a.ts||0)))); return G; }
 function grpTm(x,day){ const t=x.ts?new Date(x.ts).toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Prague'}):''; return day?(t||''):dshort(x.d)+(t?' '+t:''); }
 function grpRes(x){ return x.pct!=null?'<span class="pct '+pc(x.pct)+'">'+(x.g?'<i class="grd">'+esc(x.g)+'</i> ':'')+x.pct+' %</span>':'<span class="pct">'+(x.ok||0)+' správně</span>'; }
 function grpRow(g,day){ const x=g.a[0], wp=g.a.filter(y=>y.pct!=null), best=wp.length?Math.max(...wp.map(y=>y.pct)):null, info=y=>[grpTm(y,day),y.n?y.n+' otázek':''].filter(Boolean).join(' · ');
-  if(g.a.length===1) return '<li><span>'+esc(g.t)+' <em>'+info(x)+'</em></span>'+grpRes(x)+'</li>';
-  return '<li style="display:block"><details><summary style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;cursor:pointer;list-style:none"><span>'+esc(g.t)+' <em>'+[grpTm(x,day),g.a.length+'× ▾',best!=null?'nejlépe '+best+' %':''].filter(Boolean).join(' · ')+'</em></span>'+grpRes(x)+'</summary>'+
+  if(g.a.length===1) return '<li><span>'+subjTag(x)+esc(g.t)+' <em>'+info(x)+'</em></span>'+grpRes(x)+'</li>';
+  return '<li style="display:block"><details><summary style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;cursor:pointer;list-style:none"><span>'+subjTag(x)+esc(g.t)+' <em>'+[grpTm(x,day),g.a.length+'× ▾',best!=null?'nejlépe '+best+' %':''].filter(Boolean).join(' · ')+'</em></span>'+grpRes(x)+'</summary>'+
     '<ul class="l" style="margin:.35rem 0 0 .6rem;border-left:2px solid #e3e7e4;padding-left:.6rem">'+g.a.map(y=>'<li style="font-size:.92em"><span><em>'+grpTm(y,false)+(y.n?' · '+y.n+' otázek':'')+'</em></span>'+grpRes(y)+'</li>').join("")+'</ul></details></li>'; }
 async function send(patch,okMsg){
   try{ const r=await fetch("/api/sync",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({k:K,patch})}); const j=await r.json(); if(!r.ok) throw 0; D=D||{}; D.patch=j.patch; toast(okMsg); draw(); }
@@ -165,8 +167,8 @@ function draw(){
     let d='<div class="card today"><h2>📌 Dnes <span class="muted" style="font-weight:600;text-transform:none;letter-spacing:0">'+wd(todayPrague())+' '+dshort(todayPrague())+'</span></h2>';
     const PT=(S.psDone||[]).filter(x=>(x.ad||x.d)===todayPrague()&&(x.rv||x.ai)), pg=(P.psg||{});
     const RT=(S.psDone||[]).filter(x=>x.act===todayPrague()&&(x.ad||x.d)!==todayPrague());
-    const repRows=RT.map(x=>{ const g=pg[x.id]||x.g||(x.ai&&x.ai.g); return '<li style="opacity:.8"><span>↻ '+esc(x.t)+' <em>opakování úkolu z '+dshort(x.ad||x.d)+' · nový list neodevzdán</em></span><span class="pct" style="display:flex;align-items:center;gap:.45rem">'+(g?'<i class="grd">'+esc(g)+'</i>':'')+(x.ai&&x.ai.l?'<button class="btn" data-psfix="'+esc(x.id)+'" style="padding:.35rem .6rem;font-size:.85rem">📄 Oprava</button>':'')+'</span></li>'; }).join("");
-    const psRows=PT.map(x=>{ const g=pg[x.id]||x.g||(x.ai&&x.ai.g); return '<li><span>✍️ '+esc(x.t)+' <em>'+(x.ai?(x.ai.n?x.ai.n+' '+(x.ai.n===1?'chyba':x.ai.n<5?'chyby':'chyb'):'bez chyby'):'čeká na kontrolu')+'</em></span><span class="pct" style="display:flex;align-items:center;gap:.45rem">'+(g?'<i class="grd">'+esc(g)+'</i>':'')+(x.ai&&x.ai.l?'<button class="btn" data-psfix="'+esc(x.id)+'" style="padding:.35rem .6rem;font-size:.85rem">📄 Oprava</button>':'')+'</span></li>'; }).join("");
+    const repRows=RT.map(x=>{ const g=pg[x.id]||x.g||(x.ai&&x.ai.g); return '<li style="opacity:.8"><span>'+subjTag({s:"cj"})+'↻ '+esc(x.t)+' <em>opakování úkolu z '+dshort(x.ad||x.d)+' · nový list neodevzdán</em></span><span class="pct" style="display:flex;align-items:center;gap:.45rem">'+(g?'<i class="grd">'+esc(g)+'</i>':'')+(x.ai&&x.ai.l?'<button class="btn" data-psfix="'+esc(x.id)+'" style="padding:.35rem .6rem;font-size:.85rem">📄 Oprava</button>':'')+'</span></li>'; }).join("");
+    const psRows=PT.map(x=>{ const g=pg[x.id]||x.g||(x.ai&&x.ai.g); return '<li><span>'+subjTag({s:"cj"})+'✍️ '+esc(x.t)+' <em>'+(x.ai?(x.ai.n?x.ai.n+' '+(x.ai.n===1?'chyba':x.ai.n<5?'chyby':'chyb'):'bez chyby'):'čeká na kontrolu')+'</em></span><span class="pct" style="display:flex;align-items:center;gap:.45rem">'+(g?'<i class="grd">'+esc(g)+'</i>':'')+(x.ai&&x.ai.l?'<button class="btn" data-psfix="'+esc(x.id)+'" style="padding:.35rem .6rem;font-size:.85rem">📄 Oprava</button>':'')+'</span></li>'; }).join("");
     if(!fresh&&(psRows||repRows)) d+='<ul class="l">'+psRows+repRows+'</ul>';
     if(!fresh&&!psRows&&!repRows) d+='<p class="muted">Dnes iPad zatím nic neposlal. Jakmile '+(boy?"Chris":"dítě")+' otevře aplikaci s internetem, objeví se tu, co dnes dělal'+(boy?"":"a")+'.</p>';
     else {
