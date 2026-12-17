@@ -1128,7 +1128,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="140"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="141"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -1979,7 +1979,8 @@ function genWriteQ(r,t){
 }
 /* odpovědi se píšou prstem: diktování (mikrofon), našeptávač a vkládání se v testech blokují */
 (function(){ let last="", warned=0; const isAns=el=>el&&el.id==="lwin";
-  const warn=()=>{ const n=Date.now(); if(n-warned>2500){ warned=n; try{ toast("Tady se píše prstem 🖐️ – diktování a našeptávání nejde."); }catch(e){} } };
+  const HL=["Ty podvodníčku! 😄 Myslíš si, že mám na čele jitrnici? 🌭 Piš prstem.","Psst… mikrofon tady nefunguje. Prstíky do práce! 🖐️","Tak tohle bylo diktování! Poznám to jako pes buřta. 🐶🌭","Pan Mikrofon má dneska volno. Napiš to sám! 🎤😴","Ha! Nachytal jsem tě při činu. 🕵️ A teď hezky prstem.","Tohle nenapsal tvůj prstík, ale pusinka. 👄 Zkus to znovu.","Kdo diktuje, ten se nenaučí. Kdo píše sám, je borec! 💪","Na mě si nepřijdeš, jsem chytrá appka. 🤓 Písmenko po písmenku.","Hlavu máš chytrou, tak ji nech pracovat. Piš sám! 🧠","Našeptávač tu nemá co dělat. 🤫 Tohle zvládneš sám!"];
+  const warn=()=>{ const n=Date.now(); if(n-warned>2500){ warned=n; let i=0; try{ i=+(localStorage.getItem("skolni-partak.hl")||0); localStorage.setItem("skolni-partak.hl",String((i+1)%HL.length)); }catch(e){} try{ toast(HL[i%HL.length]); }catch(e){} } };
   document.addEventListener("focusin",e=>{ if(isAns(e.target)) last=e.target.value; },true);
   document.addEventListener("beforeinput",e=>{ const el=e.target; if(!isAns(el)) return; const t=e.inputType||"";
     if(/^insert(ReplacementText|FromPaste|FromDrop|FromYank|FromDictation)/.test(t)||t==="insertText"&&e.data&&e.data.length>2){ e.preventDefault(); warn(); } },true);
