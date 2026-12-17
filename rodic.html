@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="cs">
 <head>
-<script>/* rodič: vždy nejnovější verze stránky – když server má novější, načti ji s ?v= (obejde mezipaměť) */var RODIC_V="135";try{fetch("/version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=String(j.version||"");if(v&&v!==RODIC_V&&new URLSearchParams(location.search).get("v")!==v){location.replace("/rodic.html?v="+v+location.hash);}}).catch(function(){});}catch(e){}</script>
+<script>/* rodič: vždy nejnovější verze stránky – když server má novější, načti ji s ?v= (obejde mezipaměť) */var RODIC_V="136";try{fetch("/version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=String(j.version||"");if(v&&v!==RODIC_V&&new URLSearchParams(location.search).get("v")!==v){location.replace("/rodic.html?v="+v+location.hash);}}).catch(function(){});}catch(e){}</script>
 <script>/* rodič: stará adresa na Vercelu → nová (klíč v # zůstává) */try{if(/vercel\.app$/.test(location.hostname))location.replace("https://app.portalskolaka.cz/rodic.html"+location.search+location.hash);}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -142,7 +142,7 @@ function grpRes(x){ return x.pct!=null?'<span class="pct '+pc(x.pct)+'">'+(x.g?'
 function grpRow(g,day){ const x=g.a[0], wp=g.a.filter(y=>y.pct!=null), best=wp.length?Math.max(...wp.map(y=>y.pct)):null, info=y=>[grpTm(y,day),y.n?y.n+' otázek':''].filter(Boolean).join(' · ');
   if(g.a.length===1) return '<li><span>'+subjTag(x)+esc(g.t)+' <em>'+info(x)+'</em></span>'+grpRes(x)+'</li>';
   return '<li style="display:block"><details><summary style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;cursor:pointer;list-style:none"><span>'+subjTag(x)+esc(g.t)+' <em>'+[grpTm(x,day),g.a.length+'× ▾',best!=null?'nejlépe '+best+' %':''].filter(Boolean).join(' · ')+'</em></span>'+grpRes(x)+'</summary>'+
-    '<ul class="l" style="margin:.35rem 0 0 .6rem;border-left:2px solid #e3e7e4;padding-left:.6rem">'+g.a.map(y=>'<li style="font-size:.92em"><span><em>'+grpTm(y,false)+(y.n?' · '+y.n+' otázek':'')+'</em></span>'+grpRes(y)+'</li>').join("")+'</ul></details></li>'; }
+    '<p class="muted" style="margin:.35rem 0 0 .6rem;font-size:.8rem">Předchozí pokusy</p><ul class="l" style="margin:.1rem 0 0 .6rem;border-left:2px solid #e3e7e4;padding-left:.6rem">'+g.a.slice(1).map(y=>'<li style="font-size:.92em"><span><em>'+grpTm(y,false)+(y.n?' · '+y.n+' otázek':'')+'</em></span>'+grpRes(y)+'</li>').join("")+'</ul></details></li>'; }
 async function send(patch,okMsg){
   try{ const r=await fetch("/api/sync",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({k:K,patch})}); const j=await r.json(); if(!r.ok) throw 0; D=D||{}; D.patch=j.patch; toast(okMsg); draw(); }
   catch(e){ toast("Nepodařilo se odeslat. Zkus to znovu."); }
@@ -194,8 +194,11 @@ function draw(){
     (P.gift?'<p class="muted">Naposledy mince: +'+P.gift.coins+' '+ago(P.gift.ts)+(S.ack&&S.ack.patch>=P.gift.ts?' <span class="st ok">✓ připsáno</span>':' – čeká na iPad')+'</p>':'')+'</div>';
   // týden
   h+='<div class="card"><h2>📅 Tento týden <small>'+dshort(W.mon)+'–'+dshort(W.sun)+'</small></h2><div class="kv"><div><b>'+(W.days||0)+'/7</b><span>aktivních dní</span></div><div><b>'+(W.tests||0)+'</b><span>testů</span></div><div><b>'+(W.avg!=null?W.avg+" %":"–")+'</b><span>průměr</span></div><div><b>'+(W.daily||0)+'×</b><span>Test dne</span></div><div><b>'+(W.streak||0)+'</b><span>dní v řadě</span></div><div><b>'+(W.sprint||"–")+'</b><span>sprint rekord</span></div></div>'+
-    ((W.lessons||[]).length?'<h3>Procvičoval'+(boy?"":"a")+'</h3><ul class="l">'+W.lessons.map(x=>'<li><span>'+esc(x.t)+' <em>'+x.n+'× test</em></span><span class="pct '+pc(x.best)+'">'+x.best+' %</span></li>').join("")+'</ul>':'')+
-    '<h3>Ještě nejde</h3>'+((W.wrong||[]).length?'<ul class="l">'+W.wrong.map(x=>'<li><span>'+esc(x.t)+'</span><b>'+x.n+'×</b></li>').join("")+'</ul>':'<p class="muted">Žádné neopravené chyby. 👍</p>')+
+    ((W.lessons||[]).length?'<h3>Procvičoval'+(boy?"":"a")+'</h3><ul class="l">'+W.lessons.map(x=>{ const a=(S.recent||[]).filter(y=>y.t===x.t&&(!W.mon||(y.d>=W.mon&&y.d<=W.sun))).sort((p,q)=>(q.d>p.d?1:q.d<p.d?-1:(q.ts||0)-(p.ts||0)));
+      const head='<span>'+subjTag(x)+esc(x.t)+' <em>'+x.n+'× test'+(a.length>1?' ▾':'')+'</em></span><span class="pct '+pc(x.best)+'">nejlépe '+x.best+' %</span>';
+      if(a.length<2) return '<li>'+head+'</li>';
+      return '<li style="display:block"><details><summary style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;cursor:pointer;list-style:none">'+head+'</summary><ul class="l" style="margin:.35rem 0 0 .6rem;border-left:2px solid #e3e7e4;padding-left:.6rem">'+a.map(y=>'<li style="font-size:.92em"><span><em>'+grpTm(y,false)+(y.n?' · '+y.n+' otázek':'')+'</em></span>'+grpRes(y)+'</li>').join("")+'</ul></details></li>'; }).join("")+'</ul>':'')+
+    '<h3>Ještě nejde</h3>'+((W.wrong||[]).length?'<ul class="l">'+W.wrong.map(x=>'<li><span>'+subjTag(x)+esc(x.t)+'</span><b>'+x.n+'×</b></li>').join("")+'</ul>':'<p class="muted">Žádné neopravené chyby. 👍</p>')+
     (W.goal?'<p class="muted"><b>Cíl:</b> '+esc(W.goal)+'</p>':'')+'</div>';
   // test dne 14 dní
   const dl=S.daily||[];

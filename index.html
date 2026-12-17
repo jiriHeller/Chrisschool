@@ -1128,7 +1128,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="135"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="136"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -2388,7 +2388,7 @@ function pinSection(){
 /* ---------- týdenní souhrn ---------- */
 function weekSummary(){
   const mon=weekMonday(pragueToday()), sun=addDays(mon,6), inW=d=>d>=mon&&d<=sun, out={mon,sun,tests:0,sum:0,days:new Set(),lessons:{},daily:0};
-  LESSONS.forEach(l=>{ const r=LEARN[l.id]; (r&&r.hist||[]).filter(h=>inW(h.d)).forEach(h=>{ out.tests++; out.sum+=h.pct; out.days.add(h.d); const x=out.lessons[l.id]=out.lessons[l.id]||{n:0,best:0,t:l.title}; x.n++; x.best=Math.max(x.best,h.pct); }); });
+  LESSONS.forEach(l=>{ const r=LEARN[l.id]; (r&&r.hist||[]).filter(h=>inW(h.d)).forEach(h=>{ out.tests++; out.sum+=h.pct; out.days.add(h.d); const x=out.lessons[l.id]=out.lessons[l.id]||{n:0,best:0,t:l.title,s:l.subject}; x.n++; x.best=Math.max(x.best,h.pct); }); });
   Object.entries(LEARN._daily||{}).filter(([d,x])=>inW(d)&&x.done).forEach(([d,x])=>{ out.daily++; out.tests++; out.sum+=Math.round(100*x.ok/Math.max(1,x.n)); out.days.add(d); });
   (LEARN._big||[]).filter(b=>inW(b.d)).forEach(b=>{ out.tests++; out.sum+=b.pct; out.days.add(b.d); });
   out.avg=out.tests?Math.round(out.sum/out.tests):null;
@@ -3683,7 +3683,7 @@ function syncSnap(){
   let hw=[]; try{ hw=homeworkOpen().map(x=>({d:x.date,t:x.text||"úkol"})).slice(0,10); }catch(e){}
   return {v:APP_VERSION, at:Date.now(), today:t, child:cfg.child||"", voc:cfg.voc||"", boy:cfg.gender!=="f",
     week:{mon:w.mon,sun:w.sun,days:w.days.size,tests:w.tests,avg:w.avg,daily:w.daily,sprint:w.sprint,hw:w.hw,streak:w.streak,goal:w.goal,
-      lessons:Object.values(w.lessons).map(x=>({t:x.t,n:x.n,best:x.best})), wrong:Object.entries(w.wrongCount).map(([k,n])=>({t:k,n}))},
+      lessons:Object.values(w.lessons).map(x=>({t:x.t,n:x.n,best:x.best,s:x.s})), wrong:Object.entries(w.wrongCount).map(([k,n])=>({t:k,n,s:(LESSONS.find(l=>l.title===k)||{}).subject}))},
     recent:recent.slice(0,60), daily, mood, hw, kidPlans:kidPlans(), grading:grCfg(), vyjm:vyjmOn(), psDone:(PSANI.tasks||[]).filter(t=>t.done&&(t.done>=addDays(pragueToday(),-21)||t.act===pragueToday()||(t.ai&&t.ai.at>Date.now()-21*864e5))).slice(0,12).map(t=>({id:t.id,t:t.title+(t.sub?' · '+t.sub:''),d:t.done,ad:(t.ai&&t.ai.at)||(t.review&&t.review.at)?new Date((t.ai&&t.ai.at)||t.review.at).toLocaleDateString('sv-SE',{timeZone:'Europe/Prague'}):t.done,g:t.grade||null,rv:t.review?1:0,ph:t.review&&t.review.ph?1:0,ai:t.ai&&!t.ai.unreadable?{n:t.ai.n,g:psAiGrade(t.ai.n||0),p:t.ai.praise||'',tip:t.ai.tip||'',l:(t.ai.lines||[]).map(L=>[L.n,L.written,(L.errors||[]).map(e=>[e.wrong,e.right,e.why])]),e:(t.ai.lines||[]).flatMap(L=>(L.errors||[]).map(e=>[e.wrong,e.right,e.why])).slice(0,20)}:undefined,s:t.type==="diktat"&&t.sents?t.sents:undefined,sub:t.sub||undefined,act:t.act||undefined})), osa:{g:CHILD_GRADE, auto:schoolAuto(), now:schoolNow(), ahead:aheadOn(), cur:+pragueToday().slice(5,7), t:osaAll().map(x=>[x.id,x.s,x.t,x.mo,topicState(x)])}, plans:(cfg.tasks||[]).filter(x=>x.kind==="plan"&&x.date>=t).sort((a,b)=>a.date<b.date?-1:1).slice(0,20).map(x=>({id:x.id,d:x.date,t:x.text,time:x.time||"",who:x.who||"",p:!!x.pending})),
     day:{d:t, tests:recent.filter(x=>x.d===t), pauses:((F.day||{})[t])||0, train:!!(F.train||{})[t], mood:MOOD[t]?{v:MOOD[t].v,n:MOODS[MOOD[t].v]&&MOODS[MOOD[t].v].n}:null},
     fit:{every:fitEvery(), cfgEvery:(cfg.fitEvery==null?3:+cfg.fitEvery), level:fitLevel(), health:fitHealth(), sickUntil:fitHealth()==="sick"?cfg.fitSickUntil||null:null, sickDays:cfg.fitSickDays||null, since:fitFresh(fitInit())?F.since||0:0, done:F.done||0, wk:(F.wk||{})[wkKey()]||{}, train:!!(F.train||{})[t], best:F.best||{}, names:Object.fromEntries(Object.entries(FIT_EX).map(([k,x])=>[k,[x.n,x.e,x.sec?"s":"×"]]))},
