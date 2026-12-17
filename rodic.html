@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="cs">
 <head>
-<script>/* rodič: vždy nejnovější verze stránky – když server má novější, načti ji s ?v= (obejde mezipaměť) */var RODIC_V="132";try{fetch("/version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=String(j.version||"");if(v&&v!==RODIC_V&&new URLSearchParams(location.search).get("v")!==v){location.replace("/rodic.html?v="+v+location.hash);}}).catch(function(){});}catch(e){}</script>
+<script>/* rodič: vždy nejnovější verze stránky – když server má novější, načti ji s ?v= (obejde mezipaměť) */var RODIC_V="133";try{fetch("/version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=String(j.version||"");if(v&&v!==RODIC_V&&new URLSearchParams(location.search).get("v")!==v){location.replace("/rodic.html?v="+v+location.hash);}}).catch(function(){});}catch(e){}</script>
 <script>/* rodič: stará adresa na Vercelu → nová (klíč v # zůstává) */try{if(/vercel\.app$/.test(location.hostname))location.replace("https://app.portalskolaka.cz/rodic.html"+location.search+location.hash);}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -192,7 +192,13 @@ function draw(){
   const dl=S.daily||[];
   h+='<div class="card"><h2>🎯 Test dne – 14 dní</h2><div class="strip">'+dl.map(x=>{ const p=x.n?Math.round(100*x.ok/x.n):null; return '<div class="'+(p==null?"":pc(p))+(x.d===S.today?" today":"")+'" title="'+dshort(x.d)+(p!=null?": "+p+" %":"")+'">'+(p!=null?p:"")+'</div>'; }).join("")+'</div><div class="lbl">'+dl.map(x=>'<span>'+wd(x.d)+'</span>').join("")+'</div></div>';
   // poslední testy
-  h+='<div class="card"><h2>📝 Poslední testy</h2>'+((S.recent||[]).length?'<ul class="l">'+S.recent.slice(0,12).map(x=>'<li><span>'+esc(x.t)+' <em>'+dshort(x.d)+'</em></span><span class="pct '+pc(x.pct)+'">'+(x.g?'<i class="grd">'+esc(x.g)+'</i> ':'')+x.pct+' %</span></li>').join("")+'</ul>':'<p class="muted">Zatím žádné testy.</p>')+'</div>';
+  { const G=[], M={}; (S.recent||[]).forEach(x=>{ if(x.pct==null&&x.ok==null) return; let g=M[x.t]; if(!g){ g=M[x.t]={t:x.t,a:[]}; G.push(g); } g.a.push(x); });
+    const tm=x=>dshort(x.d)+(x.ts?' '+new Date(x.ts).toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Prague'}):'');
+    const res=x=>x.pct!=null?'<span class="pct '+pc(x.pct)+'">'+(x.g?'<i class="grd">'+esc(x.g)+'</i> ':'')+x.pct+' %</span>':'<span class="pct">'+(x.ok||0)+' správně</span>';
+    h+='<div class="card"><h2>📝 Poslední testy</h2>'+(G.length?'<ul class="l">'+G.slice(0,12).map(g=>{ const x=g.a[0], best=g.a.reduce((m,y)=>Math.max(m,y.pct||0),0);
+      if(g.a.length===1) return '<li><span>'+esc(g.t)+' <em>'+tm(x)+'</em></span>'+res(x)+'</li>';
+      return '<li style="display:block"><details><summary style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;cursor:pointer;list-style:none"><span>'+esc(g.t)+' <em>'+tm(x)+' · '+g.a.length+'× ▾'+(best!=null&&x.pct!=null?' · nejlépe '+best+' %':'')+'</em></span>'+res(x)+'</summary>'+
+        '<ul class="l" style="margin:.35rem 0 0 .6rem;border-left:2px solid #e3e7e4;padding-left:.6rem">'+g.a.map(y=>'<li style="font-size:.92em"><span><em>'+tm(y)+'</em></span>'+res(y)+'</li>').join("")+'</ul></details></li>'; }).join("")+'</ul>':'<p class="muted">Zatím žádné testy.</p>')+'</div>'; }
   // sport
   const nm=F.names||{}, wk=F.wk||{};
   h+='<div class="card"><h2>🏃 Sport</h2><div class="kv"><div><b>'+(F.done||0)+'</b><span>tréninků celkem</span></div><div><b>'+(F.every?(F.since||0)+"/"+F.every:"vyp.")+'</b><span>testů od tréninku</span></div><div><b>'+(F.train?"✓":"–")+'</b><span>trénink dnes</span></div></div>'+

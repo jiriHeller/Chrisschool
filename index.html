@@ -1128,7 +1128,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="132"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="133"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -2171,10 +2171,10 @@ function finishQuiz(){
   } else if(quiz.mode==="week"){
     LEARN._wkdone=LEARN._wkdone||{}; LEARN._wkdone[wkKey()]={ok:quiz.ok,n,pct};
   } else if(quiz.mode==="big"||quiz.mode==="subj"){
-    LEARN._big=(LEARN._big||[]).concat([{d:today,mode:quiz.mode,subj:quiz.subjKey||null,ok:quiz.ok,n,pct}]).slice(-60);
+    LEARN._big=(LEARN._big||[]).concat([{d:today,ts:Date.now(),mode:quiz.mode,subj:quiz.subjKey||null,ok:quiz.ok,n,pct}]).slice(-60);
   } else {
     const r=lrec(quiz.lid); r.attempts=(r.attempts||0)+1; r.last=pct; r.lastDate=today;
-    r.hist=(r.hist||[]).concat([{d:today,pct,n,mode:quiz.mode}]).slice(-30);
+    r.hist=(r.hist||[]).concat([{d:today,ts:Date.now(),pct,n,mode:quiz.mode}]).slice(-30);
     const wq=quiz.wrong.map(x=>x[1]);
     const l0=lessonById(quiz.lid); if(l0&&l0.gen){ r.wrongT=[...new Set(quiz.wrong.map(x=>l0.quiz[x[1]]&&l0.quiz[x[1]].t).filter(Boolean))]; }
     if(quiz.mode==="lesson"){ r.best=Math.max(r.best||0,pct); r.wrong=wq; }
@@ -2246,7 +2246,7 @@ function openSprint(){
   let q=null, ord=null, ok=0, bad=0, end=0, timer=null, flash="";
   const S=LEARN._sprint||(LEARN._sprint={best:0,hist:[]});
   const next=()=>{ q=genQ(r,r()<0.7?"mul":"div"); ord=shuf([0,1,2],r); };
-  const finish=()=>{ clearInterval(timer); const rec=ok>S.best; if(rec) S.best=ok; S.hist.push({d:pragueToday(),ok,bad}); S.hist=S.hist.slice(-50); saveLearn();
+  const finish=()=>{ clearInterval(timer); const rec=ok>S.best; if(rec) S.best=ok; S.hist.push({d:pragueToday(),ts:Date.now(),ok,bad}); S.hist=S.hist.slice(-50); saveLearn();
     let rew=""; if(PET.name&&ok>0){ const c=Math.min(ok,30); earnCoins(c); if(ok>=15) PET.inv.treat=(PET.inv.treat||0)+1; PET.inv.hay=(PET.inv.hay||0)+Math.min(ok,10); petXP(Math.min(15,ok)); savePet(); prog("sprint",ok); rew='<p class="pk-rew">'+esc(PET.name)+' dostal <b>'+c+' mincí</b>, '+Math.min(ok,10)+'× seno'+(ok>=15?' a <b>jahodu</b>':"")+'.</p>'; }
     ov.innerHTML='<div class="sheet sprint"><div class="pk-win"><h2>'+(rec?"Nový rekord!":"Čas vypršel!")+'</h2><div class="sp-score">'+ok+'</div><p>správně za 60 sekund'+(bad?' · '+bad+'× chyba':"")+'</p><p>Tvůj rekord: <b>'+S.best+'</b></p>'+rew+
       '<div class="pk-foot" style="justify-content:center"><button type="button" class="btn" data-spclose>Zavřít</button><button type="button" class="btn primary big" data-spgo>Znovu</button></div></div></div>'; };
@@ -2324,7 +2324,7 @@ function openDopl(){
     S.items.forEach((it,si)=>it.gaps.forEach(g=>{ n++; const v=S.fill[si][g.gi], w=g.word.toLowerCase(); if(v===g.c){ ok++; if(D.miss[w]) D.miss[w]=Math.max(0,D.miss[w]-1); } else { D.miss[w]=(D.miss[w]||0)+1;
       mistakes.push({q:it.parts.map(x=>typeof x==="string"?x:(x===g?"_":x.c)).join(""),given:g.word.slice(0,g.off)+v+g.word.slice(g.off+1),correct:g.word,e:doplWhy(g)}); } }));
     S.ok=ok; S.n=n; S.checked=true; const pct=n?Math.round(ok/n*100):0;
-    D.best=Math.max(D.best||0,pct); D.hist=(D.hist||[]).concat([{d:pragueToday(),ok,n}]).slice(-50); Object.keys(D.miss).forEach(k=>{ if(!D.miss[k]) delete D.miss[k]; }); saveLearn();
+    D.best=Math.max(D.best||0,pct); D.hist=(D.hist||[]).concat([{d:pragueToday(),ts:Date.now(),ok,n}]).slice(-50); Object.keys(D.miss).forEach(k=>{ if(!D.miss[k]) delete D.miss[k]; }); saveLearn();
     if(PET.name&&ok>0){ const c=Math.min(ok,20)+(pct===100?5:0); earnCoins(c); PET.inv.hay=(PET.inv.hay||0)+Math.min(ok,8); if(pct===100) PET.inv.treat=(PET.inv.treat||0)+1; petXP(Math.min(12,ok)); savePet();
       S.rew='<p class="pk-rew">'+esc(PET.name)+' dostal <b>'+c+' mincí</b>'+(pct===100?' a <b>jahodu</b>':"")+'.</p>'; }
     try{ prog("tests"); }catch(e){}
@@ -3671,12 +3671,12 @@ document.addEventListener("click",e=>{ const t=e.target.closest("[data-petitems]
 function syncSnap(){
   const t=pragueToday(), w=weekSummary(), F=PET&&PET.fit||{}, lt=l=>(LESSONS.find(x=>x.id===l)||{}).title||l;
   const recent=[];
-  LESSONS.forEach(l=>{ ((LEARN[l.id]||{}).hist||[]).forEach(h=>recent.push({d:h.d,t:l.title,pct:h.pct,n:h.n,g:gradeOf(h.pct,h.n)})); });
+  LESSONS.forEach(l=>{ ((LEARN[l.id]||{}).hist||[]).forEach(h=>recent.push({d:h.d,ts:h.ts,t:l.title,pct:h.pct,n:h.n,g:gradeOf(h.pct,h.n)})); });
   Object.entries(LEARN._daily||{}).forEach(([d,x])=>{ if(x.done) recent.push({d,t:"Test dne",pct:Math.round(100*x.ok/Math.max(1,x.n)),n:x.n,g:gradeOf(Math.round(100*x.ok/Math.max(1,x.n)),x.n)}); });
-  (LEARN._big||[]).forEach(b=>recent.push({d:b.d,t:b.mode==="big"?"Velký test":"Velký test z "+(SUBJ_LABEL[b.subj]||b.subj),pct:b.pct,n:b.n,g:gradeOf(b.pct,b.n)}));
-  ((LEARN._sprint||{}).hist||[]).forEach(h=>recent.push({d:h.d,t:"Násobilkový sprint",ok:h.ok,bad:h.bad||0}));
-  ((LEARN._dopl||{}).hist||[]).forEach(h=>recent.push({d:h.d,t:"Doplň i / y",pct:Math.round(100*h.ok/Math.max(1,h.n)),n:h.n}));
-  recent.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
+  (LEARN._big||[]).forEach(b=>recent.push({d:b.d,ts:b.ts,t:b.mode==="big"?"Velký test":"Velký test z "+(SUBJ_LABEL[b.subj]||b.subj),pct:b.pct,n:b.n,g:gradeOf(b.pct,b.n)}));
+  ((LEARN._sprint||{}).hist||[]).forEach(h=>recent.push({d:h.d,ts:h.ts,t:"Násobilkový sprint",ok:h.ok,bad:h.bad||0}));
+  ((LEARN._dopl||{}).hist||[]).forEach(h=>recent.push({d:h.d,ts:h.ts,t:"Doplň i / y",pct:Math.round(100*h.ok/Math.max(1,h.n)),n:h.n}));
+  recent.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:((b.ts||0)-(a.ts||0)));
   const days14=[...Array(14)].map((_,i)=>addDays(t,-13+i));
   const mood=days14.map(d=>{ const m=MOOD[d]; return m?{d,v:m.v,n:MOODS[m.v]&&MOODS[m.v].n,f:m.f||[],t:m.t||[]}:{d}; });
   const daily=days14.map(d=>{ const x=(LEARN._daily||{})[d]; return x&&x.done?{d,ok:x.ok,n:x.n}:{d}; });
@@ -3684,7 +3684,7 @@ function syncSnap(){
   return {v:APP_VERSION, at:Date.now(), today:t, child:cfg.child||"", voc:cfg.voc||"", boy:cfg.gender!=="f",
     week:{mon:w.mon,sun:w.sun,days:w.days.size,tests:w.tests,avg:w.avg,daily:w.daily,sprint:w.sprint,hw:w.hw,streak:w.streak,goal:w.goal,
       lessons:Object.values(w.lessons).map(x=>({t:x.t,n:x.n,best:x.best})), wrong:Object.entries(w.wrongCount).map(([k,n])=>({t:k,n}))},
-    recent:recent.slice(0,25), daily, mood, hw, kidPlans:kidPlans(), grading:grCfg(), vyjm:vyjmOn(), psDone:(PSANI.tasks||[]).filter(t=>t.done&&(t.done>=addDays(pragueToday(),-21)||t.act===pragueToday()||(t.ai&&t.ai.at>Date.now()-21*864e5))).slice(0,12).map(t=>({id:t.id,t:t.title+(t.sub?' · '+t.sub:''),d:t.done,ad:(t.ai&&t.ai.at)||(t.review&&t.review.at)?new Date((t.ai&&t.ai.at)||t.review.at).toLocaleDateString('sv-SE',{timeZone:'Europe/Prague'}):t.done,g:t.grade||null,rv:t.review?1:0,ph:t.review&&t.review.ph?1:0,ai:t.ai&&!t.ai.unreadable?{n:t.ai.n,g:psAiGrade(t.ai.n||0),p:t.ai.praise||'',tip:t.ai.tip||'',l:(t.ai.lines||[]).map(L=>[L.n,L.written,(L.errors||[]).map(e=>[e.wrong,e.right,e.why])]),e:(t.ai.lines||[]).flatMap(L=>(L.errors||[]).map(e=>[e.wrong,e.right,e.why])).slice(0,20)}:undefined,s:t.type==="diktat"&&t.sents?t.sents:undefined,sub:t.sub||undefined,act:t.act||undefined})), osa:{g:CHILD_GRADE, auto:schoolAuto(), now:schoolNow(), ahead:aheadOn(), cur:+pragueToday().slice(5,7), t:osaAll().map(x=>[x.id,x.s,x.t,x.mo,topicState(x)])}, plans:(cfg.tasks||[]).filter(x=>x.kind==="plan"&&x.date>=t).sort((a,b)=>a.date<b.date?-1:1).slice(0,20).map(x=>({id:x.id,d:x.date,t:x.text,time:x.time||"",who:x.who||"",p:!!x.pending})),
+    recent:recent.slice(0,60), daily, mood, hw, kidPlans:kidPlans(), grading:grCfg(), vyjm:vyjmOn(), psDone:(PSANI.tasks||[]).filter(t=>t.done&&(t.done>=addDays(pragueToday(),-21)||t.act===pragueToday()||(t.ai&&t.ai.at>Date.now()-21*864e5))).slice(0,12).map(t=>({id:t.id,t:t.title+(t.sub?' · '+t.sub:''),d:t.done,ad:(t.ai&&t.ai.at)||(t.review&&t.review.at)?new Date((t.ai&&t.ai.at)||t.review.at).toLocaleDateString('sv-SE',{timeZone:'Europe/Prague'}):t.done,g:t.grade||null,rv:t.review?1:0,ph:t.review&&t.review.ph?1:0,ai:t.ai&&!t.ai.unreadable?{n:t.ai.n,g:psAiGrade(t.ai.n||0),p:t.ai.praise||'',tip:t.ai.tip||'',l:(t.ai.lines||[]).map(L=>[L.n,L.written,(L.errors||[]).map(e=>[e.wrong,e.right,e.why])]),e:(t.ai.lines||[]).flatMap(L=>(L.errors||[]).map(e=>[e.wrong,e.right,e.why])).slice(0,20)}:undefined,s:t.type==="diktat"&&t.sents?t.sents:undefined,sub:t.sub||undefined,act:t.act||undefined})), osa:{g:CHILD_GRADE, auto:schoolAuto(), now:schoolNow(), ahead:aheadOn(), cur:+pragueToday().slice(5,7), t:osaAll().map(x=>[x.id,x.s,x.t,x.mo,topicState(x)])}, plans:(cfg.tasks||[]).filter(x=>x.kind==="plan"&&x.date>=t).sort((a,b)=>a.date<b.date?-1:1).slice(0,20).map(x=>({id:x.id,d:x.date,t:x.text,time:x.time||"",who:x.who||"",p:!!x.pending})),
     day:{d:t, tests:recent.filter(x=>x.d===t), pauses:((F.day||{})[t])||0, train:!!(F.train||{})[t], mood:MOOD[t]?{v:MOOD[t].v,n:MOODS[MOOD[t].v]&&MOODS[MOOD[t].v].n}:null},
     fit:{every:fitEvery(), cfgEvery:(cfg.fitEvery==null?3:+cfg.fitEvery), level:fitLevel(), health:fitHealth(), sickUntil:fitHealth()==="sick"?cfg.fitSickUntil||null:null, sickDays:cfg.fitSickDays||null, since:fitFresh(fitInit())?F.since||0:0, done:F.done||0, wk:(F.wk||{})[wkKey()]||{}, train:!!(F.train||{})[t], best:F.best||{}, names:Object.fromEntries(Object.entries(FIT_EX).map(([k,x])=>[k,[x.n,x.e,x.sec?"s":"×"]]))},
     pet:PET&&PET.name?{name:PET.name,lvl:petLevel(),stage:(PET_STAGES[petLevel()-1]||{}).name,coins:PET.coins||0,gold:PET.gold||0,stats:PET.stats}:null,
