@@ -1128,7 +1128,7 @@ body::before{background:#140A3C}
 const COLOR_HEX={pink:"#E0566F",blue:"#2F7FE0",green:"#2EA650",yellow:"#E3AE00",purple:"#8B5CF6",orange:"#F08A24",gray:"#8A96A8"};
 const COLOR_NAMES={pink:"růžová",blue:"modrá",green:"zelená",yellow:"žlutá",purple:"fialová",orange:"oranžová",gray:"šedá"};
 const ICON_NAMES={cj:"kniha",ma:"kalkulačka",pu:"list",aj:"vlajka",hv:"nota",tv:"běžec",pv:"nůžky",vv:"paleta",book:"sešit",q:"otazník"};
-const APP_VERSION="136"; window.APP_VERSION=APP_VERSION;
+const APP_VERSION="137"; window.APP_VERSION=APP_VERSION;
 const KIND={sdel:{icon:"i-msg",short:null},druz:{icon:"i-users",short:null},ukol:{icon:"i-flag",short:null},food:{icon:"i-food",short:"Svačina"},drink:{icon:"i-drop",short:"Pití"},other:{icon:"i-dot",short:null}};
 
 const DEFAULTS = {
@@ -1977,7 +1977,11 @@ function genWriteQ(r,t){
   if(t==="wrg") return {q:"Napiš celé slovo: "+wrHint(w),k:"g"+w,say:w,w,a:[w],c:0,e:"Správně je „"+w+"“. "+wrWhy(w),t};
   return {q:"Poslechni si slovo a napiš ho.",k:"h"+w,say:w,w,a:[w],c:0,e:"Správně je „"+w+"“. "+wrWhy(w),t};
 }
-function wrNorm(s){ return (s||"").replace(/['’‘´`ʼ]/g,"").replace(/[.,!?;:"„“‚()–-]/g," ").replace(/\s+/g," ").trim(); }
+function wrNorm(s){ return (s||"").replace(/['’‘´`ʼ]/g,"'")
+    .replace(/\b(have|has|is|are|do|does|did|was|were|can)\s+not\b/gi,(m,x)=>x.toLowerCase()==="can"?"can't":x+"n't")
+    .replace(/\b(I|you|we|they)\s+have\b/gi,"$1've").replace(/\b(he|she|it)\s+has\b(?=\s+got\b)/gi,"$1's").replace(/\bI\s+am\b/gi,"I'm")
+    .replace(/\b([A-Za-z]+)\s*'?\s+(ve|s|re|ll|m|d|t)\b/g,(m,x,y)=>/^(I|you|we|they|he|she|it|what|who|there|that|let)$/i.test(x)||(y==="t"&&/n$/i.test(x))?x+y:m)
+    .replace(/'/g,"").replace(/[.,!?;:"„“‚()–-]/g," ").replace(/\s+/g," ").trim(); }
 function wrCheck(ans,typed){ const A=wrNorm(ans).split(" ").filter(Boolean), T=wrNorm(typed).split(" ").filter(Boolean), m=A.length, n=T.length, eq=(x,y)=>x.toLowerCase()===y.toLowerCase();
   const D=[...Array(m+1)].map(()=>Array(n+1).fill(0)); for(let i=0;i<=m;i++) D[i][0]=i; for(let j=0;j<=n;j++) D[0][j]=j;
   for(let i=1;i<=m;i++) for(let j=1;j<=n;j++) D[i][j]=Math.min(D[i-1][j]+1,D[i][j-1]+1,D[i-1][j-1]+(eq(A[i-1],T[j-1])?0:1));
