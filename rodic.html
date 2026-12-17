@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="cs">
 <head>
-<script>/* rodič: vždy nejnovější verze stránky – když server má novější, načti ji s ?v= (obejde mezipaměť) */var RODIC_V="139";try{fetch("/version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=String(j.version||"");if(v&&v!==RODIC_V&&new URLSearchParams(location.search).get("v")!==v){location.replace("/rodic.html?v="+v+location.hash);}}).catch(function(){});}catch(e){}</script>
+<script>/* rodič: vždy nejnovější verze stránky – když server má novější, načti ji s ?v= (obejde mezipaměť) */var RODIC_V="140";try{fetch("/version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=String(j.version||"");if(v&&v!==RODIC_V&&new URLSearchParams(location.search).get("v")!==v){location.replace("/rodic.html?v="+v+location.hash);}}).catch(function(){});}catch(e){}</script>
 <script>/* rodič: stará adresa na Vercelu → nová (klíč v # zůstává) */try{if(/vercel\.app$/.test(location.hostname))location.replace("https://app.portalskolaka.cz/rodic.html"+location.search+location.hash);}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -187,13 +187,15 @@ function draw(){
       d+='<p class="muted">'+bits.join(' · ')+'</p>';
     }
     h+=d+'</div>'; }
-  // listy ke kontrole (fotka z iPadu + správné znění)
-  { const PD=(S.psDone||[]).filter(x=>x.rv||x.ph||x.s), pg=P.psg||{}, GR=["1","1/2","2","2/3","3","3/4","4","4/5","5"];
-    if(PD.length) h+='<div class="card" id="pscard"><h2>✍️ Listy ke kontrole</h2><p class="muted">Diktáty a listy, které dítě odevzdalo. Diktát z fotky opraví Claude sám a navrhne známku – tady vidíte chyby a známku můžete změnit.</p><ul class="l">'+
-      PD.map(x=>{ const cur=pg[x.id]!=null?pg[x.id]:(x.g||""); return '<li style="flex-wrap:wrap"><span>'+esc(x.t)+' <em>'+dshort(x.ad||x.d)+(x.ai?' · opravil Claude: '+(x.ai.n?x.ai.n+' '+(x.ai.n===1?'chyba':x.ai.n<5?'chyby':'chyb'):'bez chyby'):'')+(cur?' · známka '+esc(cur):' · čeká na kontrolu')+'</em></span>'+
-        '<span style="display:flex;gap:.4rem;flex-wrap:wrap">'+(x.ai&&x.ai.l?'<button class="btn" data-psfix="'+esc(x.id)+'">📄 Oprava</button>':'')+(x.ph?'<button class="btn" data-psimg="'+esc(x.id)+'">📷 Fotka</button>':'')+(x.s?'<button class="btn" data-pstxt="'+esc(x.id)+'">Správné znění</button>':'')+
-        '<select data-psg="'+esc(x.id)+'"><option value="">známka</option>'+GR.map(g=>'<option'+(cur===g?" selected":"")+'>'+g+'</option>').join("")+'</select></span>'+
-        (x.s?'<ol class="pstxt" data-pstxtfor="'+esc(x.id)+'" hidden style="width:100%;margin:.4rem 0 0 1.2rem">'+x.s.map(v=>'<li style="display:list-item">'+esc(v)+'</li>').join("")+'</ol>'+(x.ai&&x.ai.e&&x.ai.e.length?'<div class="pstxt" data-pstxtfor="'+esc(x.id)+'" hidden style="width:100%;margin:.3rem 0 0"><b>Chyby:</b><ul style="margin:.2rem 0 0 1.1rem">'+x.ai.e.map(e=>'<li style="display:list-item">'+(e[0]?'<s>'+esc(e[0])+'</s> → ':'chybí ')+'<b style="color:#E0262E">'+esc(e[1])+'</b> – '+esc(e[2])+'</li>').join("")+'</ul></div>':''):'')+'</li>'; }).join("")+'</ul></div>'; }
+  // diktáty a listy – výsledky jako řádky testů
+  { const PD=(S.psDone||[]).filter(x=>x.rv||x.ph||x.s||x.ai), pg=P.psg||{};
+    PD.sort((a,b)=>((b.ad||b.d)>(a.ad||a.d)?1:(b.ad||b.d)<(a.ad||a.d)?-1:0));
+    const sb='padding:.3rem .55rem;font-size:.85rem;min-height:0';
+    if(PD.length) h+='<div class="card" id="pscard"><h2>✍️ Diktáty a listy</h2><ul class="l">'+
+      PD.map(x=>{ const g=pg[x.id]||x.g||(x.ai&&x.ai.g)||"", res=x.ai?(x.ai.n?x.ai.n+' '+(x.ai.n===1?'chyba':x.ai.n<5?'chyby':'chyb'):'bez chyby'):(x.rv?'odevzdáno':'napsáno');
+        return '<li><span>'+subjTag({s:"cj"})+esc(x.t)+' <em>'+dshort(x.ad||x.d)+' · '+res+'</em></span><span class="pct" style="display:flex;align-items:center;gap:.4rem">'+
+          (x.ai&&x.ai.l?'<button class="btn" data-psfix="'+esc(x.id)+'" style="'+sb+'">📄</button>':'')+(x.ph?'<button class="btn" data-psimg="'+esc(x.id)+'" style="'+sb+'">📷</button>':'')+(g?'<i class="grd">'+esc(g)+'</i>':'')+'</span></li>'; }).join("")+
+      '</ul><p class="muted" style="font-size:.8rem;margin-top:.4rem">📄 opravený list · 📷 fotka listu</p></div>'; }
   // vzkaz
   const M=P.msg, seen=M&&S.ack&&S.ack.msgSeen>=M.ts, got=M&&S.ack&&S.ack.patch>=M.ts;
   h+='<div class="card"><h2>💌 Vzkaz a odměna pro '+esc(S.voc||name)+'</h2><textarea id="msg" maxlength="300" placeholder="Např. Jsem na tebe pyšný! Večer jdeme na kolo."></textarea>'+
