@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Hradiště">
+<meta name="apple-mobile-web-app-title" content="Battle &amp; Farm">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1B140C">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<title>Hradiště</title>
-<meta name="claude:search" content="Hradiště je středověká budovatelská strategie pro děti ve stylu Age of Empires, hraná prstem na tabletu. Hráč posílá vesničany sbírat dřevo, jídlo, kámen a zlato, staví chalupy, pole, kasárna a věže a brání vesnici před nájezdníky. Do dalšího věku se postupuje správnými odpověďmi z učiva (násobilka, vyjmenovaná slova, angličtina). Izometrická kreslená grafika se dnem a nocí.">
+<title>Battle &amp; Farm</title>
+<meta name="claude:search" content="Battle & Farm je středověká budovatelská strategie pro děti ve stylu Age of Empires, hraná prstem na tabletu. Hráč posílá vesničany sbírat dřevo, jídlo, kámen a zlato, staví chalupy, pole, kasárna a věže a brání vesnici před nájezdníky. Do dalšího věku se postupuje správnými odpověďmi z učiva (násobilka, vyjmenovaná slova, angličtina). Izometrická kreslená grafika se dnem a nocí.">
 <style>
 :root{--gold:#F4C95D;--ink:#1B140C;--panel:rgba(28,20,12,.86);--line:rgba(244,201,93,.35)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -1193,7 +1193,7 @@ function renderTop(){ $("q-dev").style.display=S.dev?"":"none"; $("q-guard").cla
 function btn(ic,label,cost,act,opts){ opts=opts||{}; const off=opts.off||(cost&&!can(cost)); return '<div class="btn'+(off?" off":"")+(opts.hot?" hot":"")+'" data-act="'+act+'"><span class="ic">'+ico(ic)+'</span><span>'+label+'</span>'+(cost?'<span class="c">'+costHtml(cost)+'</span>':'')+(opts.q?'<span class="q">'+opts.q+'</span>':'')+(opts.pg!=null?'<span class="pg"><div style="width:'+Math.round(opts.pg*100)+'%"></div></span>':'')+'</div>'; }
 function renderSelInfo(){ const real=$("sel"), tmp=document.createElement("div"); renderSelInfo0(tmp); if(real.dataset.h!==tmp.innerHTML){ real.innerHTML=tmp.innerHTML; real.dataset.h=tmp.innerHTML; } addInfoBtn(); }
 function renderSelInfo0(el){ if(placing){ const d=BLD[placing.type]; el.innerHTML='<b class="sb">'+ico(d.ic,22)+' '+d.name+'</b><small>'+d.desc+'</small>'; return; }
-  if(!sel.length){ el.innerHTML='<b class="serif">Hradiště</b><small>Klepni na vesničana nebo budovu. Táhni pro posun, dvěma prsty přibliž.</small>'; return; }
+  if(!sel.length){ el.innerHTML='<b class="serif">Battle &amp; Farm</b><small>Klepni na vesničana nebo budovu. Táhni pro posun, dvěma prsty přibliž.</small>'; return; }
   const s=sel[0];
   if(sel.length>1){ const cnt={}; sel.forEach(u=>cnt[u.type]=(cnt[u.type]||0)+1); el.innerHTML='<b>'+sel.length+' jednotek</b><small>'+Object.entries(cnt).map(([t,n])=>'<span class="ci">'+ico(UNIT[t].ic,16)+'</span>'+n+"× "+UNIT[t].name).join("<br>")+'</small>'; return; }
   if(s.type in UNIT){ const D=UNIT[s.type]; const stx={idle:"nic nedělá",move:"jde",gather:"sbírá",farm:"pracuje na poli",drop:"nese suroviny",build:"staví",attack:"bojuje"}[s.st]||s.st;
@@ -1292,7 +1292,7 @@ addEventListener("visibilitychange",()=>{ if(document.hidden) save(); });
 
 /* ---------- úvodní obrazovka ---------- */
 function title(fromGame){ paused=true; const has=!!localStorage.getItem(SAVE_KEY); const ov=$("ov"); ov.style.display="flex";
-  ov.innerHTML='<div class="card"><div style="font-size:46px">🏰</div><h1 class="serif">HRADIŠTĚ</h1><p class="serif" style="font-size:18px;margin-top:0">Postav vesnici, ubraň ji před lapky a staň se králem.</p>'+
+  ov.innerHTML='<div class="card"><div style="display:flex;justify-content:center;gap:6px">'+ico("⚔️",54)+ico("🐑",54)+'</div><h1 class="serif" style="letter-spacing:1px">BATTLE <span style="color:#F4C95D">&amp;</span> FARM</h1><p class="serif" style="font-size:18px;margin-top:0">Postav vesnici, ubraň ji před lapky a staň se králem.</p>'+
   '<p style="font-size:14px;text-align:left;background:rgba(0,0,0,.25);border-radius:12px;padding:10px 14px">🪓 Vesničani sbírají dřevo, jídlo, kámen a zlato.<br>🏠 Stav chalupy, pole, kasárna a věže.<br>✨ <b>Truhly moudrosti</b> a postup do dalšího věku otevřeš správnými odpověďmi z učiva.<br>⚔️ Každé pár minut přijdou lapkové – připrav vojsko!<br>👆 Táhni = posun · dva prsty = zoom · podrž na jednotce = vyber všechny stejné.</p>'+
   '<div class="row">'+(fromGame||has?'<div class="btn big hot" id="b-cont">▶ Pokračovat</div>':'')+'<div class="btn big'+(fromGame||has?'':' hot')+'" id="b-new2">🆕 Nová hra</div></div><div id="devbox" style="margin-top:12px"><span id="b-dev" style="font-size:13px;opacity:.75;cursor:pointer;text-decoration:underline">🛠 Testovací režim (pro rodiče)</span></div><p style="font-size:12px;opacity:.6;margin-top:10px">Verze 0.7 · hra pro více hráčů se připravuje</p></div>';
   $("b-dev").onclick=()=>{ $("devbox").innerHTML='<p style="font-size:14px;margin:6px 0">Začni rovnou v době (hodně surovin, odkrytá mapa):</p><div class="row" style="flex-wrap:wrap;gap:6px">'+AGES.map((a,i)=>'<div class="btn" data-devage="'+i+'"><span>'+a+'</span></div>').join('')+'</div>'; $("devbox").querySelectorAll("[data-devage]").forEach(el=>el.onclick=()=>{ ac(); devStart(+el.dataset.devage); }); };
