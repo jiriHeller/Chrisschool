@@ -27,6 +27,9 @@ canvas#g{position:fixed;inset:0;width:100vw;height:100vh;touch-action:none;displ
 #age{background:linear-gradient(180deg,#5b3d16,#3a250c);color:var(--gold)}
 .ibtn{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--gold);color:var(--gold);font:italic 700 13px Georgia,serif;margin-left:6px;cursor:pointer;flex:none}.ibtn:active{transform:scale(.9)}
 .tabsep{flex:none;width:2px;align-self:stretch;background:var(--line);margin:0 2px;border-radius:2px}@media (max-width:760px),(max-height:520px){.tabsep{flex-basis:100%;height:2px;width:auto}}
+#pclose{position:absolute;top:-20px;right:14px;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f2735f,#c0392b);border:3px solid #F4C95D;color:#fff;font:700 22px/40px sans-serif;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.55);cursor:pointer;z-index:7;user-select:none;-webkit-user-select:none}#pclose:active{transform:scale(.9)}
+#acts .btn>span{white-space:normal;text-align:center;line-height:1.12;overflow-wrap:anywhere;max-width:100%}#acts .btn .c{display:flex;flex-wrap:wrap;justify-content:center;gap:0 3px;max-width:100%}#acts .btn .ci{margin:0}
+@media (max-width:760px),(max-height:520px){#acts .btn{max-width:124px!important}#acts .btn .c{font-size:10px}#acts .btn .ci .svi{width:11px;height:11px}}
 .svi{display:block;filter:drop-shadow(0 1px 0 rgba(0,0,0,.35))}.btn .ic .svi{margin:0 auto}.res i{display:flex;align-items:center;font-style:normal}.ci{display:inline-flex;align-items:center;gap:1px;margin-right:3px}.ci .svi{display:inline-block;filter:none}#q-rot .svi{width:26px;height:26px}
 #q-snd{position:fixed;top:calc(max(8px,env(safe-area-inset-top)) + 170px - 44px);right:calc(8px + 170px + 56px);width:44px;height:44px;border-radius:50%;background:var(--panel);border:2px solid var(--line);display:flex;align-items:center;justify-content:center;z-index:6;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.45)}#q-snd .svi{width:24px;height:24px}
 #q-rot{position:fixed;top:calc(max(8px,env(safe-area-inset-top)) + 170px - 44px);right:calc(8px + 170px + 6px);width:44px;height:44px;border-radius:50%;background:var(--panel);border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:22px;z-index:6;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.45);user-select:none;-webkit-user-select:none}#q-rot:active{transform:scale(.92)}
@@ -103,7 +106,7 @@ canvas#g{position:fixed;inset:0;width:100vw;height:100vh;touch-action:none;displ
   <div class="btn" id="q-dev" style="display:none"><span class="ic">🔨</span><span class="c">test</span></div>
   <div class="btn" id="q-menu" title="Menu"><span class="ic">☰</span><span class="c">menu</span></div>
 </div>
-<div id="panel"><div id="sel"></div><div id="acts"></div></div>
+<div id="panel"><div id="pclose" title="Zavřít">✖</div><div id="sel"></div><div id="acts"></div></div>
 <div id="tipbar"></div>
 <div id="toast"></div>
 <div class="ov" id="ov"></div>
@@ -976,15 +979,44 @@ function upgradeDeco(g,b,T){ const n=upLvl(b); const D=BLD[b.type]; if(D.wall||D
     const top=P(x+w/2,y+h/2,ht+30); const bw=56; g.fillStyle="rgba(0,0,0,.65)"; rr(g,top[0]-bw/2-2,top[1]-2,bw+4,10,4); g.fill(); g.fillStyle="#F4C95D"; rr(g,top[0]-bw/2,top[1],bw*Math.min(1,job.k),6,3); g.fill();
     g.font="14px sans-serif"; g.textAlign="center"; g.fillText(job.ic,top[0]-bw/2-12,top[1]+8); g.fillStyle="#fff"; g.font="bold 10px sans-serif"; g.fillText(Math.round(job.k*100)+" %",top[0],top[1]-4); }
   if(n<=0) return;
-  // 1: erb na přední stěně
-  if(n>=1){ const c=P(x+w/2,y+h,ht*.45); g.fillStyle=tm.flag; g.strokeStyle="#d4a83a"; g.lineWidth=1.6; g.beginPath(); g.moveTo(c[0]-6,c[1]-8); g.lineTo(c[0]+6,c[1]-8); g.lineTo(c[0]+6,c[1]); g.quadraticCurveTo(c[0],c[1]+7,c[0]-6,c[1]); g.closePath(); g.fill(); g.stroke(); g.fillStyle="#ffd84a"; g.fillRect(c[0]-1,c[1]-6,2,7); g.fillRect(c[0]-4,c[1]-3.5,8,2); }
-  // 2: praporce na rozích
+  const A=Math.min(4,S.age), night=Math.max(0,Math.sin((S.day-.62)*6.283));
+  // 1: znak na stěně podle doby
+  if(n>=1){ const c=P(x+w/2,y+h,ht*.45); g.save(); g.translate(c[0],c[1]);
+    if(A===0){ // slovanská dřevěná řezba – lebka tura s rohy
+      g.fillStyle="#e8dcc0"; g.beginPath(); g.ellipse(0,-3,4,5,0,0,6.283); g.fill(); g.strokeStyle="#e8dcc0"; g.lineWidth=2; g.beginPath(); g.moveTo(-3,-6); g.quadraticCurveTo(-10,-10,-9,-15); g.moveTo(3,-6); g.quadraticCurveTo(10,-10,9,-15); g.stroke(); g.fillStyle="#3b2a18"; g.fillRect(-2.5,-5,1.6,1.6); g.fillRect(1,-5,1.6,1.6); }
+    else if(A===1){ // kulatý dřevěný štít s puklicí
+      g.fillStyle="#8a5a2b"; g.beginPath(); g.arc(0,-3,7,0,6.283); g.fill(); g.strokeStyle="#4a2e14"; g.lineWidth=1.5; g.stroke(); g.fillStyle="#9aa0a6"; g.beginPath(); g.arc(0,-3,2.4,0,6.283); g.fill(); }
+    else if(A===2){ // erb – bílý dvouocasý lev v červeném poli
+      g.fillStyle="#c0392b"; g.strokeStyle="#d4a83a"; g.lineWidth=1.4; g.beginPath(); g.moveTo(-7,-10); g.lineTo(7,-10); g.lineTo(7,-1); g.quadraticCurveTo(0,7,-7,-1); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle="#fff"; g.beginPath(); g.ellipse(0,-4,2.6,3.4,.2,0,6.283); g.fill(); g.beginPath(); g.arc(1.4,-7.6,1.6,0,6.283); g.fill(); g.fillRect(-2.6,-2,1.2,3); g.fillRect(1,-2,1.2,3); g.strokeStyle="#fff"; g.lineWidth=1; g.beginPath(); g.moveTo(-2,-4); g.quadraticCurveTo(-6,-6,-5,-9); g.moveTo(-2,-3); g.quadraticCurveTo(-6.5,-3,-6,-7); g.stroke(); }
+    else if(A===3){ // husitská pavéza s kalichem
+      g.fillStyle="#1d1d22"; g.strokeStyle="#7a5028"; g.lineWidth=1.4; g.beginPath(); g.moveTo(-6,-13); g.lineTo(6,-13); g.lineTo(7,2); g.lineTo(-7,2); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle="#c0392b"; g.beginPath(); g.moveTo(-4,-10); g.lineTo(4,-10); g.quadraticCurveTo(3,-5,.8,-4.5); g.lineTo(.8,-2); g.lineTo(3,-1); g.lineTo(-3,-1); g.lineTo(-.8,-2); g.lineTo(-.8,-4.5); g.quadraticCurveTo(-3,-5,-4,-10); g.fill(); }
+    else { // renesanční sluneční hodiny
+      g.fillStyle="#efe6d2"; g.strokeStyle="#8a6a3a"; g.lineWidth=1.2; g.beginPath(); g.rect(-7,-12,14,12); g.fill(); g.stroke(); g.strokeStyle="#3b2a18"; g.lineWidth=.8; for(let k=0;k<7;k++){ const a=Math.PI*(k/6); g.beginPath(); g.moveTo(0,-2); g.lineTo(-Math.cos(a)*6,-2-Math.sin(a)*8); g.stroke(); } g.fillStyle="#d4a83a"; g.beginPath(); g.arc(0,-2,1.4,0,6.283); g.fill(); }
+    g.restore(); }
+  // 2 a 4: tyče na rozích podle doby
   const poles=n>=4?[[x,y+h],[x+w,y+h],[x+w,y],[x,y]]:n>=2?[[x,y+h],[x+w,y]]:[];
-  for(const [a,bb] of poles){ const q=P(a,bb,0); g.strokeStyle="#3b2a18"; g.lineWidth=2; g.beginPath(); g.moveTo(q[0],q[1]); g.lineTo(q[0],q[1]-ht-24); g.stroke(); const wv=Math.sin(T*3+a*2+bb)*2; g.fillStyle=tm.flag; g.beginPath(); g.moveTo(q[0],q[1]-ht-24); g.lineTo(q[0]+14,q[1]-ht-21+wv); g.lineTo(q[0],q[1]-ht-14); g.closePath(); g.fill(); g.fillStyle="#d4a83a"; g.beginPath(); g.arc(q[0],q[1]-ht-25,2,0,6.283); g.fill(); }
-  // 3: zlatý lem u země
-  if(n>=3){ const a=P(x,y+h,1.5), c=P(x+w,y+h,1.5), e=P(x+w,y,1.5); g.strokeStyle="#d4a83a"; g.lineWidth=2.4; g.beginPath(); g.moveTo(...a); g.lineTo(...c); g.lineTo(...e); g.stroke(); }
-  // 4+: lucerny (v noci svítí)
-  if(n>=4){ const night=Math.max(0,Math.sin((S.day-.62)*6.283)); for(const [a,bb] of [[x+.2,y+h],[x+w,y+.2]]){ const q=P(a,bb,10); g.fillStyle="#3b2a18"; g.fillRect(q[0]-2,q[1]-6,4,6); g.fillStyle=night>.1?"#ffd27a":"#d8c08a"; g.fillRect(q[0]-1.5,q[1]-5,3,4); if(night>.1){ g.save(); g.globalCompositeOperation="lighter"; const gr=g.createRadialGradient(q[0],q[1]-3,1,q[0],q[1]-3,16); gr.addColorStop(0,`rgba(255,200,90,${.5*night})`); gr.addColorStop(1,"rgba(255,200,90,0)"); g.fillStyle=gr; g.fillRect(q[0]-16,q[1]-19,32,32); g.restore(); } } }
+  for(const [a,bb] of poles){ const q=P(a,bb,0); const top=q[1]-ht-24, wv=Math.sin(T*3+a*2+bb)*2;
+    g.strokeStyle=A<=1?"#6b4423":"#3b2a18"; g.lineWidth=A===0?3:2; g.beginPath(); g.moveTo(q[0],q[1]); g.lineTo(q[0],top); g.stroke();
+    if(A===0){ // vyřezávaný sloup s parožím
+      g.strokeStyle="#d9c9a0"; g.lineWidth=1.4; g.beginPath(); g.moveTo(q[0],top); g.lineTo(q[0]-6,top-7); g.moveTo(q[0]-3,top-3.5); g.lineTo(q[0]-7,top-3); g.moveTo(q[0],top); g.lineTo(q[0]+6,top-7); g.moveTo(q[0]+3,top-3.5); g.lineTo(q[0]+7,top-3); g.stroke(); g.fillStyle="#8a5a2b"; g.fillRect(q[0]-2.5,top+8,5,3); g.fillRect(q[0]-2.5,top+16,5,3); }
+    else if(A===1){ // jednoduchý trojúhelníkový praporec
+      g.fillStyle="#b8452e"; g.beginPath(); g.moveTo(q[0],top); g.lineTo(q[0]+13,top+4+wv); g.lineTo(q[0],top+8); g.closePath(); g.fill(); }
+    else if(A===2){ // korouhev se lvem (červená, vlaštovčí ocas)
+      g.fillStyle="#c0392b"; g.beginPath(); g.moveTo(q[0],top); g.lineTo(q[0]+15,top+wv); g.lineTo(q[0]+11,top+5+wv); g.lineTo(q[0]+15,top+10+wv); g.lineTo(q[0],top+10); g.closePath(); g.fill(); g.fillStyle="#fff"; g.beginPath(); g.arc(q[0]+5,top+5,2.2,0,6.283); g.fill(); g.fillStyle="#d4a83a"; g.beginPath(); g.arc(q[0],top-1,2,0,6.283); g.fill(); }
+    else if(A===3){ // husitská korouhev – černá s červeným kalichem
+      g.fillStyle="#1d1d22"; g.beginPath(); g.moveTo(q[0],top); g.lineTo(q[0]+16,top+wv); g.lineTo(q[0]+16,top+11+wv); g.lineTo(q[0],top+11); g.closePath(); g.fill(); g.fillStyle="#c0392b"; g.beginPath(); g.moveTo(q[0]+4,top+2+wv*.5); g.lineTo(q[0]+11,top+2+wv*.5); g.lineTo(q[0]+8.4,top+6+wv*.5); g.lineTo(q[0]+8.4,top+8); g.lineTo(q[0]+10,top+9); g.lineTo(q[0]+5,top+9); g.lineTo(q[0]+6.6,top+8); g.lineTo(q[0]+6.6,top+6+wv*.5); g.closePath(); g.fill(); }
+    else { // renesanční vlajka se zlatou hlavicí
+      g.fillStyle=tm.flag; g.beginPath(); g.moveTo(q[0],top); g.quadraticCurveTo(q[0]+9,top-2+wv,q[0]+17,top+1+wv); g.lineTo(q[0]+17,top+10+wv); g.quadraticCurveTo(q[0]+9,top+8+wv,q[0],top+10); g.closePath(); g.fill(); g.fillStyle="#fff"; g.fillRect(q[0]+1,top+4,15,2); g.fillStyle="#d4a83a"; g.beginPath(); g.arc(q[0],top-2,2.6,0,6.283); g.fill(); } }
+  // 3: podezdívka / lem podle doby
+  if(n>=3){ const a=P(x,y+h,1.5), c=P(x+w,y+h,1.5), e=P(x+w,y,1.5); g.strokeStyle=A<=1?"#6b4423":A<=3?"#8f877a":"#d4a83a"; g.lineWidth=A<=3?3.4:2.4; g.beginPath(); g.moveTo(...a); g.lineTo(...c); g.lineTo(...e); g.stroke();
+    if(A===4){ for(const [aa,bb2] of [[x+w*.3,y+h],[x+w*.7,y+h]]){ const q=P(aa,bb2,ht*.3); g.fillStyle="#8a5a2b"; g.fillRect(q[0]-5,q[1],10,3); g.fillStyle=["#e84a5f","#f4c542","#ffffff"][(aa*7|0)%3]; for(let k=0;k<4;k++){ g.beginPath(); g.arc(q[0]-4+k*2.7,q[1]-1,1.5,0,6.283); g.fill(); } } } }
+  // 4+: světla podle doby – louče, lucerny
+  if(n>=4){ for(const [a,bb] of [[x+.2,y+h],[x+w,y+.2]]){ const q=P(a,bb,10);
+      if(A<=1){ g.strokeStyle="#5a3a1a"; g.lineWidth=2; g.beginPath(); g.moveTo(q[0],q[1]+4); g.lineTo(q[0]+2,q[1]-6); g.stroke(); const f=.6+.4*Math.sin(T*12+a*5); g.fillStyle=`rgba(255,${140+f*60|0},40,.95)`; g.beginPath(); g.moveTo(q[0]-1,q[1]-6); g.quadraticCurveTo(q[0]+2,q[1]-14*f,q[0]+5,q[1]-6); g.fill(); }
+      else { g.fillStyle="#2a2a2e"; g.fillRect(q[0]-2.5,q[1]-7,5,7); g.fillStyle=night>.1?"#ffd27a":(A===4?"#cfe3f0":"#8a7a5a"); g.fillRect(q[0]-1.6,q[1]-6,3.2,5); }
+      if(night>.1){ g.save(); g.globalCompositeOperation="lighter"; const gr=g.createRadialGradient(q[0],q[1]-4,1,q[0],q[1]-4,18); gr.addColorStop(0,`rgba(255,190,80,${.5*night})`); gr.addColorStop(1,"rgba(255,190,80,0)"); g.fillStyle=gr; g.fillRect(q[0]-18,q[1]-22,36,36); g.restore(); } } }
 }
 function drawBldV(g,b,T,ghost){ drawBldV0(g,b,T,ghost); if(!ghost) upgradeDeco(g,b,T); if((b.lvl||1)>1&&!ghost){ const c=bCenter(b); const px=isoX(c.x,c.y), py=isoY(c.x,c.y)-BLD[b.type].ht-(b.type==='watch'?22:12); g.font="bold 12px sans-serif"; g.textAlign="center"; const t="★".repeat(b.lvl-1); g.lineWidth=3; g.strokeStyle="rgba(0,0,0,.7)"; g.strokeText(t,px,py); g.fillStyle="#ffd84a"; g.fillText(t,px,py); } }
 function drawBldV0(g,b,T,ghost){ if(!ROT) return drawBld(g,b,T,ghost); const r=rotRect(b.x,b.y,b.w,b.h), o={x:b.x,y:b.y,w:b.w,h:b.h}, R=ROT; b.x=r.x; b.y=r.y; b.w=r.w; b.h=r.h; ROT=0; try{ drawBld(g,b,T,ghost); } finally { ROT=R; b.x=o.x; b.y=o.y; b.w=o.w; b.h=o.h; } }
@@ -1241,7 +1273,7 @@ const VILL_TABS={eco:["house","farm","pen","store","dock","market"],mil:["barrac
 function renderUI(){ if(!S) return; if(!placing&&!boxMode) $("tipbar").style.display="none"; renderTop(); renderSelInfo(); addInfoBtn(); renderGoals(); const a=$("acts"); let h="";
   if(placing){ h=btn("✔","Postavit",null,"place-ok",{hot:1})+btn("✖","Zrušit",null,"place-no"); a.innerHTML=h; return; }
   const s=sel[0], allV=sel.length&&sel.every(u=>u.type==="vill"&&u.own==="p");
-  if(allV){ const tabs=[["work","⚒️","Práce"],["eco","🏠","Hospodářství"],["mil","⚔️","Vojsko"],["def","🛡️","Obrana"],["kult","⛪","Víra a sláva"]];
+  if(allV){ const tabs=[["work","⚒️","Práce"],["eco","🏠","Vesnice"],["mil","⚔️","Vojsko"],["def","🛡️","Obrana"],["kult","⛪","Víra"]];
     h+=tabs.map(([k,ic,n])=>btn(ic,n,null,"vt-"+k,{hot:villTab===k})).join("")+'<span class="tabsep"></span>';
     if(villTab==="work"){ h+=btn("🌾","Jídlo",null,"job-food")+btn("🪵","Dřevo",null,"job-wood")+btn("🪨","Kámen",null,"job-stone")+btn("🪙","Zlato",null,"job-gold")+btn("⚒️","Sami",null,"work");
       const allVill=S.units.filter(u=>u.own==="p"&&u.type==="vill"); if(sel.length<allVill.length) h+=btn("👥","Všichni ("+allVill.length+")",null,"allvill"); }
@@ -1264,8 +1296,7 @@ function renderUI(){ if(!S) return; if(!placing&&!boxMode) $("tipbar").style.dis
       const types={}; army.forEach(u=>types[u.type]=(types[u.type]||0)+1); for(const t in types) h+=btn(UNIT[t].ic,UNIT[t].name+" ("+types[t]+")",null,"atkt-"+t,on("atkt-"+t));
       if(grp.length>1) h+=btn("🚩","Na celou skupinu ("+grp.length+")",null,"atk-grp",on("atk-grp")); if(atkSel.id===s.id) h+=btn("✋","Odvolat útok",null,"atk-stop"); } }
   else if(!allV&&sel.length&&sel.some(u=>u.type in UNIT&&u.own==="p")){ h+=btn("✋","Stůj",null,"stop"); if(sel.some(u=>isSoldier(u))){ const g=sel.filter(isSoldier).every(u=>u.guard); h+=btn("🛡️",g?"Hlídka: zap":"Hlídat osadu",null,"patrol",{hot:g}); h+=btn("🏰","Ke hradu",null,"guard"); } if(sel.some(u=>u.type==="vill")) h+=btn("⚒️","Do práce",null,"work"); }
-  if(sel.length) h=btn("✖","Zavřít",null,"desel")+h;
-  $("panel").style.display=(!sel.length&&!placing)?"none":""; const qs=$("q-snd"); if(qs) qs.innerHTML=ico(muted?"🔇":"🔊",24);
+  $("panel").style.display=(!sel.length&&!placing)?"none":""; $("pclose").style.display=sel.length&&!placing?"":"none"; const qs=$("q-snd"); if(qs) qs.innerHTML=ico(muted?"🔇":"🔊",24);
   a.innerHTML=h; }
 $("acts").addEventListener("click",e=>{ const b=e.target.closest("[data-act]"); if(!b) return; ac(); const act=b.dataset.act;
   if(act==="desel"){ select([]); return; }
@@ -1315,6 +1346,7 @@ $("q-work").onclick=()=>{ ac(); autoWork(); renderUI(); };
 function rotateView(){ const c=s2w(W/2,H/2); ROT=(ROT+1)%4; buildGround(); fogDirty=true; cam.x=isoX(c.x,c.y); cam.y=isoY(c.x,c.y); miniT=0; toast("🔄 Pohled otočen ("+(ROT*90)+"°)"); }
 $("q-dev").onclick=()=>{ if(!S||!S.dev) return; if(!window._pinOk){ pinGate(()=>{ window._pinOk=1; $("q-dev").click(); }); return; } const ov=$("ov"); paused=true; ov.style.display="flex"; ov.innerHTML='<div class="card"><h2 class="serif">🛠 Testování</h2><div class="row" style="flex-wrap:wrap;gap:8px"><div class="btn" id="dv-res"><span>+5000 surovin</span></div><div class="btn" id="dv-ch"><span>Splnit kapitolu</span></div><div class="btn" id="dv-wave"><span>Nájezd hned</span></div><div class="btn" id="dv-tech"><span>Všechna vylepšení</span></div></div><div class="row"><div class="btn hot" id="dv-x"><span>Zavřít</span></div></div></div>'; const close=()=>{ ov.style.display="none"; paused=false; last=performance.now(); renderUI(); };
   $("dv-res").onclick=()=>{ for(const k in S.res) S.res[k]+=5000; bumpRes(); close(); }; $("dv-ch").onclick=()=>{ ov.style.display="none"; chapterDone("Testovací režim"); }; $("dv-wave").onclick=()=>{ S.nextWave=3; close(); }; $("dv-tech").onclick=()=>{ for(const k in TECH) if(TECH[k].age<=S.age) S.tech[k]=1; close(); }; $("dv-x").onclick=close; };
+$("pclose").onclick=e=>{ e.stopPropagation(); select([]); sfx("click"); };
 $("q-snd").onclick=()=>{ muted=!muted; unlockAudio(); if(!muted){ musStep=0; setTimeout(()=>sfx("ok"),60); } toast(muted?"🔇 Zvuk vypnut":"🔊 Zvuk zapnut"); renderUI(); };
 $("q-rot").onclick=()=>{ ac(); rotateView(); };
 addEventListener("keydown",e=>{ if(e.key==="r"||e.key==="R") rotateView(); });
