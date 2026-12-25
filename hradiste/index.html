@@ -1396,7 +1396,7 @@ function renderSelInfo0(el){ if(placing){ const d=BLD[placing.type]; el.innerHTM
   if(s.type in BLD){ const D=BLD[s.type]; el.innerHTML='<b class="sb">'+ico(D.ic,22)+' '+D.name+'</b><small>'+(s.prog>=1&&!BLD[s.type].field&&!BLD[s.type].pen?'<b style="color:'+(s.hp<bMax(s)?'#ffb070':'#9fe08a')+'">❤️ '+Math.ceil(s.hp)+' / '+bMax(s)+'</b>'+(s.own!=="p"?' · zničeno '+Math.round(100-100*s.hp/bMax(s))+' %':'')+'<br>':'')+(s.own==="e"?(()=>{ const n=S.units.filter(u=>u.own==="p"&&u.st==="attack"&&u.tg&&u.tg.id===s.id).length; return n?'<b style="color:#7CFC6A">⚔️ Útočí: '+n+'</b><br>':'Nikdo neútočí – vyber dole kdo.<br>'; })():"")+(s.prog<1?"Stavba "+Math.round(s.prog*100)+" %":shootOf(s)&&s.own==="p"&&s.prog>=1&&TOWER_UP[s.type]?(()=>{ const sh=shootOf(s); return D.desc+"<br><b style=\"color:#F4C95D\">Úroveň "+(s.lvl||1)+"/5</b> · dostřel "+sh.range.toFixed(1)+" · síla "+Math.round(sh.dmg)+(sh.n>1?" · "+sh.n+" šípy":""); })():s.type==="house"&&s.own==="p"?("Místo pro "+HOUSE_POP[Math.min(4,S.age)]+" obyvatel"+(S.age<4?" (v další době víc)":"")+(S.age>=2?"<br>Rodina tu občas vychová nového vesničana 👶":"<br>Od Královského hradu tu rodiny vychovají nové vesničany.")):D.pen?('<span style="display:inline-flex;gap:2px">'+(s.an||[]).map(a=>ico(ANIM[a.k].ic,16)).join('')+'</span>'+"<br>"+(s.an||[]).length+"/"+animMax()+" zvířátek · +"+penRate(s)+" 🌾 za minutu"):D.desc)+(s.blocked?"<br>⚠️ Málo místa – postav chalupu.":"")+'</small><div class="hpb"><div style="width:'+Math.max(0,s.hp/D.hp*100)+'%"></div></div>'; return; }
   if(s.t){ const D=NODE[s.t]; if(D.relic){ el.innerHTML='<b>✨ Relikvie</b><small>Pošli sem mnicha z kláštera – donese ji do kláštera a ten bude dávat zlato.</small>'; return; } el.innerHTML='<b>'+RES[D.res]+' '+D.name+'</b><small>Zbývá '+s.a+' · pošli vesničana: vyber ho a klepni sem.</small>'; return; } }
 function addInfoBtn(){ const s0=sel[0]; const el=$("sel"); if(!s0||!el) return; const fk=sel.every(x=>x.type===s0.type)&&FACTS[s0.type]?s0.type:null; if(!fk) return; const b=el.querySelector("b"); if(!b||b.querySelector(".ibtn")) return; const i=document.createElement("span"); i.className="ibtn"; i.textContent="i"; i.title="Víš, že…"; i.onclick=e=>{ e.stopPropagation(); factCard(fk); }; b.appendChild(i); }
-let atkSel={}, demoArm=null, villTab="work";
+let dismArm=null; let atkSel={}, demoArm=null, villTab="work";
 const VILL_TABS={eco:["house","farm","pen","store","dock","market"],mil:["barracks","range","stable","smith","workshop","castle"],def:["watch","tower","palisade","wall","gate"],kult:["monastery","wonder"]};
 function renderUI(){ if(!S) return; if(!placing&&!boxMode) $("tipbar").style.display="none"; renderTop(); renderSelInfo(); addInfoBtn(); renderGoals(); const a=$("acts"); let h="";
   if(placing){ h=btn("✔","Postavit",null,"place-ok",{hot:1})+btn("✖","Zrušit",null,"place-no"); a.innerHTML=h; return; }
@@ -1404,7 +1404,8 @@ function renderUI(){ if(!S) return; if(!placing&&!boxMode) $("tipbar").style.dis
   if(allV){ const tabs=[["work","⚒️","Práce"],["eco","🏠","Vesnice"],["mil","⚔️","Vojsko"],["def","🛡️","Obrana"],["kult","⛪","Víra"]];
     h+=tabs.map(([k,ic,n])=>btn(ic,n,null,"vt-"+k,{hot:villTab===k})).join("")+'<span class="tabsep"></span>';
     if(villTab==="work"){ h+=btn("🌾","Jídlo",null,"job-food")+btn("🪵","Dřevo",null,"job-wood")+btn("🪨","Kámen",null,"job-stone")+btn("🪙","Zlato",null,"job-gold")+btn("⚒️","Sami",null,"work");
-      const allVill=S.units.filter(u=>u.own==="p"&&u.type==="vill"); if(sel.length<allVill.length) h+=btn("👥","Všichni ("+allVill.length+")",null,"allvill"); }
+      const allVill=S.units.filter(u=>u.own==="p"&&u.type==="vill"); if(sel.length<allVill.length) h+=btn("👥","Všichni ("+allVill.length+")",null,"allvill");
+      if(allVill.length>1){ h+=btn("👋",dismArm===1?"Opravdu propustit 1?":"Propustit 1",null,"dism-1",{hot:dismArm===1}); if(allVill.length>5) h+=btn("👋",dismArm===5?"Opravdu propustit 5?":"Propustit 5",null,"dism-5",{hot:dismArm===5}); } }
     else { for(const t of VILL_TABS[villTab]){ const d=BLD[t]; if(d.age>S.age){ h+=btn("🔒",d.name,null,"lock-"+t,{off:1}); continue; } h+=btn(d.ic,d.name,d.cost,"b-"+t); }
       if(villTab==="eco"&&!S.bld.some(b=>b.type==="tc"&&b.own==="p")) h+=btn(BLD.tc.ic,"Nový hrad",BLD.tc.cost,"b-tc"); } }
   else if(s&&s.type in BLD&&s.own==="p"&&s.prog>=1){ const D=BLD[s.type];
@@ -1461,6 +1462,10 @@ $("acts").addEventListener("click",e=>{ const b=e.target.closest("[data-act]"); 
   if(act==="stop"){ sel.forEach(u=>{ u.st="idle"; u.path=[]; u.tg=null; u.guard=false; }); renderUI(); return; }
   if(act==="onlyv"){ select(sel.filter(u=>u.type==="vill"&&u.own==="p")); sfx("click"); return; }
   if(act==="onlym"){ select(sel.filter(u=>u.type!=="vill")); sfx("click"); return; }
+  if(act.startsWith("dism-")){ const n=+act.slice(5); if(dismArm!==n){ dismArm=n; renderUI(); setTimeout(()=>{ if(dismArm===n){ dismArm=null; renderUI(); } },3000); return; } dismArm=null;
+    const all=S.units.filter(u=>u.own==="p"&&u.type==="vill"&&u.hp>0); const sc=u=>(sel.includes(u)?0:2)+(u.st==="idle"?0:1); const pick=all.slice().sort((a,b)=>sc(a)-sc(b)).slice(0,Math.min(n,all.length-1));
+    pick.forEach(u=>{ if(u.carry&&u.carry.a){ S.res[u.carry.r]=(S.res[u.carry.r]||0)+u.carry.a; } burst(u.x,u.y,"#9cc4ff",8,1.2); }); S.units=S.units.filter(u=>!pick.includes(u)); S.res.food+=10*pick.length;
+    sel=sel.filter(u=>S.units.includes(u)); toast("👋 "+pick.length+"× vesničan odešel do světa. Je místo pro vojáky (+"+(10*pick.length)+" jídla)."); sfx("click"); renderUI(); return; }
   if(act==="allvill"){ select(S.units.filter(u=>u.own==="p"&&u.type==="vill")); return; }
   if(act.startsWith("job-")){ sendJob(sel.filter(u=>u.type==="vill"),act.slice(4)); return; }
   if(act==="patrol"){ const s=sel.filter(isSoldier), on=!s.every(u=>u.guard); setGuard(s,on); toast(on?"🛡️ Vojáci hlídají celou osadu.":"Hlídka vypnuta."); renderUI(); return; }
