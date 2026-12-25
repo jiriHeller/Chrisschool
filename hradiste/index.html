@@ -116,7 +116,7 @@ canvas#g{position:fixed;inset:0;width:100vw;height:100vh;touch-action:none;displ
 /* ================= HRADIŠTĚ – středověká strategie pro školáky =================
    Jednoduchá RTS ve stylu Age of Empires: suroviny, stavby, vojsko, nájezdy, věky.
    Učení: Truhly moudrosti a postup do dalšího věku přes otázky z učiva. */
-const TW=64, TH=32, N=56;            // dlaždice, velikost mapy
+const TW=64, TH=32, N0=56; let N=56; const NG=58;            // dlaždice, velikost mapy
 const SAVE_KEY="hradiste.save.v1";
 const cv=document.getElementById("g"), cx=cv.getContext("2d");
 const mini=document.getElementById("mini"), mx=mini.getContext("2d");
@@ -126,7 +126,7 @@ addEventListener("resize",resize); resize();
 
 /* ---------- náhoda se semínkem (stejná mapa pro stejné semínko – připraveno pro hru více hráčů) ---------- */
 function rng(seed){ let s=seed>>>0||1; return ()=>{ s^=s<<13; s>>>=0; s^=s>>17; s^=s<<5; s>>>=0; return s/4294967296; }; }
-function noise2(seed){ const r=rng(seed), g=[]; for(let i=0;i<(N+2)*(N+2);i++) g.push(r()); const v=(x,y)=>g[((y%(N+2))+(N+2))%(N+2)*(N+2)+((x%(N+2))+(N+2))%(N+2)];
+function noise2(seed){ const r=rng(seed), g=[]; for(let i=0;i<NG*NG;i++) g.push(r()); const v=(x,y)=>g[((y%NG)+NG)%NG*NG+((x%NG)+NG)%NG];
   return (x,y)=>{ const x0=Math.floor(x), y0=Math.floor(y), fx=x-x0, fy=y-y0, sx=fx*fx*(3-2*fx), sy=fy*fy*(3-2*fy);
     const a=v(x0,y0), b=v(x0+1,y0), c=v(x0,y0+1), d=v(x0+1,y0+1); return a+(b-a)*sx+(c-a)*sy+(a-b-c+d)*sx*sy; }; }
 
@@ -347,8 +347,8 @@ let parts=[], arrows=[], floaters=[];
 let groundC=null, fogC=null, fogDirty=true, treeSpr=[], last=performance.now(), paused=true, tAcc=0;
 const ids={n:1};
 function newGame(seed){
-  seed=seed||((Math.random()*1e9)|0);
-  S={seed,t:0,res:{food:200,wood:250,stone:150,gold:100},age:0,nodes:[],bld:[],units:[],wave:0,nextWave:240,chapter:1,chWaves:0,tech:{},research:null,chestT:60,chest:null,goals:{},won:false,lost:false,day:0,stats:{q:0,ok:0},nid:1};
+  seed=seed||((Math.random()*1e9)|0); N=N0;
+  S={N:N0,seed,t:0,res:{food:200,wood:250,stone:150,gold:100},age:0,nodes:[],bld:[],units:[],wave:0,nextWave:240,chapter:1,chWaves:0,tech:{},research:null,chestT:60,chest:null,goals:{},won:false,lost:false,day:0,stats:{q:0,ok:0},nid:1};
   genMap(seed);
   const c=Math.floor(N/2)-1;
   addBld("tc",c,c,"p",true);
@@ -382,10 +382,34 @@ function addFish(r){ r=r||Math.random; const cand=[]; for(let y=1;y<N-1;y++) for
 function addRelics(r){ r=r||Math.random; const c=N/2; let k=0, tries=0; while(k<3&&tries++<400){ const x=3+((r()*(N-6))|0), y=3+((r()*(N-6))|0); if(Math.hypot(x-c,y-c)<12) continue; if(S.terrain[y*N+x]===2||S.nodes.some(n=>Math.abs(n.x-x)<2&&Math.abs(n.y-y)<2)) continue; S.nodes.push({id:S.nid++,t:"relic",x,y,a:1,v:k}); k++; } }
 function addCamps(){ const c=N/2; const spots=[[5,5],[N-8,N-8],[5,N-8],[N-8,5]].sort((a,b)=>Math.hypot(b[0]-c,b[1]-c)-Math.hypot(a[0]-c,a[1]-c)); let k=0; const r=rng(S.seed+5); spots.sort(()=>r()-.5);
   for(const [x0,y0] of spots){ if(k>=2) break; let ok=null; for(let rr=0;rr<5&&!ok;rr++) for(let dy=-rr;dy<=rr&&!ok;dy++) for(let dx=-rr;dx<=rr&&!ok;dx++){ const x=x0+dx,y=y0+dy; let good=true; for(let yy=y;yy<y+3&&good;yy++) for(let xx=x;xx<x+3;xx++){ if(!inb(xx,yy)||S.terrain[yy*N+xx]===2){ good=false; break; } } if(good) ok=[x,y]; } if(!ok) continue; clearAround(ok[0]-1,ok[1]-1,5,5); addBld("camp",ok[0],ok[1],"e",true); k++; } }
+const MAP_STEPS=[[2,68],[3,80]]; // doba → velikost mapy
+function mapTarget(){ let t=N0; for(const [a,n] of MAP_STEPS) if(S.age>=a) t=n; return t; }
+function expandMap(newN,quiet){ if(newN<=N) return false; const oN=N, oT=S.terrain, oE=expl;
+  let cw=null; try{ cw=s2w(W/2,H/2); }catch(e){}
+  N=newN; S.N=N; const T2=new Array(N*N).fill(0), E2=new Uint8Array(N*N);
+  for(let y=0;y<oN;y++) for(let x=0;x<oN;x++){ T2[y*N+x]=oT[y*oN+x]; E2[y*N+x]=oE?oE[y*oN+x]:0; }
+  const r=rng(S.seed+N*31), nf=noise2(S.seed+7), nm=noise2(S.seed+13), nw=noise2(S.seed+29); const isNew=(x,y)=>x>=oN||y>=oN;
+  for(let y=0;y<N;y++) for(let x=0;x<N;x++) if(isNew(x,y)){ const w=nw(x/9,y/9); T2[y*N+x]=w>.78?2:(nm(x/5,y/5)>.62?1:0); }
+  S.terrain=T2; expl=E2; vis=new Uint8Array(N*N);
+  const has=(x,y)=>S.nodes.some(n=>n.x===x&&n.y===y);
+  for(let y=0;y<N;y++) for(let x=0;x<N;x++){ if(!isNew(x,y)||T2[y*N+x]===2) continue; const f=nf(x/6,y/6); if((f>.6&&r()<.75)||r()<.015) S.nodes.push({id:S.nid++,t:"tree",x,y,a:NODE.tree.amt,v:(r()*6)|0}); }
+  const free=(x,y)=>x>1&&y>1&&x<N-2&&y<N-2&&isNew(x,y)&&T2[y*N+x]!==2&&!has(x,y);
+  const rnd=()=>{ for(let i=0;i<300;i++){ const x=2+((r()*(N-4))|0), y=2+((r()*(N-4))|0); if(free(x,y)) return [x,y]; } return null; };
+  const cluster=(t,sz)=>{ const p=rnd(); if(!p) return; S.nodes=S.nodes.filter(n=>!(n.t==="tree"&&Math.abs(n.x-p[0])<=2&&Math.abs(n.y-p[1])<=2)); let placed=0; for(let i=0;i<sz*4&&placed<sz;i++){ const xx=p[0]+((r()*3)|0)-1, yy=p[1]+((r()*3)|0)-1; if(free(xx,yy)){ S.nodes.push({id:S.nid++,t,x:xx,y:yy,a:Math.round(NODE[t].amt*1.25),v:(r()*4)|0}); placed++; } } };
+  for(let k=0;k<3;k++) cluster("stone",5); for(let k=0;k<3;k++) cluster("gold",5); for(let k=0;k<3;k++) cluster("berry",5);
+  for(let y=1;y<N-1;y++) for(let x=1;x<N-1;x++){ if(!isNew(x,y)||T2[y*N+x]!==2||has(x,y)) continue; let land=0; for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]) if(T2[(y+dy)*N+x+dx]!==2) land++; if(land&&r()<.18) S.nodes.push({id:S.nid++,t:"fish",x,y,a:NODE.fish?NODE.fish.amt:300,v:0}); }
+  { const p=rnd(); if(p) S.nodes.push({id:S.nid++,t:"relic",x:p[0],y:p[1],a:1,v:0}); }
+  rebuildOcc();
+  // nový tábor lapků v nové zemi
+  for(let i=0;i<200;i++){ const x=oN+1+((r()*(N-oN-5))|0), y=2+((r()*(N-6))|0), sw=r()<.5; const cx=sw?y:x, cy=sw?x:y; let good=true; for(let yy=cy;yy<cy+3&&good;yy++) for(let xx=cx;xx<cx+3;xx++){ if(!inb(xx,yy)||S.terrain[yy*N+xx]===2||occ[yy*N+xx]>0){ good=false; break; } } if(!good) continue; clearAround(cx-1,cy-1,5,5); const c=addBld("camp",cx,cy,"e",true); c.hp=c.mhp=Math.round(BLD.camp.hp*(1+((S.chapter||1)-1)*.3)*1.2); break; }
+  rebuildOcc(); buildGround(); if(typeof snowC!=="undefined") snowC=null; fogDirty=true; if(typeof initWild==="function") try{ initWild(); }catch(e){}
+  if(cw){ cam.x=isoX(cw.x,cw.y); cam.y=isoY(cw.x,cw.y); }
+  updateVis(); if(!quiet){ toast("🗺️ Objevili jste nové země! Na východě a jihu čekají lesy, kámen, zlato – i lapkové.",true); }
+  return true; }
 function clearAround(x0,y0,w,h){ S.nodes=S.nodes.filter(n=>!(n.x>=x0&&n.x<x0+w&&n.y>=y0&&n.y<y0+h)); }
 function addBld(type,x,y,own,done){ const d=BLD[type]; const b={id:nid(),type,x,y,w:d.w,h:d.h,own,hp:done?d.hp:Math.max(1,d.hp*.1),prog:done?1:0,q:[],qt:0,cd:0,rally:null}; S.bld.push(b); rebuildOcc(); return b; }
 function addUnit(type,x,y,own){ const u={id:nid(),type,x,y,own,hp:Math.round(UNIT[type].hp*(own==='p'&&type!=='vill'&&techOn('mail')?1.3:1)),st:"idle",tg:null,path:null,carry:null,cd:0,anim:Math.random()*10,face:1,lastNode:null}; S.units.push(u); return u; }
-function afterLoad(){ S.tech=S.tech||{}; if(!S.chapter){ S.chapter=1; S.chWaves=0; } if(S.won){ S.won=false; } if(!S.nodes.some(n=>n.t==="fish")) addFish(); if(S.relics==null){ S.relics=0; if(!S.nodes.some(n=>n.t==="relic")) addRelics(); } if(!S.campsInit){ S.campsInit=1; if(!S.bld.some(b=>b.type==="camp")) addCamps(); } S.stats=S.stats||{q:0,ok:0}; S.goals=S.goals||{}; if(S.snow==null) S.snow=0; rebuildOcc(); vis=new Uint8Array(N*N); expl=S.expl?Uint8Array.from(S.expl):new Uint8Array(N*N); buildGround(); buildTreeSprites(); fogDirty=true; sel=[]; updateVis(); renderUI(); }
+function afterLoad(){ N=S.N||N0; S.N=N; S.tech=S.tech||{}; if(!S.chapter){ S.chapter=1; S.chWaves=0; } if(S.won){ S.won=false; } if(!S.nodes.some(n=>n.t==="fish")) addFish(); if(S.relics==null){ S.relics=0; if(!S.nodes.some(n=>n.t==="relic")) addRelics(); } if(!S.campsInit){ S.campsInit=1; if(!S.bld.some(b=>b.type==="camp")) addCamps(); } S.stats=S.stats||{q:0,ok:0}; S.goals=S.goals||{}; if(S.snow==null) S.snow=0; rebuildOcc(); vis=new Uint8Array(N*N); expl=S.expl?Uint8Array.from(S.expl):new Uint8Array(N*N); buildGround(); buildTreeSprites(); fogDirty=true; sel=[]; updateVis(); if(!S.demo&&mapTarget()>N) expandMap(mapTarget(),true); renderUI(); }
 
 /* ---------- mřížka obsazenosti ---------- */
 let gateMask=new Uint8Array(1), pathOwn=null;
@@ -796,7 +820,7 @@ function reqHtml(rq){ return (rq.miss.length?'⬜':'✅')+' všechna vylepšení
 function missingTech(){ return Object.keys(TECH).filter(k=>TECH[k].age<=S.age&&!S.tech[k]); }
 function type2(t,ch,i){ if(ch>=3&&i%3===0) return "brute"; if(ch>=2&&t==="wolf") return "raider"; return t; }
 function chapterDone(why){ S.chBusy=0; const ch=S.chapter||1; S.chapter=ch+1; S.chWaves=0; S.nextWave=150; const bonus={food:300,wood:300,gold:200,stone:150}; for(const k in bonus) S.res[k]+=bonus[k]; bumpRes(); sfx("done");
-  S.chInAge=(S.chInAge||0)+1; const rq=ageReq(); const miss=rq?rq.miss:[]; let nextAge=null; if(rq&&rq.ok){ S.age++; S.chInAge=0; nextAge=S.age; goal("age"+S.age); }
+  S.chInAge=(S.chInAge||0)+1; const rq=ageReq(); const miss=rq?rq.miss:[]; let nextAge=null; if(rq&&rq.ok){ S.age++; S.chInAge=0; nextAge=S.age; goal("age"+S.age); if(mapTarget()>N) setTimeout(()=>expandMap(mapTarget()),1500); }
   if(!S.bld.some(b=>b.type==="camp")){ addCamps(); S.bld.forEach(b=>{ if(b.type==="camp"){ b.hp=b.mhp=Math.round(BLD.camp.hp*(1+(S.chapter-1)*.3)); } }); }
   const ov=$("ov"); paused=true; ov.style.display="flex";
   ov.innerHTML='<div class="card"><div style="display:flex;justify-content:center">'+ico("👑",64)+'</div><h1 class="serif">Kapitola '+ch+' splněna!</h1><p>'+why+'</p><p>Odměna: '+costHtml(bonus)+'</p>'+(nextAge?'<h2 class="serif" style="margin:8px 0">Nová doba: '+AGES[nextAge]+'</h2><p style="background:rgba(244,201,93,.12);border:1px solid rgba(244,201,93,.4);border-radius:12px;padding:10px 12px;text-align:left">'+AGE_STORY[nextAge]+'</p><p>Odemkly se nové stavby, jednotky a vylepšení. Budovy dostaly nový vzhled.</p>':(rq?'<p>Do doby <b>'+AGES[S.age+1]+'</b> se dostaneš, až splníš:</p><p style="text-align:left">'+reqHtml(rq)+'</p>':'<p>Jsi v nejnovější době. Nepřátelé budou čím dál silnější – vydrž co nejdéle!</p>'))+'<p><b>Kapitola '+(ch+1)+':</b> lapkové postavili nové tábory. Znič je, nebo ubraň 6 nájezdů.</p><div class="row"><div class="btn hot" id="ch-ok"><span>Pokračovat</span></div></div></div>';
@@ -1322,8 +1346,9 @@ function onTap(sx,sy,long){
     if(hitE&&hitE.type in BLD&&hitE.own!=="p"){ mine.forEach(u=>cmdAttack(u,hitE,true)); sfx("sword"); return; }
     if(hitE&&hitE.t==="relic"){ const mk=mine.filter(u=>u.type==="monk"); if(mk.length){ const m=mk[0]; m.st="relic"; m.tg={k:"n",id:hitE.id}; m.path=[]; mark(hitE.x+.5,hitE.y+.5,"#F4C95D"); sfx("click"); return; } toast("Relikvii unese jen mnich z kláštera 📿."); return; }
     if(hitE&&hitE.t==="fish"){ const fb=mine.filter(u=>u.type==="fboat"); if(fb.length){ fb.forEach(u=>cmdGather(u,hitE)); mark(hitE.x+.5,hitE.y+.5,"#F4C95D"); sfx("click"); if(mine.length===fb.length) return; } }
-    if(hitE&&hitE.t&&NODE[hitE.t]){ const v=mine.filter(u=>u.type==="vill"); if(v.length){ v.forEach(u=>cmdGather(u,hitE)); mark(hitE.x+.5,hitE.y+.5,"#F4C95D"); sfx("click"); if(mine.length===v.length) return; } }
+    if(hitE&&hitE.t&&NODE[hitE.t]){ const v=mine.filter(u=>u.type==="vill"); if(v.length){ v.forEach(u=>cmdGather(u,hitE)); mark(hitE.x+.5,hitE.y+.5,"#F4C95D"); sfx("click"); const rest=mine.filter(u=>u.type!=="vill"&&u.type!=="fboat"); if(rest.length) formation(rest,hitE.x+.5,hitE.y+2); return; } }
     if(hitE&&hitE.type in BLD&&hitE.own==="p"){ const v=mine.filter(u=>u.type==="vill"); if(v.length&&(hitE.prog<1||hitE.hp<bMax(hitE))){ v.forEach(u=>cmdBuild(u,hitE)); sfx("build"); return; }
+      if(v.length&&v.length<mine.length&&(BLD[hitE.type].field||BLD[hitE.type].drop)){ /* smíšený výběr – vesničané pracují níže */ }
       if(v.length&&BLD[hitE.type].field){ v.forEach(u=>cmdFarm(u,hitE)); sfx("click"); return; }
       if(v.length&&BLD[hitE.type].drop&&v.some(u=>u.carry&&u.carry.a)){ v.forEach(u=>{ if(u.carry&&u.carry.a) cmdDrop(u); }); return; }
       if(!(hitE.type in BLD)||sel.includes(hitE)){} else { select([hitE]); return; } }
@@ -1399,7 +1424,7 @@ function renderUI(){ if(!S) return; if(!placing&&!boxMode) $("tipbar").style.dis
     else { const on=a=>({hot:atkSel.id===s.id&&atkSel.act===a}); h+=btn("🗡️","1 nejbližší",null,"atk-1",on("atk-1")); if(army.length>=3) h+=btn("👥","Skupina 3",null,"atk-3",on("atk-3")); if(army.length>=6) h+=btn("👥","Skupina 6",null,"atk-6",on("atk-6")); h+=btn("⚔️","Celé vojsko ("+army.length+")",null,"atk-all",on("atk-all"));
       const types={}; army.forEach(u=>types[u.type]=(types[u.type]||0)+1); for(const t in types) h+=btn(UNIT[t].ic,UNIT[t].name+" ("+types[t]+")",null,"atkt-"+t,on("atkt-"+t));
       if(grp.length>1) h+=btn("🚩","Na celou skupinu ("+grp.length+")",null,"atk-grp",on("atk-grp")); if(atkSel.id===s.id) h+=btn("✋","Odvolat útok",null,"atk-stop"); } }
-  else if(!allV&&sel.length&&sel.some(u=>u.type in UNIT&&u.own==="p")){ h+=btn("✋","Stůj",null,"stop"); if(sel.some(u=>isSoldier(u))){ const g=sel.filter(isSoldier).every(u=>u.guard); h+=btn("🛡️",g?"Hlídka: zap":"Hlídat osadu",null,"patrol",{hot:g}); h+=btn("🏰","Ke hradu",null,"guard"); } if(sel.some(u=>u.type==="vill")) h+=btn("⚒️","Do práce",null,"work"); }
+  else if(!allV&&sel.length&&sel.some(u=>u.type in UNIT&&u.own==="p")){ const nv=sel.filter(u=>u.type==="vill"&&u.own==="p").length, no=sel.length-nv; if(nv&&no){ h+=btn("🧑‍🌾","Jen vesničané ("+nv+")",null,"onlyv",{hot:true}); h+=btn("⚔️","Jen vojsko ("+no+")",null,"onlym"); } h+=btn("✋","Stůj",null,"stop"); if(sel.some(u=>isSoldier(u))){ const g=sel.filter(isSoldier).every(u=>u.guard); h+=btn("🛡️",g?"Hlídka: zap":"Hlídat osadu",null,"patrol",{hot:g}); h+=btn("🏰","Ke hradu",null,"guard"); } if(sel.some(u=>u.type==="vill")) h+=btn("⚒️","Do práce",null,"work"); }
   $("panel").style.display=(!sel.length&&!placing)?"none":""; $("pclose").style.display=sel.length&&!placing?"":"none"; const qs=$("q-snd"); if(qs) qs.innerHTML=ico(muted?"🔇":"🔊",24);
   a.innerHTML=h; }
 $("acts").addEventListener("click",e=>{ const b=e.target.closest("[data-act]"); if(!b) return; ac(); const act=b.dataset.act;
@@ -1434,6 +1459,8 @@ $("acts").addEventListener("click",e=>{ const b=e.target.closest("[data-act]"); 
   if(act==="bell"){ ringBell(!S.alarm); return; }
   if(act==="age") return ageUp();
   if(act==="stop"){ sel.forEach(u=>{ u.st="idle"; u.path=[]; u.tg=null; u.guard=false; }); renderUI(); return; }
+  if(act==="onlyv"){ select(sel.filter(u=>u.type==="vill"&&u.own==="p")); sfx("click"); return; }
+  if(act==="onlym"){ select(sel.filter(u=>u.type!=="vill")); sfx("click"); return; }
   if(act==="allvill"){ select(S.units.filter(u=>u.own==="p"&&u.type==="vill")); return; }
   if(act.startsWith("job-")){ sendJob(sel.filter(u=>u.type==="vill"),act.slice(4)); return; }
   if(act==="patrol"){ const s=sel.filter(isSoldier), on=!s.every(u=>u.guard); setGuard(s,on); toast(on?"🛡️ Vojáci hlídají celou osadu.":"Hlídka vypnuta."); renderUI(); return; }
