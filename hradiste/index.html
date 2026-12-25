@@ -267,6 +267,37 @@ const PRV=[
  ["Kolik světových stran známe (hlavních)?","4",["4","3","6"]],
  ["Co nám pomáhá najít sever v přírodě?","kompas",["kompas","teploměr","hodinky s budíkem"]]
 ];
+const VLAST4=[
+ ["Kolik krajů má Česká republika (i s Prahou)?","14",["14","8","20"]],
+ ["Která řeka je nejdelší v Česku?","Vltava",["Vltava","Morava","Ohře"]],
+ ["Jak se jmenuje největší český rybník?","Rožmberk",["Rožmberk","Máchovo jezero","Lipno"]],
+ ["Ve kterém kraji leží Brno?","v Jihomoravském",["v Jihomoravském","ve Středočeském","v Plzeňském"]],
+ ["Která hora je nejvyšší na Moravě?","Praděd",["Praděd","Sněžka","Radhošť"]],
+ ["S kterou zemí sousedí Krkonoše?","s Polskem",["s Polskem","s Rakouskem","s Maďarskem"]],
+ ["Jak se jmenoval první známý státní útvar Slovanů u nás?","Sámova říše",["Sámova říše","Rakousko","Svatá říše"]],
+ ["Kdo přišel na Velkou Moravu šířit křesťanství?","Cyril a Metoděj",["Cyril a Metoděj","Karel a Václav","Hus a Žižka"]],
+ ["Jaké písmo vytvořil Konstantin (Cyril)?","hlaholici",["hlaholici","latinku","runy"]],
+ ["Který velkomoravský kníže pozval Cyrila a Metoděje?","Rostislav",["Rostislav","Svatopluk","Sámo"]],
+ ["Kdo je první historicky doložený přemyslovský kníže?","Bořivoj",["Bořivoj","Krok","Václav IV."]],
+ ["Kdo zavraždil knížete Václava?","jeho bratr Boleslav",["jeho bratr Boleslav","Jan Žižka","Karel IV."]],
+ ["Kdo získal pro Čechy dědičný královský titul (Zlatá bula sicilská)?","Přemysl Otakar I.",["Přemysl Otakar I.","Karel IV.","Bořivoj"]],
+ ["Kterému králi se říkalo „král železný a zlatý“?","Přemysl Otakar II.",["Přemysl Otakar II.","Jan Lucemburský","Rudolf II."]],
+ ["Kdo byl posledním Přemyslovcem na trůně?","Václav III.",["Václav III.","Karel IV.","Jiří z Poděbrad"]]
+];
+const VLAST5=[
+ ["Který rod vládl v Čechách po Přemyslovcích?","Lucemburkové",["Lucemburkové","Habsburkové","Rožmberkové"]],
+ ["Kdo byl otcem Karla IV.?","Jan Lucemburský",["Jan Lucemburský","Václav III.","Rudolf II."]],
+ ["Kdy byla založena Karlova univerzita v Praze?","1348",["1348","1620","1918"]],
+ ["Kde byl upálen mistr Jan Hus?","v Kostnici",["v Kostnici","v Praze","v Táboře"]],
+ ["Kterému českému králi se říkalo husitský král?","Jiří z Poděbrad",["Jiří z Poděbrad","Karel IV.","Rudolf II."]],
+ ["Který rod usedl na český trůn roku 1526?","Habsburkové",["Habsburkové","Lucemburkové","Přemyslovci"]],
+ ["Kdy byla bitva na Bílé hoře?","1620",["1620","1348","1415"]],
+ ["Komu se říká „učitel národů“?","Janu Amosi Komenskému",["Janu Amosi Komenskému","Janu Husovi","Karlu IV."]],
+ ["Kdo zavedl povinnou školní docházku?","Marie Terezie",["Marie Terezie","Rudolf II.","Jan Žižka"]],
+ ["Kde sídlil císař Rudolf II.?","v Praze",["v Praze","ve Vídni","v Brně"]],
+ ["Čím byl Tycho Brahe?","hvězdářem",["hvězdářem","malířem","rytířem"]],
+ ["Jak se jmenuje Komenského obrázková učebnice?","Orbis pictus",["Orbis pictus","Kronika česká","Babička"]]
+];
 const HIST=[
  ["Kdo podle pověsti přivedl Čechy do nové země?","Praotec Čech",["Praotec Čech","Karel IV.","Bivoj"]],
  ["Na kterou horu vystoupil praotec Čech?","Říp",["Říp","Sněžka","Petřín"]],
@@ -766,7 +797,14 @@ function stepChest(dt){ if(S.chest){ S.chest.life-=dt; if(S.chest.life<=0){ S.ch
 const VYJM=[["b_dlit","y"],["ob_vatel","y"],["b_k","ý"],["b_strý","y"],["kob_la","y"],["l_že","y"],["ml_n","ý"],["sl_šet","y"],["pl_š","y"],["m_dlo","ý"],["m_š","y"],["hm_z","y"],["p_tel","y"],["p_cha","ý"],["netop_r","ý"],["s_r","ý"],["s_n","y"],["s_kora","ý"],["v_soký","y"],["v_dra","y"],["jaz_k","y"],["brz_","y"],["b_cykl","i"],["l_stí","i"],["m_ska","i"],["p_vo","i"],["s_la","í"],["v_tr","í"],["z_ma","i"],["l_pa","í"],["kab_na","i"],["p_smeno","í"]];
 const EN=[["dog","pes"],["cat","kočka"],["horse","kůň"],["bird","pták"],["fish","ryba"],["mouse","myš"],["big","velký"],["small","malý"],["old","starý"],["new","nový"],["red","červená"],["green","zelená"],["brother","bratr"],["sister","sestra"],["ball","míč"],["book","kniha"]];
 function makeQ(kind){ const r=Math.random; kind=kind||["mul","mul","div","vyjm","vyjm","en","hist","hist"][(r()*8)|0];
-  if(kind==="hist"){ const pool=S&&S.age>=1?(S.age>=2?PRV.concat(HIST,HIST):PRV.concat(HIST)):PRV; const h=pool[(r()*pool.length)|0]; return {q:h[0],ok:h[1],o:shuffle(h[2].slice()),small:1}; }
+  if(kind==="hist"){ const A=S?S.age:0; const pool=A>=4?VLAST5.concat(VLAST5,VLAST4,HIST):A>=3?VLAST4.concat(VLAST4,HIST,PRV):A>=2?HIST.concat(HIST,PRV):A>=1?PRV.concat(HIST):PRV; const h=pool[(r()*pool.length)|0]; return {q:h[0],ok:h[1],o:shuffle(h[2].slice()),small:1}; }
+  const A=S?S.age:0;
+  if((kind==="mul"||kind==="div")&&A>=2){ let q,ok; const t=A>=4?((r()*3)|0):A>=3?((r()*3)|0):((r()*2)|0);
+    if(A===2){ if(t===0){ const a=11+((r()*20)|0), b=2+((r()*4)|0); q=a+" · "+b; ok=a*b; } else { const b=2+((r()*8)|0), c=2+((r()*8)|0), z=1+((r()*(b-1))|0); q=(b*c+z)+" : "+b+" = ? (se zbytkem)"; ok=c+" zb. "+z; const o=new Set([ok]); while(o.size<3) o.add((c+((r()*3)|0)-1)+" zb. "+(((z+1+((r()*3)|0))%b)||1)); return {q,ok,o:shuffle([...o]),small:1}; } }
+    else if(A===3){ if(t===0){ const a=2+((r()*9)|0), b=[10,100][(r()*2)|0]*(1+((r()*9)|0)); q=a+" · "+b; ok=a*b; } else if(t===1){ const a=100+((r()*800)|0), b=10+((r()*190)|0); q=a+" + "+b; ok=a+b; } else { const a=300+((r()*600)|0), b=10+((r()*290)|0); q=a+" − "+b; ok=a-b; } }
+    else { if(t===0){ const a=101+((r()*400)|0), b=2+((r()*7)|0); q=a+" · "+b; ok=a*b; } else if(t===1){ const a=1000+((r()*8000)|0), b=100+((r()*900)|0); q=a+" + "+b; ok=a+b; } else { const a=2000+((r()*7000)|0), b=100+((r()*1500)|0); q=a+" − "+b; ok=a-b; } }
+    const o=new Set([ok]); while(o.size<3){ const d=ok+((1+((r()*3)|0))*(r()<.5?-1:1)*(r()<.5?10:1)); if(d>0) o.add(d); } return {q:q+" = ?",ok:String(ok),o:shuffle([...o].map(String))}; }
+  if((kind==="mul"||kind==="div")&&A===0){ const a=2+((r()*4)|0), b=1+((r()*9)|0), ok=a*b; if(kind==="mul"){ const o=new Set([ok]); while(o.size<3){ const d=ok+((r()*3)|0+1)*(r()<.5?-1:1); if(d>0) o.add(d); } return {q:a+" · "+b+" = ?",ok:String(ok),o:shuffle([...o].map(String))}; } const o=new Set([b]); while(o.size<3){ const d=b+((r()*3)|0+1)*(r()<.5?-1:1); if(d>0) o.add(d); } return {q:ok+" : "+a+" = ?",ok:String(b),o:shuffle([...o].map(String))}; }
   if(kind==="mul"||kind==="div"){ const a=2+((r()*9)|0), b=2+((r()*9)|0), ok=a*b; if(kind==="mul"){ const opts=new Set([ok]); while(opts.size<3){ const d=ok+((r()*3)|0+1)*(r()<.5?-1:1)*(r()<.5?a:1); if(d>0) opts.add(d); } return {q:a+" · "+b+" = ?",ok:String(ok),o:shuffle([...opts].map(String))}; }
     const opts=new Set([a]); while(opts.size<3){ const d=a+((r()*3)|0+1)*(r()<.5?-1:1); if(d>0) opts.add(d); } return {q:ok+" : "+b+" = ?",ok:String(a),o:shuffle([...opts].map(String))}; }
   if(kind==="vyjm"){ const [w,l]=VYJM[(r()*VYJM.length)|0]; const soft=l==="i"||l==="í", alt=soft?(l==="i"?"y":"ý"):(l==="y"?"i":"í"); return {q:"Doplň: "+w.replace("_","__"),ok:w.replace("_",l),o:shuffle([w.replace("_",l),w.replace("_",alt)])}; }
@@ -1027,7 +1065,7 @@ function drawBld(g,b,T,ghost){ const D=BLD[b.type], tm=TEAM[b.own]; if(D.pen) re
     const ht=D.ht*Math.max(.15,k); isoBox(g,x+.1,y+.1,w-.2,h-.2,ht,"#a98258","#8a6440","#a37a4f");
     g.strokeStyle="#5a3c1d"; g.lineWidth=2; for(const [a,bb] of [[x,y+h],[x+w,y+h],[x+w,y],[x,y]]){ const p=[isoX(a,bb),isoY(a,bb)]; g.beginPath(); g.moveTo(...p); g.lineTo(p[0],p[1]-D.ht*.9-6); g.stroke(); }
     const pr=[isoX(x+w/2,y+h/2),isoY(x+w/2,y+h/2)-D.ht-18]; g.fillStyle="rgba(0,0,0,.55)"; g.fillRect(pr[0]-22,pr[1],44,6); g.fillStyle="#F4C95D"; g.fillRect(pr[0]-22,pr[1],44*k,6); return; }
-  const wall=b.type==="tc"||b.type==="tower"||b.type==="wonder"?"#b9ad98":(AG<3&&b.own==="p"&&techOn("walls")?"#aaa59c":PAL.wall), wl=shade(wall,.78), wr=shade(wall,1.0);
+  const wall=b.type==="tc"&&b.own==="p"&&AG>=4?"#ece3cf":b.type==="tc"&&b.own==="p"&&AG===3?"#a39c90":b.type==="tc"||b.type==="tower"||b.type==="wonder"?"#b9ad98":(AG<3&&b.own==="p"&&techOn("walls")?"#aaa59c":PAL.wall), wl=shade(wall,.78), wr=shade(wall,1.0);
   if(b.type==="house"){ const HH=AG>=3?26:AG>=2?22:18; const P=(a,bb,z)=>[isoX(a,bb),isoY(a,bb)-z]; if(AG>=2&&AG<4) isoBox(g,x+.22,y+.22,w-.44,h-.44,6,null,"#8f877a","#a8a092"); isoBox(g,x+.25,y+.25,w-.5,h-.5,HH,null,wl,wr); faceDeco(g,x+.25,y+.25,w-.5,h-.5,HH,AG);
     windowOn(g,x+.9,y+h-.25,12,night,false); windowOn(g,x+w-.25,y+.9,12,night,true); if(AG>=3){ windowOn(g,x+.9,y+h-.25,HH-5,night,false); windowOn(g,x+w-.25,y+1.4,HH-5,night,true); }
     const dr=P(x+1.45,y+h-.25,0); g.fillStyle="#4a2e14"; g.beginPath(); g.moveTo(dr[0]-4,dr[1]+2); g.lineTo(dr[0]+3,dr[1]-1.5); g.lineTo(dr[0]+3,dr[1]-13); g.lineTo(dr[0]-4,dr[1]-10); g.fill();
@@ -1076,14 +1114,35 @@ function drawBld(g,b,T,ghost){ const D=BLD[b.type], tm=TEAM[b.own]; if(D.pen) re
     for(let i=0;i<4;i++){ const t=i/3; const q=P(x+.1+t*(w-.2),y+h-.1,64); g.fillStyle=wl; g.fillRect(q[0]-3,q[1]-8,6,8); const q2=P(x+w-.1,y+.1+t*(h-.2),64); g.fillStyle=wr; g.fillRect(q2[0]-3,q2[1]-8,6,8); }
     windowOn(g,x+.5,y+h-.1,40,night,false); const fp=P(x+.5,y+.5,72); g.strokeStyle="#3b2a18"; g.lineWidth=2; g.beginPath(); g.moveTo(fp[0],fp[1]); g.lineTo(fp[0],fp[1]-18); g.stroke(); flag(g,fp[0],fp[1]-18,tm.flag,T,b.id); return; }
   if(b.type==="tc"&&b.own==="p"&&techOn("zamek")){ const P=(a,bb,z)=>[isoX(a,bb),isoY(a,bb)-z]; isoBox(g,x+.1,y+.1,w-.2,h-.2,40,null,"#e2d6bc","#f1e8d4"); for(let i=0;i<5;i++){ windowOn(g,x+.5+i*.5,y+h-.1,26,night,false); windowOn(g,x+w-.1,y+.5+i*.5,26,night,true); } g.strokeStyle="rgba(90,70,50,.4)"; g.lineWidth=1; for(let i=0;i<6;i++){ const a=P(x+.2+i*.45,y+h-.1,8); g.strokeRect(a[0]-6,a[1]-6,10,5); } gable(g,x+.1,y+.1,w-.2,h-.2,40,22,"#b5452a"); isoBox(g,x+w-1,y+.1,.9,.9,70,null,"#e2d6bc","#f1e8d4"); const tp=P(x+w-.55,y+.55,70); g.fillStyle="#3d6b5a"; g.beginPath(); g.moveTo(tp[0]-11,tp[1]+3); g.quadraticCurveTo(tp[0]-9,tp[1]-14,tp[0],tp[1]-24); g.quadraticCurveTo(tp[0]+9,tp[1]-14,tp[0]+11,tp[1]+3); g.closePath(); g.fill(); g.fillStyle="#d4a83a"; g.fillRect(tp[0]-1,tp[1]-32,2,9); const fp=P(x+1.5,y+1.5,62); flag(g,fp[0],fp[1]-20,tm.flag,T,b.id); return; }
+  if(b.type==="tc"&&AG<=1&&b.own==="p"){ const P=(a,bb,z)=>[isoX(a,bb),isoY(a,bb)-z];
+    if(AG===1){ // hradiště: hliněný val
+      const v1=[P(x-.1,y-.1,0),P(x+w+.1,y-.1,0),P(x+w+.1,y+h+.1,0),P(x-.1,y+h+.1,0)], v2=[P(x+.15,y+.15,10),P(x+w-.15,y+.15,10),P(x+w-.15,y+h-.15,10),P(x+.15,y+h-.15,10)];
+      g.fillStyle="#7a6a3e"; g.beginPath(); g.moveTo(...v1[3]); g.lineTo(...v1[2]); g.lineTo(...v2[2]); g.lineTo(...v2[3]); g.closePath(); g.fill(); g.fillStyle="#8c7b48"; g.beginPath(); g.moveTo(...v1[2]); g.lineTo(...v1[1]); g.lineTo(...v2[1]); g.lineTo(...v2[2]); g.closePath(); g.fill(); g.fillStyle="#6f8f3e"; g.beginPath(); g.moveTo(...v2[0]); g.lineTo(...v2[1]); g.lineTo(...v2[2]); g.lineTo(...v2[3]); g.closePath(); g.fill(); }
+    const base=AG===1?10:0, inset=AG===1?.25:.1;
+    // palisáda zadní strany
+    const stakes=(a1,b1,a2,b2,col)=>{ const n=14; for(let i=0;i<=n;i++){ const t=i/n, q=P(a1+(a2-a1)*t,b1+(b2-b1)*t,base); g.fillStyle=i%2?col:shade(col,.85); g.beginPath(); g.moveTo(q[0]-2.2,q[1]); g.lineTo(q[0]-2.2,q[1]-16); g.lineTo(q[0],q[1]-20); g.lineTo(q[0]+2.2,q[1]-16); g.lineTo(q[0]+2.2,q[1]); g.closePath(); g.fill(); } };
+    stakes(x+inset,y+inset,x+w-inset,y+inset,"#7a5028"); stakes(x+inset,y+inset,x+inset,y+h-inset,"#7a5028");
+    // srubová síň / dřevěný palác
+    const hx=x+.9,hy=y+.8,hw=1.6,hh=1.5, H2=AG===1?26:20; isoBox(g,hx,hy,hw,hh,base+H2,null,AG===1?"#8a5a2b":"#7a5028",AG===1?"#a0703f":"#8f6234");
+    g.strokeStyle="rgba(50,30,12,.5)"; g.lineWidth=1.2; for(let z=base+3;z<base+H2;z+=3.4){ const a1=P(hx,hy+hh,z), c1=P(hx+hw,hy+hh,z), e1=P(hx+hw,hy,z); g.beginPath(); g.moveTo(...a1); g.lineTo(...c1); g.lineTo(...e1); g.stroke(); }
+    ROOFSTYLE=AG; gable(g,hx,hy,hw,hh,base+H2,AG===1?20:24,AG===1?"#7d5a34":"#c9a55a");
+    const dr=P(hx+.8,hy+hh,base); g.fillStyle="#3a2615"; g.fillRect(dr[0]-4,dr[1]-12,8,12);
+    if(AG===1){ // dřevěná brána s věží
+      const gx=x+1.3, gy=y+h-.55; isoBox(g,gx,gy,.8,.6,base+34,"#8a5a2b","#6b4423","#7a5028"); const tp=P(gx+.4,gy+.3,base+34); g.fillStyle="#7d5a34"; g.beginPath(); g.moveTo(tp[0]-14,tp[1]+5); g.lineTo(tp[0],tp[1]-10); g.lineTo(tp[0]+14,tp[1]+5); g.closePath(); g.fill(); const gd=P(gx+.4,gy+.6,base); g.fillStyle="#2a1a0c"; g.fillRect(gd[0]-4,gd[1]-13,8,13); }
+    // palisáda přední strany
+    stakes(x+inset,y+h-inset,x+w-inset,y+h-inset,"#8f6234"); stakes(x+w-inset,y+inset,x+w-inset,y+h-inset,"#8f6234");
+    const fp=P(hx+.8,hy+.75,base+H2+20); g.strokeStyle="#3b2a18"; g.lineWidth=2; g.beginPath(); g.moveTo(fp[0],fp[1]); g.lineTo(fp[0],fp[1]-18); g.stroke(); flag(g,fp[0],fp[1]-18,tm.flag,T,b.id);
+    const ch=P(hx+hw-.3,hy+.3,base+H2+14); smoke(g,ch[0],ch[1],T,b.id);
+    if(night){ for(const [a2,bb] of [[x+.6,y+h],[x+w-.4,y+h]]){ const q=P(a2,bb,base+6); const fl=.7+.3*Math.sin(T*12+a2); g.fillStyle=`rgba(255,170,60,${.35*fl})`; g.beginPath(); g.arc(q[0],q[1],12,0,6.283); g.fill(); g.fillStyle="#ffcf5a"; g.fillRect(q[0]-1.5,q[1]-4,3,4); } }
+    return; }
   if(b.type==="tc"){ const P=(a,bb,z)=>[isoX(a,bb),isoY(a,bb)-z]; // hradby + věž
     isoBox(g,x,y,w,h,24,"#9c9180",wl,wr); for(let i=0;i<7;i++){ const t=i/6; const q=P(x+t*w,y+h,24); g.fillStyle=wl; g.fillRect(q[0]-3,q[1]-7,6,7); const q2=P(x+w,y+t*h,24); g.fillStyle=wr; g.fillRect(q2[0]-3,q2[1]-7,6,7); }
     const gt=P(x+1.5,y+h,0); g.fillStyle="#3a2615"; g.beginPath(); g.moveTo(gt[0]-8,gt[1]+3); g.lineTo(gt[0]+6,gt[1]-4); g.lineTo(gt[0]+6,gt[1]-20); g.quadraticCurveTo(gt[0]-1,gt[1]-26,gt[0]-8,gt[1]-13); g.closePath(); g.fill();
-    isoBox(g,x+.9,y+.6,1.5,1.5,24+38,"#a9a08c","#a3977f","#c4b8a2"); gable(g,x+.9,y+.6,1.5,1.5,62,20,b.own==="p"?"#2d5aa8":"#8a2a20");
+    isoBox(g,x+.9,y+.6,1.5,1.5,24+38,"#a9a08c","#a3977f","#c4b8a2"); const TR=b.own==="p"?(AG>=4?"#c0502e":AG===3?"#7a2a1e":"#2d5aa8"):"#8a2a20"; gable(g,x+.9,y+.6,1.5,1.5,62,20,TR); if(b.own==="p"&&AG===3){ const P3=(a,bb,z)=>[isoX(a,bb),isoY(a,bb)-z]; g.fillStyle="#6b4423"; const a3=P3(x,y+h,24), c3=P3(x+w,y+h,24), e3=P3(x+w,y,24); g.beginPath(); g.moveTo(a3[0],a3[1]); g.lineTo(c3[0],c3[1]); g.lineTo(e3[0],e3[1]); g.lineTo(e3[0],e3[1]-8); g.lineTo(c3[0],c3[1]-8); g.lineTo(a3[0],a3[1]-8); g.closePath(); g.fill(); g.strokeStyle="rgba(0,0,0,.3)"; g.lineWidth=1; for(let i=1;i<10;i++){ const t=i/10, q=P3(x+t*w,y+h,24); g.beginPath(); g.moveTo(q[0],q[1]); g.lineTo(q[0],q[1]-8); g.stroke(); } }
     windowOn(g,x+1.6,y+2.1,46,night,false); windowOn(g,x+2.4,y+1.3,46,night,true);
     const fp=P(x+1.65,y+1.35,84); g.strokeStyle="#3b2a18"; g.lineWidth=2; g.beginPath(); g.moveTo(fp[0],fp[1]); g.lineTo(fp[0],fp[1]-24); g.stroke(); flag(g,fp[0],fp[1]-24,tm.flag,T,b.id);
     if(night){ for(const [a,bb] of [[x+.6,y+h],[x+2.4,y+h]]){ const q=P(a,bb,10); const fl=.7+.3*Math.sin(T*12+a); g.fillStyle=`rgba(255,170,60,${.35*fl})`; g.beginPath(); g.arc(q[0],q[1],12,0,6.283); g.fill(); g.fillStyle="#ffcf5a"; g.fillRect(q[0]-1.5,q[1]-4,3,4); } }
-    if(S.age>=1){ isoBox(g,x+w-.7,y+h-.7,.7,.7,40,"#a9a08c",wl,wr); const t2=P(x+w-.35,y+h-.35,40); g.fillStyle=b.own==="p"?"#2d5aa8":"#8a2a20"; g.beginPath(); g.moveTo(t2[0]-11,t2[1]); g.lineTo(t2[0],t2[1]-18); g.lineTo(t2[0]+11,t2[1]); g.closePath(); g.fill(); }
+    if(S.age>=1){ isoBox(g,x+w-.7,y+h-.7,.7,.7,40,"#a9a08c",wl,wr); const t2=P(x+w-.35,y+h-.35,40); g.fillStyle=b.own==="p"?(AG>=4?"#c0502e":AG===3?"#7a2a1e":"#2d5aa8"):"#8a2a20"; g.beginPath(); g.moveTo(t2[0]-11,t2[1]); g.lineTo(t2[0],t2[1]-18); g.lineTo(t2[0]+11,t2[1]); g.closePath(); g.fill(); }
     if(S.age>=2){ isoBox(g,x-.1,y-.1,.7,.7,46,"#a9a08c",wl,wr); const t3=P(x+.25,y+.25,46); g.fillStyle="#d4a83a"; g.beginPath(); g.moveTo(t3[0]-11,t3[1]); g.lineTo(t3[0],t3[1]-20); g.lineTo(t3[0]+11,t3[1]); g.closePath(); g.fill(); }
     return; }
   if(b.type==="wonder"){ const P=(a,bb,z)=>[isoX(a,bb),isoY(a,bb)-z]; isoBox(g,x+.3,y+.3,w-.6,h-.6,46,null,"#cfc6b2","#e6dfcf"); gable(g,x+.3,y+.3,w-.6,h-.6,46,34,"#6b7d8f");
